@@ -1,28 +1,33 @@
 # Handoff: Faction_Dark_Elves
 
-Last updated: 2026-11-27. Rewrite this file at the end of every session; history goes in
+Last updated: 2026-11-28. Rewrite this file at the end of every session; history goes in
 [MOD_HISTORY.md](MOD_HISTORY.md).
 
 ## State
 
-- **Druchii_Cult-of-Pleasure_MOD v33.** Confirmed in game (2026-11-27): a new campaign loads and plays
+- **Druchii_Cult-of-Pleasure_MOD v35.** Confirmed in game (2026-11-27): a new campaign loads and plays
   turn 1 with all three packs; "Offer to the Dark Prince" replaces Raze on the Cult's capture screen
-  (captives enslaved, no gold). Untested: the offering's extras from turn 2 (+30 / +45 slaves per
-  settlement level via the "The Dark Prince Is Pleased" incident, +10 +5 per level Slaanesh corruption),
+  (captives enslaved, no gold), and from turn 2 its incident and corruption work. Untested: the settlement
+  level noted before the battle (v33b; the first test read level 1),
+  Sorceress lores limited to Dark Magic, Shadows and Slaanesh (Fire, Death, Beasts disabled) with the
+  "Coven of the Dark Prince" bundle (+6 Sorceress capacity), the Cult's own Sorcery chain (Abode offers only
+  those three lores), Cult of Excess changes (Arathar the Depraved at level 3, a level-6 Sorceress of Dark
+  Magic and rank-3 Devotees in his army), the Saphery starting Sorceress as Lore of Slaanesh,
   RoR batch 2, Summoned Daemon Prince, Seekers cap, Morathi's corruption sorcery and Morathi's Will
   (from turn 2), Kharibdyss and Feral Manticore removed (chain, exclusion, script lock), Morathi's
   starting-skill fallback (turn 2).
 - **Script rule:** no character reads or changes during turn 1 except the first-tick setup itself (see
   MOD_HISTORY, CRASH 9). New character features start on turn 2 (or at PendingBattle).
-- **Mark of Slaanesh** (Cult unit list): Sorceresses of Dark Magic and Slaanesh only; Supreme Sorceresses
-  of Dark Magic and Slaanesh; the High Beastmaster; the Master and the Khainite Assassin. Morathi and the
+- **Mark of Slaanesh** (Cult unit list): Sorceresses and Supreme Sorceresses of Dark Magic, Shadows and
+  Slaanesh; the High Beastmaster; the Master and the Khainite Assassin. Morathi and the
   other lores don't have it; Preyton, War Hydra and Doomfire Warlocks stay unmarked (author's choice).
-- **Druchii_Morathi_MOD v14.** Her tree: Doombolt, Hysterical Frenzy, own Blessed by Evil, own A Thousand
+- **Druchii_Morathi_MOD v15.** Her tree: Doombolt, Hysterical Frenzy, own Blessed by Evil, own A Thousand
   & One Dark Blessings (barrier +222 / +444; her unit has 666 barrier), A Dark Dalliance daemons only,
   Student of the Dark Tower and the two Gates of Slaanesh on her top line, Cult red line, "Temptress
   Supreme" (her weaker copy of N'Kari's Harvester of Souls) for Stand or Die!. She starts with Hekarti's
-  Blessing and The First Sorceress (points on creation; Cult script fallback at turn 2). Untested.
-- **Druchii_Cult-Characters_MOD v18.** Cult-only skill trees (faction node sets) for every Sorceress and
+  Blessing, The First Sorceress and Student of the Dark Tower (points on creation; Cult script fallback at
+  turn 2, flag v2). Untested.
+- **Druchii_Cult-Characters_MOD v19.** Cult-only skill trees (faction node sets) for every Sorceress and
   Supreme Sorceress lore and the High Beastmaster. Supreme Sorceresses: Dark Radiance (the Fiendish Musk
   aura) and Veil of Excess (barrier 600) in the red line. Cultist: Mistress of Debauchery, Maintain Slave
   Stock, no Establish Cult. Untested in game.
@@ -35,8 +40,12 @@ Last updated: 2026-11-27. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
-- Offer to the Dark Prince on turn 2+: the incident shows +N slaves, province corruption rises, Cult log
-  line "Offer to the Dark Prince at ..." (or "settlement level not readable").
+- Offer to the Dark Prince on turn 2+ after a settlement battle: log "settlement level N (noted before the
+  battle)" and matching slaves in the incident.
+- Sorceress' Abode and hero / lord lists show only Dark Magic, Shadows and Slaanesh; Coven bundle (+6);
+  log "Sorcery tier N ... converted" for vanilla Abodes; Mark on Shadows Sorceresses.
+- New campaign: Arathar the Depraved (level 3) with a level-6 Sorceress and rank-3 Devotees; Saphery
+  Sorceress of Slaanesh; Morathi with Student of the Dark Tower ticked.
 - New Cult campaign: Morathi starts with Hekarti's Blessing and The First Sorceress; her tree and texts
   (Temptress Supreme quote); barrier bar; Sorcery of Excess from turn 2.
 - Supreme Sorceress, Sorceress and High Beastmaster trees and the Mark of Slaanesh on their unit cards;
@@ -48,11 +57,13 @@ Last updated: 2026-11-27. Rewrite this file at the end of every session; history
 
 - The Dark Elf Raze is regrouped to every Dark Elf faction except the Cult (base game + MIXER); a Dark Elf
   faction added by another mod would lose Raze. The Cult pack names MIXER's four Dark Elf factions.
+- Ghrond's Convent of Sorcery and the Dark Elf Tower of Hoeth landmarks still use CA's Sorceress effect
+  (all five lores listed; the removed ones are disabled for the Cult anyway).
 - The percentage barrier effect in Morathi's Sorcery of Excess is defined by CA but unused; unproven.
 - Later: High Beastmaster's two red-line slots, the Daemon Prince lord version, the how-they-play text
   once the Cult is finished, the Cult copy of the Pleasure Cult chain (inert Death Hag rows).
 
 ## Pick up here
 
-Get the turn-2+ results for Offer to the Dark Prince and the new-campaign checks above; adjust numbers and
-texts as the author asks.
+Get the results of the pending tests above (offering level, Sorceress lores and Abode, Cult of Excess start);
+adjust numbers and texts as the author asks.

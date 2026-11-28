@@ -284,3 +284,17 @@ User mods Total War: Warhammer III with RPFM.
     turn 2 the script adds +30 / +45 (province capital) slaves per settlement level through the payload of
     the incident "The Dark Prince Is Pleased" (event messages take fixed texts only) and +10 +5 per level
     Slaanesh corruption (`cm:change_corruption_in_province_by`, factor "events").
+- 2026-11-28 (Cult v33b-v35, Morathi v15, characters v19):
+  - Offer to the Dark Prince: the settlement's main building is already gone at the decision (test: level
+    not readable, so +30 slaves / +15 corruption at level 1). A PendingBattle listener now notes the
+    contested garrison's level and capital status per region (saved values); the offering uses that.
+  - Cult of Excess: one Darkshards (Shields) became Devotees of Slaanesh (fixed rank 3); a Sorceress of Dark
+    Magic spawned in Arathar's army (`cm:spawn_agent_at_military_force`, level 6 by the veterans step);
+    Arathar renamed "Arathar the Depraved" (`cm:change_character_custom_name`) and kept at level 3.
+  - The Cult's starting Sorceress near Saphery is now the Slaanesh one (fallback: Dark Magic).
+  - Morathi also starts with Student of the Dark Tower (point on creation; fallback list, flag v2).
+  - Sorceress lores: Fire, Death and Beasts disabled for the Cult and its separatists; bundle "Coven of the
+    Dark Prince" (+6 Sorceress capacity). Lore of Shadows added to the Mark of Slaanesh.
+  - Cult copy of the Sorcery chain (Sorceress' Abode, builder 25d): its own recruitment effect with only
+    Dark Magic, Shadows (Cult pack) and Slaanesh (characters pack); Spawn of Slaanesh kept; vanilla Abodes
+    converted by Lua section 7.

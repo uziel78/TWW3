@@ -215,7 +215,8 @@ for u, m in sorted(main_units.items()):
     # Death Hags left out again (user, 2026-11-25: the Cult recruits Cultists of Slaanesh instead).
     # Sorceresses: Lore of Dark Magic only (user 2026-11-27; the Slaanesh copies join through the
     # characters pack, which gives each copy the sets of its Dark Magic original).
-    if '_def_cha_sorceress_' in u and '_def_cha_sorceress_dark_' not in u:
+    # (2026-11-28: Lore of Shadows added; Fire, Death, Beasts aren't Cult lores any more.)
+    if '_def_cha_sorceress_' in u and not u.startswith(('wh2_main_def_cha_sorceress_dark_', 'wh2_main_def_cha_sorceress_shadow_')):
         continue
     if m['caste'] == 'hero' and '_def_cha_' in u and '_death_hag' not in u and u not in NO_MARK and not m['is_renown']:
         attrs = groups.get(land_units[m['land_unit']]['attribute_group'], set())
@@ -225,6 +226,7 @@ for u, m in sorted(main_units.items()):
 # as above) and the High Beastmaster, every mount variant. Morathi and the other lores don't get it.
 for u, m in sorted(main_units.items()):
     if m['caste'] == 'lord' and (u.startswith('wh2_dlc10_def_cha_supreme_sorceress_dark_')
+                                 or u.startswith('wh2_dlc10_def_cha_supreme_sorceress_shadow_')   # 2026-11-28
                                  or u.startswith('wh2_dlc14_def_cha_high_beastmaster_')):
         attrs = groups.get(land_units[m['land_unit']]['attribute_group'], set())
         if 'mark_slaanesh' not in attrs:
@@ -756,6 +758,26 @@ loc['frontend_factions_localised_mechanics_wh2_main_def_cult_of_pleasure'] = '||
 for r in table(db, 'faction_agent_permitted_subtypes_tables'):
     if r['faction'] == FACTION and r['agent'] == 'general' and r['subtype'] in ('wh2_main_def_dreadlord', 'wh2_main_def_dreadlord_fem'):
         add('faction_agent_permitted_subtypes_tables', **dict(r, mod_disabled=True))
+# Sorceresses and Supreme Sorceresses (user 2026-11-28): only Lore of Dark Magic, Shadows and Slaanesh
+# (the Slaanesh ones come from Druchii_Cult-Characters_MOD). Fire, Death and Beasts are disabled for the
+# Cult and its separatists, every agent row (hero and lord).
+NO_LORES = ('_sorceress_fire', '_sorceress_death', '_sorceress_beasts')
+for r in table(db, 'faction_agent_permitted_subtypes_tables'):
+    if r['faction'] in (FACTION, FACTION + '_separatists') and 'sorceress' in r['subtype'] and r['subtype'].endswith(NO_LORES):
+        add('faction_agent_permitted_subtypes_tables', **dict(r, mod_disabled=True))
+# ...and +6 Sorceress hero capacity (+2 per remaining lore; heroes share one capacity across lores): a
+# permanent faction bundle the campaign script applies on load if missing, as the Mark of Slaanesh one.
+# CA's capacity effect, visible scope (CA uses the _unseen one in buildings).
+COVEN_BUNDLE = 'druchii_cult_sorceress_coven'
+add('effect_bundles_tables', **dict(template_bundle, key=COVEN_BUNDLE, localised_title='Coven of the Dark Prince',
+                                     localised_description='', ui_icon='slaanesh_points.png'))
+loc[f'effect_bundles_localised_title_{COVEN_BUNDLE}'] = 'Coven of the Dark Prince'
+loc[f'effect_bundles_localised_description_{COVEN_BUNDLE}'] = (
+    "Only the sorceries of darkness, shadow and excess are taught in the Cult's coven, and more of its daughters "
+    "answer Morathi's call.")
+add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=COVEN_BUNDLE,
+    effect_key='wh2_main_effect_agent_cap_increase_def_sorceress', effect_scope='faction_to_faction_own',
+    value=6.0, advancement_stage='start_turn_completed')
 
 # --------------------------------------------------------------------------
 # 17. Cultist of Slaanesh instead of the Death Hag (Cult only)
@@ -1252,6 +1274,25 @@ cult_chain_copy('wh2_main_def_beasts', 'druchii_cult_beasts',
                 short_texts={
                     'druchii_cult_beasts_1': "Daemonic Furies of the Dark Prince gather to roost above the Cult's temples.",
                     'druchii_cult_beasts_3': "The Cult's Beastmasters break the monstrous Preytons to Slaanesh's will."})
+# 25d Sorcery chain (Sorceress' Abode, user 2026-11-28): its "Unlocks Hero recruitment: Sorceress" effect
+#     lists every lore and is shared by all Dark Elves, so the Cult's copy uses its own effect with only
+#     Lore of Dark Magic and Shadows (Druchii_Cult-Characters_MOD adds the Slaanesh Sorceress to it).
+#     Spawn of Slaanesh stays (section 2b's Cult rows, repeated for the copy). The Ghrond Convent of
+#     Sorcery and the Tower of Hoeth landmarks keep CA's effect (the removed lores are disabled anyway).
+SORC_RECRUIT_EFFECT = 'druchii_cult_effect_agent_enable_recruitment_sorceress'
+add('effects_tables', **dict(next(r for r in table(db, 'effects_tables')
+                                  if r['effect'] == 'wh2_main_effect_agent_enable_recruitment_wizard_def'),
+                             effect=SORC_RECRUIT_EFFECT))
+loc[f'effects_description_{SORC_RECRUIT_EFFECT}'] = loc_vanilla.get(
+    'effects_description_wh2_main_effect_agent_enable_recruitment_wizard_def', '')
+for subtype in ('wh2_main_def_sorceress_dark', 'wh2_main_def_sorceress_shadow'):
+    add('effect_bonus_value_agent_subtype_junctions_tables', bonus_value_id='availability', effect=SORC_RECRUIT_EFFECT,
+        subtype=subtype)
+cult_chain_copy('wh2_main_def_sorcery', 'druchii_cult_sorcery',
+                effect_swap={'wh2_main_effect_agent_enable_recruitment_wizard_def': (SORC_RECRUIT_EFFECT, 'province_to_province_own_unseen')})
+for building in ('druchii_cult_sorcery_1', 'druchii_cult_sorcery_2'):
+    add('building_units_allowed_tables', **dict(template, building=building, unit=SPAWN, faction=FACTION, enabled=True,
+                                                key=new_key(building + SPAWN, taken)))
 SLAANESH_CORRUPTION = ('wh3_main_effect_corruption_slaanesh_buildings', 'region_to_region_own')
 cult_chain_copy('wh2_main_def_coldones', 'druchii_cult_coldones',
                 effect_swap={'wh_main_effect_public_order_base': SLAANESH_CORRUPTION},

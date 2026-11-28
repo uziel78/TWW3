@@ -278,6 +278,10 @@ for f in CULT_FACTIONS:
 assert any(r['effect'] == 'wh3_main_effect_agent_enable_recruitment_sla_cultist' and r['subtype'] == CULTIST
            for r in out_tables['effect_bonus_value_agent_subtype_junctions_tables']), 'recruitment link not copied'
 CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST)
+# The Cult's own Sorceress recruitment effect (Cult pack, its copy of the Sorcery chain, 2026-11-28) lists
+# Dark Magic and Shadows; the Slaanesh Sorceress is added here (this pack already depends on the Cult pack).
+add('effect_bonus_value_agent_subtype_junctions_tables', bonus_value_id='availability',
+    effect='druchii_cult_effect_agent_enable_recruitment_sorceress', subtype=SORC)
 
 # --------------------------------------------------------------------------
 # 5. Cult skill trees (user 2026-11-26)

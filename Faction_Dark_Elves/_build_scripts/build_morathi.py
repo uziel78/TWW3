@@ -182,7 +182,7 @@ set_node('wh3_dlc27_skill_node_def_morathi_unique_5', DALLIANCE)
 #    character has a real 7th skill line, and Mentor stays).
 STUDENT_NODE = 'druchii_morathi_skill_node_student_of_the_dark_tower'
 add('character_skill_nodes_tables', campaign_key='', character_skill_key='wh2_twa03_skill_supreme_sorceress_unique_1',
-    faction_key='', indent=0, key=STUDENT_NODE, tier=11, subculture='', points_on_creation=0,
+    faction_key='', indent=0, key=STUDENT_NODE, tier=11, subculture='', points_on_creation=1,   # pre-checked (2026-11-28)
     required_num_parents=0, visible_in_ui=True)
 add('character_skill_node_set_items_tables', set='wh2_main_skill_node_set_def_morathi', item=STUDENT_NODE, mod_disabled=False)
 

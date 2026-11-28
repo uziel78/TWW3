@@ -141,7 +141,10 @@ local PACT_ALLEGIANCE = 66
 
 -- Extra starting heroes: { region next to which it starts, agent type, subtype, name for the log }
 local STARTING_HEROES = {
-	{ "wh3_main_combi_region_white_tower_of_hoeth", "wizard", "wh2_main_def_sorceress_dark", "Sorceress (Dark) near the White Tower of Hoeth" },
+	-- Lore of Slaanesh (2026-11-28, author; the subtype is Druchii_Cult-Characters_MOD's, Lore of Dark Magic
+	-- if that pack is missing: see spawn_starting_heroes).
+	{ "wh3_main_combi_region_white_tower_of_hoeth", "wizard", "druchii_cult_sorceress_slaanesh", "Sorceress (Slaanesh) near the White Tower of Hoeth",
+	  "wh2_main_def_sorceress_dark" },
 	{ "wh3_main_combi_region_ghrond", "spy", ASSASSIN_SUBTYPE, "Khainite Assassin near Ghrond" },
 }
 
@@ -161,11 +164,18 @@ local function spawn_hero_near(region_key, agent_type, subtype, label)
 	else
 		log("ERROR: " .. label .. " could not be spawned at " .. x .. ", " .. y)
 	end
+	return hero
 end
 
 local function spawn_starting_heroes()
 	for _, hero in ipairs(STARTING_HEROES) do
-		local ok, err = pcall(spawn_hero_near, hero[1], hero[2], hero[3], hero[4])
+		local ok, err = pcall(function()
+			local spawned = spawn_hero_near(hero[1], hero[2], hero[3], hero[4])
+			if not spawned and hero[5] then
+				log(hero[4] .. ": falling back to " .. hero[5])
+				spawn_hero_near(hero[1], hero[2], hero[5], hero[4] .. " (fallback)")
+			end
+		end)
 		if not ok then
 			log("ERROR on first tick (" .. hero[4] .. "): " .. tostring(err))
 		end
@@ -176,10 +186,13 @@ end
 -- with force_make_vassal), with the same relations bonus both ways as the N'Kari pact.
 -- Arathar (the Cult of Excess faction leader, a Dreadlord) starts with a stronger army.
 -- (2026-11-26, author: was 2 Bleakswords, 1 Darkshards, 2 Dark Riders (Repeater Crossbows).)
+-- 2026-11-28 (author): one Darkshards (Shields) -> Devotees of Slaanesh (granted by script, so the
+-- Cult of Excess needs no recruitment access; fixed rank 3 in make_excess_veterans).
+local EXCESS_DEVOTEES = "wh3_dlc27_sla_inf_devotees_of_slaanesh"
 local EXCESS_EXTRA_UNITS = {
-	"wh2_main_def_inf_darkshards_1",          -- Darkshards (Shields) x3
+	"wh2_main_def_inf_darkshards_1",          -- Darkshards (Shields) x2
 	"wh2_main_def_inf_darkshards_1",
-	"wh2_main_def_inf_darkshards_1",
+	EXCESS_DEVOTEES,                          -- Devotees of Slaanesh
 	"wh2_main_def_art_reaper_bolt_thrower",   -- Reaper Bolt Throwers x2
 	"wh2_main_def_art_reaper_bolt_thrower",
 }
@@ -195,6 +208,10 @@ local ARMY_SIZE_MAX = 20
 local EXCESS_UNIT_RANK_MIN = 1
 local EXCESS_UNIT_RANK_MAX = 4
 local EXCESS_CHARACTER_LEVEL = 6
+-- 2026-11-28 (author): fixed ranks for some units (Devotees: rank 3, the third bronze chevron), and
+-- Arathar (the faction leader) at level 3 instead of 6.
+local EXCESS_FIXED_RANK = { [EXCESS_DEVOTEES] = 3 }
+local EXCESS_LEADER_LEVEL = 3
 
 local function make_excess_veterans()
 	local faction = cm:get_faction(EXCESS_FACTION_KEY)
@@ -211,7 +228,7 @@ local function make_excess_veterans()
 			for j = 0, units:num_items() - 1 do
 				local unit = units:item_at(j)
 				if unit:unit_class() ~= "com" then
-					local target = cm:random_number(EXCESS_UNIT_RANK_MAX, EXCESS_UNIT_RANK_MIN)
+					local target = EXCESS_FIXED_RANK[unit:unit_key()] or cm:random_number(EXCESS_UNIT_RANK_MAX, EXCESS_UNIT_RANK_MIN)
 					local delta = target - unit:experience_level()
 					if delta > 0 then
 						local ok, err = pcall(function() cm:add_experience_to_unit(unit, delta) end)
@@ -228,7 +245,8 @@ local function make_excess_veterans()
 	local characters = faction:character_list()
 	for i = 0, characters:num_items() - 1 do
 		local character = characters:item_at(i)
-		local levels = EXCESS_CHARACTER_LEVEL - character:rank()
+		local target_level = character:is_faction_leader() and EXCESS_LEADER_LEVEL or EXCESS_CHARACTER_LEVEL
+		local levels = target_level - character:rank()
 		if levels > 0 then
 			local ok, err = pcall(function()
 				cm:add_agent_experience(cm:char_lookup_str(character), levels, true)
@@ -1777,7 +1795,7 @@ core:add_listener("druchii_cult_province_caps_building", "BuildingCompleted",
 	function() cm:callback(update_province_caps, 0.2) end, true)
 
 ---------------------------------------------------------------------------
--- 7. Vanilla Conscription Halls / House of Assassins / Slave Gate / Beastmasters -> the Cult's own (same tier)
+-- 7. Vanilla Conscription Halls / House of Assassins / Slave Gate / Beastmasters / Dread Manse / Sorcery -> the Cult's own (same tier)
 ---------------------------------------------------------------------------
 -- The vanilla chains are disabled for the Cult in the DB; any vanilla one it owns (at the start,
 -- or in a captured settlement) is swapped for the Cult version of the same tier.
@@ -1792,7 +1810,13 @@ local function convert_barracks(region)
 			local gate_tier = string.match(name, "^wh2_main_def_defence_major_(%d)$")
 			local beasts_tier = string.match(name, "^wh2_main_def_beasts_(%d)$")
 			local manse_tier = string.match(name, "^wh2_main_def_coldones_(%d)$")
-			if manse_tier then
+			local sorcery_tier = string.match(name, "^wh2_main_def_sorcery_(%d)$")   -- 2026-11-28
+			if sorcery_tier then
+				log("step: converting Sorcery tier " .. sorcery_tier .. " at " .. region:name())
+				cm:region_slot_instantly_dismantle_building(slot)
+				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_sorcery_" .. sorcery_tier)
+				log(region:name() .. ": Sorcery tier " .. sorcery_tier .. " converted to the Cult version")
+			elseif manse_tier then
 				log("step: converting Dread Manse tier " .. manse_tier .. " at " .. region:name())
 				cm:region_slot_instantly_dismantle_building(slot)
 				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_coldones_" .. manse_tier)
@@ -2342,14 +2366,15 @@ end
 -- Morathi's starting skills (2026-11-27, author; Druchii_Morathi_MOD gives both nodes a point on
 -- creation): if the start position didn't apply them, grant Hekarti's Blessing and The First Sorceress
 -- once, at the Cult's turn 2 start (no character work on turn 1), ignoring requirements and points.
-local MORATHI_START_SKILLS = { "wh2_main_skill_def_generic_hekartis_blessing_morathi", "wh2_main_skill_def_morathi_first_sorceress" }
+local MORATHI_START_SKILLS = { "wh2_main_skill_def_generic_hekartis_blessing_morathi", "wh2_main_skill_def_morathi_first_sorceress",
+	"wh2_twa03_skill_supreme_sorceress_unique_1" }   -- + Student of the Dark Tower (2026-11-28, author)
 core:add_listener("druchii_cult_morathi_start_skills", "FactionTurnStart",
 	function(context)
 		return cm:model():turn_number() >= 2 and context:faction():name() == FACTION_KEY
-			and not cm:get_saved_value("druchii_cult_morathi_start_skills_v1")
+			and not cm:get_saved_value("druchii_cult_morathi_start_skills_v2")
 	end,
 	function(context)
-		cm:set_saved_value("druchii_cult_morathi_start_skills_v1", true)
+		cm:set_saved_value("druchii_cult_morathi_start_skills_v2", true)
 		local ok, err = pcall(function()
 			local morathi = find_morathi(context:faction())
 			if not morathi then
@@ -2386,6 +2411,26 @@ local OFFER_SLAVES_MINOR, OFFER_SLAVES_MAJOR = 30, 45
 local OFFER_CORRUPTION_BASE, OFFER_CORRUPTION_PER_LEVEL = 10, 5
 local OFFER_INCIDENT = "druchii_cult_incident_offer_to_the_dark_prince"   -- builder section 32
 
+-- The settlement's main building is already gone when the decision fires (2026-11-27 test: "level not
+-- readable"), so its level is noted before every settlement battle (the contested garrison of the
+-- pending battle, as CA's scripts read it) and saved per region; the offering uses that.
+core:add_listener("druchii_cult_offer_note_level", "PendingBattle", true,
+	function()
+		pcall(function()
+			local pb = cm:model():pending_battle()
+			if not pb:has_contested_garrison() then
+				return
+			end
+			local garrison = pb:contested_garrison()
+			local region = garrison:region()
+			local level = garrison:settlement_interface():primary_slot():building():building_level()
+			if type(level) == "number" and level > 0 then
+				cm:set_saved_value("druchii_cult_offer_level_" .. region:name(), level)
+				cm:set_saved_value("druchii_cult_offer_major_" .. region:name(), region:is_province_capital())
+			end
+		end)
+	end, true)
+
 core:add_listener("druchii_cult_offer_to_the_dark_prince", "CharacterPerformsSettlementOccupationDecision",
 	function(context)
 		if cm:model():turn_number() < 2 then
@@ -2397,17 +2442,26 @@ core:add_listener("druchii_cult_offer_to_the_dark_prince", "CharacterPerformsSet
 	function(context)
 		local ok, err = pcall(function()
 			local region = context:garrison_residence():region()
-			local level = 1
-			local read_ok, building_level = pcall(function()
-				return region:settlement():primary_slot():building():building_level()
-			end)
-			if read_ok and type(building_level) == "number" and building_level > 0 then
-				level = building_level
-			else
-				log("Offer to the Dark Prince: settlement level not readable, using 1")
+			local level = cm:get_saved_value("druchii_cult_offer_level_" .. region:name())
+			local major = cm:get_saved_value("druchii_cult_offer_major_" .. region:name())
+			local source = "noted before the battle"
+			if type(level) ~= "number" or level < 1 then
+				source = "read now"
+				local read_ok, building_level = pcall(function()
+					return region:settlement():primary_slot():building():building_level()
+				end)
+				if read_ok and type(building_level) == "number" and building_level > 0 then
+					level = building_level
+				else
+					level = 1
+					source = "not readable, using 1"
+				end
 			end
-			local major = false
-			pcall(function() major = region:is_province_capital() end)
+			if major == nil then
+				major = false
+				pcall(function() major = region:is_province_capital() end)
+			end
+			log("Offer to the Dark Prince: settlement level " .. level .. " (" .. source .. ")")
 			local slaves = level * (major and OFFER_SLAVES_MAJOR or OFFER_SLAVES_MINOR)
 			local corruption = OFFER_CORRUPTION_BASE + OFFER_CORRUPTION_PER_LEVEL * level
 			-- The slaves come as the payload of a message (incident), so the player sees the exact number;
@@ -2463,6 +2517,13 @@ cm:add_first_tick_callback(function()
 		-- No Feral Manticore either (2026-11-27, author).
 		cm:add_event_restricted_unit_record_for_faction("wh2_dlc10_def_mon_feral_manticore_0", FACTION_KEY,
 			"druchii_cult_no_feral_manticore")
+	end)
+	run_step("sorceress_coven", function()
+		-- +6 Sorceress hero capacity (2026-11-28, author: +2 per lore the Cult keeps; DB bundle, permanent).
+		if not cm:get_faction(FACTION_KEY):has_effect_bundle("druchii_cult_sorceress_coven") then
+			cm:apply_effect_bundle("druchii_cult_sorceress_coven", FACTION_KEY, 0)
+			log("Coven bundle applied (+6 Sorceress capacity)")
+		end
 	end)
 	run_step("mark_of_slaanesh", function()
 		-- The Mark's attributes/stats, applied to the faction (kept out of the faction bundle so the
@@ -2599,6 +2660,27 @@ cm:add_first_tick_callback_new(function()
 	ok, err = pcall(reinforce_faction_leader, EXCESS_FACTION_KEY, EXCESS_EXTRA_UNITS, "Cult of Excess leader")
 	if not ok then
 		log("ERROR on first tick (Cult of Excess army): " .. tostring(err))
+	end
+	-- Cult of Excess (2026-11-28, author): a Sorceress (Lore of Dark Magic) in Arathar's army (CA's
+	-- spawn_agent_at_military_force; the veterans step below raises her to level 6), and Arathar is
+	-- renamed "Arathar the Depraved" (CA's custom-name call). Same first-tick sequence as the other
+	-- starting characters, after the Cult's own character work.
+	ok, err = pcall(function()
+		local excess = cm:get_faction(EXCESS_FACTION_KEY)
+		if not excess or excess:is_null_interface() or excess:is_dead() or not excess:has_faction_leader() then
+			log("Cult of Excess leader not found, no Sorceress / name")
+			return
+		end
+		local arathar = excess:faction_leader()
+		if arathar:has_military_force() then
+			cm:spawn_agent_at_military_force(excess, arathar:military_force(), "wizard", "wh2_main_def_sorceress_dark")
+			log("Cult of Excess: Sorceress (Dark) added to Arathar's army")
+		end
+		cm:change_character_custom_name(arathar, "Arathar", "the Depraved", "", "")
+		log("Cult of Excess leader renamed Arathar the Depraved")
+	end)
+	if not ok then
+		log("ERROR on first tick (Cult of Excess Sorceress / name): " .. tostring(err))
 	end
 	-- Cult of Excess veterans: a moment later, so the units just granted are in the army.
 	cm:callback(function()
