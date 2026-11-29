@@ -1274,25 +1274,9 @@ cult_chain_copy('wh2_main_def_beasts', 'druchii_cult_beasts',
                 short_texts={
                     'druchii_cult_beasts_1': "Daemonic Furies of the Dark Prince gather to roost above the Cult's temples.",
                     'druchii_cult_beasts_3': "The Cult's Beastmasters break the monstrous Preytons to Slaanesh's will."})
-# 25d Sorcery chain (Sorceress' Abode, user 2026-11-28): its "Unlocks Hero recruitment: Sorceress" effect
-#     lists every lore and is shared by all Dark Elves, so the Cult's copy uses its own effect with only
-#     Lore of Dark Magic and Shadows (Druchii_Cult-Characters_MOD adds the Slaanesh Sorceress to it).
-#     Spawn of Slaanesh stays (section 2b's Cult rows, repeated for the copy). The Ghrond Convent of
-#     Sorcery and the Tower of Hoeth landmarks keep CA's effect (the removed lores are disabled anyway).
-SORC_RECRUIT_EFFECT = 'druchii_cult_effect_agent_enable_recruitment_sorceress'
-add('effects_tables', **dict(next(r for r in table(db, 'effects_tables')
-                                  if r['effect'] == 'wh2_main_effect_agent_enable_recruitment_wizard_def'),
-                             effect=SORC_RECRUIT_EFFECT))
-loc[f'effects_description_{SORC_RECRUIT_EFFECT}'] = loc_vanilla.get(
-    'effects_description_wh2_main_effect_agent_enable_recruitment_wizard_def', '')
-for subtype in ('wh2_main_def_sorceress_dark', 'wh2_main_def_sorceress_shadow'):
-    add('effect_bonus_value_agent_subtype_junctions_tables', bonus_value_id='availability', effect=SORC_RECRUIT_EFFECT,
-        subtype=subtype)
-cult_chain_copy('wh2_main_def_sorcery', 'druchii_cult_sorcery',
-                effect_swap={'wh2_main_effect_agent_enable_recruitment_wizard_def': (SORC_RECRUIT_EFFECT, 'province_to_province_own_unseen')})
-for building in ('druchii_cult_sorcery_1', 'druchii_cult_sorcery_2'):
-    add('building_units_allowed_tables', **dict(template, building=building, unit=SPAWN, faction=FACTION, enabled=True,
-                                                key=new_key(building + SPAWN, taken)))
+# 25d (2026-11-28, removed the same day): a Cult copy of the Sorcery chain (Sorceress' Abode) with its own
+#     Sorceress recruitment effect made the Abode disappear for the Cult in game (author), so it's gone;
+#     the vanilla Abode stays. The disabled lores (section 16) aren't permitted for the Cult anyway.
 SLAANESH_CORRUPTION = ('wh3_main_effect_corruption_slaanesh_buildings', 'region_to_region_own')
 cult_chain_copy('wh2_main_def_coldones', 'druchii_cult_coldones',
                 effect_swap={'wh_main_effect_public_order_base': SLAANESH_CORRUPTION},

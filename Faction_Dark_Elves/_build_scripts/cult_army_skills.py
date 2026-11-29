@@ -310,11 +310,24 @@ def add_veil_skill(add, loc, db, table):
         for r in table(db, t):
             if r[col] == KINDLE_THE_FURY:
                 add(t, **dict(r, **{col: VEIL_SKILL}))
+    # High Temptress (author, 2026-11-29; was Veil of Excess, barrier 600, which moved to the Silken Veil
+    # Name of Power): CA's bound Hysterical Frenzy (2 uses) plus one use = 3. The skill key stays the same
+    # so saves that already have the skill keep a valid key.
     add('character_skill_level_to_effects_junctions_tables', character_skill_key=VEIL_SKILL,
-        effect_key='wh3_main_effect_battle_barrier_health_add', effect_scope='character_to_character_own', level=1, value=600.0)
-    loc[f'character_skills_localised_name_{VEIL_SKILL}'] = 'Veil of Excess'
+        effect_key='wh3_dlc27_effect_ability_enable_bound_hysterical_frenzy', effect_scope='character_to_character_own',
+        level=1, value=1.0)
+    uses = 'druchii_cult_effect_uses_bound_hysterical_frenzy'
+    for r in table(db, 'effects_tables'):
+        if r['effect'] == 'wh2_dlc10_effect_ability_uses_witchbrew':
+            add('effects_tables', **dict(r, effect=uses))
+    add('effect_bonus_value_unit_ability_junctions_tables', effect=uses, bonus_value_id='uses_mod',
+        unit_ability='wh3_main_spell_slaanesh_hysterical_frenzy_bound')
+    loc[f'effects_description_{uses}'] = 'Ability number of uses: %+n for "Hysterical Frenzy"'
+    add('character_skill_level_to_effects_junctions_tables', character_skill_key=VEIL_SKILL, effect_key=uses,
+        effect_scope='character_to_character_own', level=1, value=1.0)
+    loc[f'character_skills_localised_name_{VEIL_SKILL}'] = 'High Temptress'
     loc[f'character_skills_localised_description_{VEIL_SKILL}'] = (
-        "A shimmering veil of the Dark Prince's favour turns aside blades and sorcery alike before they reach the Sorceress.")
+        "With a whisper and a caress, the High Temptress drives her followers into a shrieking, blissful frenzy.")
     return {KINDLE_THE_FURY: VEIL_SKILL}
 
 

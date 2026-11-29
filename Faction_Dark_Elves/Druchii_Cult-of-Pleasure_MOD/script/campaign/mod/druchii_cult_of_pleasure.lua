@@ -192,7 +192,10 @@ local EXCESS_DEVOTEES = "wh3_dlc27_sla_inf_devotees_of_slaanesh"
 local EXCESS_EXTRA_UNITS = {
 	"wh2_main_def_inf_darkshards_1",          -- Darkshards (Shields) x2
 	"wh2_main_def_inf_darkshards_1",
-	EXCESS_DEVOTEES,                          -- Devotees of Slaanesh
+	EXCESS_DEVOTEES,                          -- Devotees of Slaanesh x2 (2026-11-28: +1, author)
+	EXCESS_DEVOTEES,
+	"wh2_main_def_cav_dark_riders_0",         -- Dark Riders x2 (2026-11-28, author)
+	"wh2_main_def_cav_dark_riders_0",
 	"wh2_main_def_art_reaper_bolt_thrower",   -- Reaper Bolt Throwers x2
 	"wh2_main_def_art_reaper_bolt_thrower",
 }
@@ -211,7 +214,7 @@ local EXCESS_CHARACTER_LEVEL = 6
 -- 2026-11-28 (author): fixed ranks for some units (Devotees: rank 3, the third bronze chevron), and
 -- Arathar (the faction leader) at level 3 instead of 6.
 local EXCESS_FIXED_RANK = { [EXCESS_DEVOTEES] = 3 }
-local EXCESS_LEADER_LEVEL = 3
+local EXCESS_LEADER_LEVEL = 6   -- 2026-11-28 (author): back to 6 (was 3 for one build)
 
 local function make_excess_veterans()
 	local faction = cm:get_faction(EXCESS_FACTION_KEY)
@@ -1795,7 +1798,7 @@ core:add_listener("druchii_cult_province_caps_building", "BuildingCompleted",
 	function() cm:callback(update_province_caps, 0.2) end, true)
 
 ---------------------------------------------------------------------------
--- 7. Vanilla Conscription Halls / House of Assassins / Slave Gate / Beastmasters / Dread Manse / Sorcery -> the Cult's own (same tier)
+-- 7. Vanilla Conscription Halls / House of Assassins / Slave Gate / Beastmasters / Dread Manse -> the Cult's own (same tier)
 ---------------------------------------------------------------------------
 -- The vanilla chains are disabled for the Cult in the DB; any vanilla one it owns (at the start,
 -- or in a captured settlement) is swapped for the Cult version of the same tier.
@@ -1810,13 +1813,7 @@ local function convert_barracks(region)
 			local gate_tier = string.match(name, "^wh2_main_def_defence_major_(%d)$")
 			local beasts_tier = string.match(name, "^wh2_main_def_beasts_(%d)$")
 			local manse_tier = string.match(name, "^wh2_main_def_coldones_(%d)$")
-			local sorcery_tier = string.match(name, "^wh2_main_def_sorcery_(%d)$")   -- 2026-11-28
-			if sorcery_tier then
-				log("step: converting Sorcery tier " .. sorcery_tier .. " at " .. region:name())
-				cm:region_slot_instantly_dismantle_building(slot)
-				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_sorcery_" .. sorcery_tier)
-				log(region:name() .. ": Sorcery tier " .. sorcery_tier .. " converted to the Cult version")
-			elseif manse_tier then
+			if manse_tier then
 				log("step: converting Dread Manse tier " .. manse_tier .. " at " .. region:name())
 				cm:region_slot_instantly_dismantle_building(slot)
 				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_coldones_" .. manse_tier)
@@ -2661,8 +2658,8 @@ cm:add_first_tick_callback_new(function()
 	if not ok then
 		log("ERROR on first tick (Cult of Excess army): " .. tostring(err))
 	end
-	-- Cult of Excess (2026-11-28, author): a Sorceress (Lore of Dark Magic) in Arathar's army (CA's
-	-- spawn_agent_at_military_force; the veterans step below raises her to level 6), and Arathar is
+	-- Cult of Excess (2026-11-28, author): a Sorceress (Lore of Dark Magic) in Arathar's army (created and
+	-- embedded, CA's calls; the veterans step below raises her to level 6), and Arathar is
 	-- renamed "Arathar the Depraved" (CA's custom-name call). Same first-tick sequence as the other
 	-- starting characters, after the Cult's own character work.
 	ok, err = pcall(function()
@@ -2673,8 +2670,17 @@ cm:add_first_tick_callback_new(function()
 		end
 		local arathar = excess:faction_leader()
 		if arathar:has_military_force() then
-			cm:spawn_agent_at_military_force(excess, arathar:military_force(), "wizard", "wh2_main_def_sorceress_dark")
-			log("Cult of Excess: Sorceress (Dark) added to Arathar's army")
+			-- Created at Arathar's position and embedded in his army (2026-11-28: spawn_agent_at_military_force
+			-- only placed her next to it).
+			local x, y = cm:find_valid_spawn_location_for_character_from_position(EXCESS_FACTION_KEY,
+				arathar:logical_position_x(), arathar:logical_position_y(), true)
+			local sorceress = (x and x >= 0) and cm:create_agent(EXCESS_FACTION_KEY, "wizard", "wh2_main_def_sorceress_dark", x, y, true)
+			if sorceress then
+				cm:embed_agent_in_force(sorceress, arathar:military_force())
+				log("Cult of Excess: Sorceress (Dark) embedded in Arathar's army")
+			else
+				log("Cult of Excess: Sorceress (Dark) could not be created near Arathar")
+			end
 		end
 		cm:change_character_custom_name(arathar, "Arathar", "the Depraved", "", "")
 		log("Cult of Excess leader renamed Arathar the Depraved")
@@ -2689,6 +2695,8 @@ cm:add_first_tick_callback_new(function()
 			log("ERROR on first tick (Cult of Excess veterans): " .. tostring(err3))
 		end
 	end, 0.5)
+	-- Bael'Sammon and his army are kept again (2026-11-29, author): the removal from v36 is undone, since
+	-- the army outside Lothern may be part of other factions' opening missions (e.g. Eltharion / Tyrion).
 	-- Trade agreements with N'Kari and the Cult of Excess.
 	ok, err = pcall(make_pact_trade_agreements)
 	if not ok then

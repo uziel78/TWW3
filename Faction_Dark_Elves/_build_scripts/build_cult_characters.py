@@ -278,10 +278,6 @@ for f in CULT_FACTIONS:
 assert any(r['effect'] == 'wh3_main_effect_agent_enable_recruitment_sla_cultist' and r['subtype'] == CULTIST
            for r in out_tables['effect_bonus_value_agent_subtype_junctions_tables']), 'recruitment link not copied'
 CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST)
-# The Cult's own Sorceress recruitment effect (Cult pack, its copy of the Sorcery chain, 2026-11-28) lists
-# Dark Magic and Shadows; the Slaanesh Sorceress is added here (this pack already depends on the Cult pack).
-add('effect_bonus_value_agent_subtype_junctions_tables', bonus_value_id='availability',
-    effect='druchii_cult_effect_agent_enable_recruitment_sorceress', subtype=SORC)
 
 # --------------------------------------------------------------------------
 # 5. Cult skill trees (user 2026-11-26)
@@ -457,6 +453,20 @@ for set_key in LORD_SETS:
     hits = [node for node in set_nodes(set_key) if node['character_skill_key'] in VEIL]
     assert len(hits) == 1, (set_key, len(hits))
     hits[0]['character_skill_key'] = VEIL[hits[0]['character_skill_key']]
+# Supreme Sorceresses only: the Cult's Names of Power (Arcane / Revered / Aristocratic; user 2026-11-29;
+# cult_names_of_power.py). The High Beastmaster keeps the vanilla names.
+from cult_names_of_power import add_names_of_power
+NOP, NOP_SCRIPT = add_names_of_power(add, loc, T, loc_vanilla, new_key)
+for set_key in LORD_SETS:
+    if 'high_beastmaster' in set_key:
+        continue
+    hits = [node for node in set_nodes(set_key) if node['character_skill_key'] in NOP]
+    assert len(hits) == 3, (set_key, len(hits))
+    for node in hits:
+        node['character_skill_key'] = NOP[node['character_skill_key']]
+_lua = os.path.join(root, 'script', 'campaign', 'mod', 'druchii_cult_names_of_power.lua')
+os.makedirs(os.path.dirname(_lua), exist_ok=True)
+open(_lua, 'w', encoding='utf-8', newline='\n').write(NOP_SCRIPT)
 
 # Cultist of Slaanesh.
 CULTIST_SET = our_set(CULTIST)

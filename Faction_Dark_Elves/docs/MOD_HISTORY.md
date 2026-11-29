@@ -298,3 +298,39 @@ User mods Total War: Warhammer III with RPFM.
   - Cult copy of the Sorcery chain (Sorceress' Abode, builder 25d): its own recruitment effect with only
     Dark Magic, Shadows (Cult pack) and Slaanesh (characters pack); Spawn of Slaanesh kept; vanilla Abodes
     converted by Lua section 7.
+- 2026-11-28 (Cult v36, characters v20), after the first v35 test:
+  - The Cult's Sorcery chain copy made the Sorceress' Abode disappear in game; reverted. The vanilla Abode
+    is back, and it lists only Dark Magic, Shadows and Slaanesh for the Cult because the other lores are
+    disabled by permission. A stale Cult-pack table pointing at the removed effect was deleted.
+  - Cult of Excess: the Sorceress is now created and embedded in Arathar's army (`cm:create_agent` +
+    `cm:embed_agent_in_force`; `spawn_agent_at_military_force` placed her beside it). Arathar back at
+    level 6. Bael'Sammon and his army removed (first-tick callback); Arathar gets one more Devotees unit and
+    2 Dark Riders.
+- 2026-11-29 (Cult v37, characters v21-v22):
+  - Cult Names of Power (new module `_build_scripts/cult_names_of_power.py`, called by the characters
+    builder): the Cult's Supreme Sorceresses get their own Arcane (was Martial, now spellcasting), Revered
+    and Aristocratic Names of Power; the High Beastmaster keeps CA's. Each category: 6 dilemmas x 2 names,
+    as vanilla (skill -> character_skill_level_to_dilemmas_junctions -> GIVE_TRAIT payload -> trait ->
+    title effect -> effect_bonus_value_name_record_junctions -> names_tables family name, frequency 0).
+    Kept vanilla names reuse CA's titles and effects.
+    - Arcane: Soulsipper / Soulreaver, Silvertongue / Pyrelust, the Endless Rapture / Deathsigh,
+      Daemonkissed / Witherkiss, Witchbane / Frostkiss, the Silken Veil / the Burning Embrace. The spell
+      names are bound spells from other lores (Spirit Leech, Fireball, Wind of Death, The Fate of Bjuna,
+      Cascading Fire Cloak) and the Ice spell Ice Maiden's Kiss. Wind of Death and Fate of Bjuna get +1 use
+      through a `uses_mod` effect, so 2 casts (no ability copy). Silvertongue is one Cult effect: -10% cost
+      for the Slaanesh, Dark Magic and Shadows lore groups.
+    - Revered: Lifequencher / the Exquisite Agony, Shadowdart / Dark Alchymist, the Grey Vanquisher / the
+      Swift Delight, Beastbinder / Spawnmother, Velvetvoice / Painbound, the Siren's Call / the Flayed Smile.
+      Unit-set health has no bonus value id in WH3, so Spawnmother gives physical resistance instead.
+    - Aristocratic: the Plunderer of Pleasures / the Tormentor, Darkpath / the Endless Revel, the
+      Fleshmonger / the Velvet Chain, the Feastmistress / the Silken Purse, the Temptress of Kings / the
+      Painwright, the Unsated / the Herald of Excess.
+    - CA's AI script only knows the vanilla skills: the characters pack ships
+      `script/campaign/mod/druchii_cult_names_of_power.lua` (FactionTurnStart, AI Cult, turn 2+, a lord with
+      a Cult Names of Power skill and no Cult name gets a random one).
+    - Effects with "..._unseen" scopes get display-only twins so the names show their lines.
+  - Supreme Sorceresses' last red-line slot: Veil of Excess (barrier 600) became High Temptress, CA's bound
+    Hysterical Frenzy (2 uses) + 1 use = 3. The skill key stays the same for saves; the 600 barrier now comes
+    only from the Silken Veil name.
+  - Bael'Sammon and his army are back (author): the army outside Lothern may belong to High Elf opening
+    missions. Arathar keeps his extra Devotees and Dark Riders.
