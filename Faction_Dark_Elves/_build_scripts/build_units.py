@@ -1,21 +1,17 @@
 """Write Druchii_Units_MOD's DB tables and loc file into a pack source folder.
 
 Druchii_Units_MOD replaces BlackGuard_MOD (2026-11-23) and gathers the user's Dark Elf unit
-changes. Everything is add-only (new junction rows and new records) except one row: the
-Bleakswords' land unit, which is re-copied from the game data on every build.
+changes. Everything is add-only (new attribute junction rows); no vanilla row is overridden (since
+2026-11-29).
 
   Black Guard of Naggarond          Contempt (kept from BlackGuard_MOD); Guardian dropped;
                                     + Formation Attack (attribute formed_attack)
   Dark Riders, Dark Riders (Shields)+ Devastating Flanker (attribute devastating_flanker)
   Khainite Assassin                 + Snipe (attribute snipe)
-  Bleakswords                       + Bonus vs Infantry +8, and the "Anti-Infantry" strength
   Shades (all three versions)       + Strider (attribute strider)
-  Dark Riders (Repeater Crossbows)  +50% acceleration, deceleration and turn speed (own horse copy)
 
-Bleakswords: Bonus vs Infantry sits on the melee weapon, and theirs (wh2_main_def_sword) is
-shared with Black Ark Corsairs (Handbows). So they get their own copy of that sword with
-bonus_v_infantry 8 (like the Corsairs' wh2_main_def_dual_swords), and their land_units row
-points to it. Rebuild after a CA patch so that row stays current.
+Removed 2026-11-29 (author): Bleakswords' Bonus vs Infantry +8 / Anti-Infantry line (to be done in the tech
+tree) and Dark Riders (Repeater Crossbows)' +50% acceleration, deceleration and turn speed.
 
 Dark Riders (Repeater Crossbows) had Fire Whilst Moving (mounted_fire_move) until 2026-11-24: removed
 after a battle test (170-degree rider arc, crossbow animations without move-and-shoot).
@@ -58,51 +54,23 @@ for attribute, group in ATTRIBUTES:
     add('unit_attributes_to_groups_junctions_tables', attribute=attribute, attribute_group=group)
 
 # --------------------------------------------------------------------------
-# Bleakswords: Bonus vs Infantry +8 (hidden always-on passive) and the Anti-Infantry strength
+# Removed 2026-11-29 (author): the Bleakswords' Bonus vs Infantry +8 (own sword copy
+# druchii_units_def_sword_bleakswords, land unit override, "Anti-Infantry" line; the author will do that kind
+# of change in the tech tree instead) and the Dark Riders (Repeater Crossbows)' +50% acceleration,
+# deceleration and turn speed (own Dark Steed entity / mount copy, land unit override). This pack now only
+# adds attributes; it overrides no vanilla row.
 # --------------------------------------------------------------------------
-BLEAKSWORDS = 'wh2_main_def_inf_bleakswords_0'
-VANILLA_SWORD = 'wh2_main_def_sword'           # shared with Black Ark Corsairs (Handbows)
-BLEAKSWORDS_SWORD = 'druchii_units_def_sword_bleakswords'
-
-# Their own copy of the sword with Bonus vs Infantry 8, exactly like the Corsairs' weapon
-# (v1 used a hidden passive instead; in game it didn't read as a weapon stat).
-vanilla_sword = next(r for r in table(db, 'melee_weapons_tables') if r['key'] == VANILLA_SWORD)
-add('melee_weapons_tables', **dict(vanilla_sword, key=BLEAKSWORDS_SWORD, bonus_v_infantry=8))
-
-# The one overridden vanilla row: the Bleakswords' land unit, copied from the current game data
-# on every build (so a rebuild after a CA patch picks up their changes) with only the weapon swapped.
-vanilla_unit = next(r for r in table(db, 'land_units_tables') if r['key'] == BLEAKSWORDS)
-add('land_units_tables', **dict(vanilla_unit, primary_melee_weapon=BLEAKSWORDS_SWORD))
-
-add('ui_unit_bullet_point_unit_overrides_tables', bullet_point='anti_infantry', unit_key=BLEAKSWORDS)
 
 # --------------------------------------------------------------------------
-# Dark Riders (Repeater Crossbows): +50% acceleration, deceleration and turn speed (hit and run)
+# The Slavemaster hero for every Dark Elf faction except the Cult (user 2026-11-29): a vanilla version of the Cult's
+# Slavemaster (no Mark of Slaanesh, nothing Slaanesh or Cult), recruited at the Slave Market. Details in
+# slavemaster_vanilla.py; it reads the built Druchii_Cult-Characters_MOD pack, so build that pack first.
 # --------------------------------------------------------------------------
-# These are fixed values on the horse's battle entity, not something effects can change. The
-# Dark Steed (mount wh2_main_def_mnt_dark_steed -> entity wh2_main_def_cavalry_fast_170_blood) is
-# shared with the other Dark Riders, Doomfire Warlocks and the Slaanesh Harvesters RoR, so this
-# unit gets its own copy of the entity and the mount, and its land_units row (overridden, like
-# the Bleakswords' above; re-copied from the game data on every build) points to the copy.
-# Applies to every faction that fields the unit.
-DARK_RIDERS_XBOW = 'wh2_main_def_cav_dark_riders_2'
-AGILITY = 1.5   # +50%
-DR_MOUNT = 'druchii_units_def_mnt_dark_steed_agile'
-DR_ENTITY = 'druchii_units_def_cavalry_fast_170_blood_agile'
-
-dr_unit = next(r for r in table(db, 'land_units_tables') if r['key'] == DARK_RIDERS_XBOW)
-vanilla_mount = next(r for r in table(db, 'mounts_tables') if r['key'] == dr_unit['mount'])
-vanilla_entity = next(r for r in table(db, 'battle_entities_tables') if r['key'] == vanilla_mount['entity'])
-add('battle_entities_tables', **dict(vanilla_entity, key=DR_ENTITY,
-                                     acceleration=vanilla_entity['acceleration'] * AGILITY,
-                                     deceleration=vanilla_entity['deceleration'] * AGILITY,
-                                     turn_speed=vanilla_entity['turn_speed'] * AGILITY))
-add('mounts_tables', **dict(vanilla_mount, key=DR_MOUNT, entity=DR_ENTITY))
-add('land_units_tables', **dict(dr_unit, mount=DR_MOUNT))
-print('Dark Riders (Repeater Crossbows) horse: acceleration', vanilla_entity['acceleration'], '->',
-      vanilla_entity['acceleration'] * AGILITY, ', deceleration', vanilla_entity['deceleration'], '->',
-      vanilla_entity['deceleration'] * AGILITY, ', turn speed', vanilla_entity['turn_speed'], '->',
-      vanilla_entity['turn_speed'] * AGILITY)
+from slavemaster_followers import add_slavemaster_followers
+print('Slavemaster followers:', add_slavemaster_followers(add, loc, db, table))   # same rows as the characters pack's
+from slavemaster_vanilla import add_vanilla_slavemaster
+print('Slavemaster (vanilla Dark Elves):', add_vanilla_slavemaster(
+    add, out_tables, loc, db, table, root, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')))
 
 # --------------------------------------------------------------------------
 # Write

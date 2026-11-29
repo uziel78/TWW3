@@ -369,3 +369,50 @@ User mods Total War: Warhammer III with RPFM.
   - TEST pack `Druchii_Cult-TEST_MOD` (temporary, remove when the author says "remove TEST script"): new
     Cult campaign starts with Quintex at tier 5 and its tier-5 buildings, +100000 gold, +5000 slaves, and
     Cult characters at level 30 (first tick + 2 s, recruits at turn start from turn 2).
+- 2026-11-29 (Cult v40-v50, characters v26-v32, Units pack), mostly untested in game unless noted:
+  - **Cult v40 never loaded** (`lua_mod_log.txt`: "main function has more than 200 local variables"): the single Cult
+    script had exactly 200 top-level locals in v39, and three new tooltip names pushed it over, so the whole script
+    was missing (vanilla starting army, Assassin not replaced, no Saphery Sorceress, no conversions). v39 reinstalled.
+  - **v41: the script split** into `druchii_cult_core.lua` (header, shared names, log, load steps), `_events.lua`
+    (rite, Flesh Markets, hero panel, Morathi's sorcery and Will, Offer, Ghrond sight), `_recruitment.lua` (caps,
+    limits, levies, building conversions, RoR) and `_start.lua` (new-campaign setup). They share one environment
+    table (`druchii_cult_env`, setfenv); the 19 names used across files have no `local`. Verified with a Lua 5.1
+    harness (lupa): same listeners and identical logs as v39. Author confirmed: the game works as before.
+  - **Banner of Ghrond** (v42; v48 effects): Morathi's starting enchanted item (WH3 lords have no banner slot), Cult
+    only, one in the world: range +20%, reload time reduction +20%, Formation Attack, for whoever carries it (author:
+    not army-wide). There is no vanilla "Standard of Ghrond" (only the Shield of Ghrond). Author: the banner looked good.
+  - **Rite gift** (v42; v50): a **Convent Black Staff** (the Cult's own copy of the Black Staff, never dropped) for
+    Morathi while the Cult owns fewer than 6 (`faction:num_ancillaries_owned`, CA's total count); at 6 the gift
+    pauses. A Cult Supreme Sorceress other than Morathi carrying one gets Morathi's corruption sorcery at 20% of the
+    region's Slaanesh corruption (Morathi: 50%), scripted (events section 17b), with a text line on the item.
+  - **Summoned Daemon Prince**: armour 50, Perfect Vigour, card lines (Armour-Piercing, Daemon Prince, Soporific
+    Musk, Perfect Vigour); campaign_cap 0 (the game's own cap).
+  - **Recruitment limits**: v42 script locks (event restriction) draw the greyed "infinity" card, not chains and
+    padlock (that is only the game's own unit cap); the Dreadspears card hiding never worked since v21 (it never found
+    the panel). v43: **Cult-only copies** of Daemonettes, Exalted, Seekers, Bleakswords, Darkshards and Dreadspears
+    with `campaign_cap 0`, capped by the existing unit_cap bundle effects (CA's Mistwalkers pattern): "x/y" on the card
+    and the game's lock (`_build_scripts/cult_unit_copies.py`; copies join every set of the original; the Dreadspears
+    copy only at the Halls of Ravaging). v44: the faction-wide exclusion set does NOT hide units; the doubled vanilla
+    cards came from CA's Pleasure Cult rows and the Cult's roster group, so the Cult got **its own roster group**
+    (`druchii_cult_roster`, Cult factions row override; the rebels keep CA's group). A Cult copy of the Pleasure Cult
+    chain (to drop its Death Hag lines) was ruled out: the Cult's short victory objective needs CA's
+    `wh2_main_def_pleasure_cult_4`, and five CA followers check that chain. v46/v47: an event-restricted unit in the
+    queue doesn't finish recruiting; the 6-per-army daemon limit was dropped (author), faction caps unchanged.
+    Author confirmed: the game caps work and the doubles are gone.
+  - **Units pack** (author): the Bleakswords' Bonus vs Infantry sword and the Dark Riders (Repeater Crossbows) agility
+    were removed (to be done in the tech tree); the Cult's Bleakswords copy follows.
+  - **Slavemaster** (was the High Beastmaster test "Slaver", then "Overseer"; renamed because the Chaos Dwarf hero is
+    the Overseer): engineer-slot hero. The Cult version is in the characters pack; a **vanilla Dark Elf version is in
+    the Units pack** (`slavemaster_vanilla.py`, derived from the built characters pack: Ward of Khaine, no Mark, no Cult
+    units; 33 Dark Elf factions; the same shared tab row). Recruited at the Slave Pens and Slave Market (+1 each; Cult
+    `IsFactionMorathi`, vanilla `IsFactionNotMorathi`). Tree: Slaver's Net (Aranessa's net, 12 s, rank 4, 1/2/3 uses),
+    Flaying Lash (vs infantry), Ammunition Train / Drilled Loaders (crossbow units), Sturdy Dawi-hide Khaitan (armour
+    +5, enemy leadership -3 within 35 m), the Master's hero lines with Taskmaster, Slave Pens, Master of Works and
+    Labour Gangs; innate slaves +10 per turn and slave income +10%. Out: the Manticore, Names of Power, the beast line.
+    Stats cut to a support hero (46/40, 3500 HP, speed 3.6; judged against the Chaos Dwarf Overseer and the Dwarf
+    Master Engineer with the elf/dwarf gaps). Followers (`slavemaster_followers.py`): engineers may take the Slaver,
+    Overseer, Organ Merchant, Gravedigger and Rhetorician; three captives come with his skills (Dawi Slave, Collared
+    Hung, Caged Skink). CA's slaves-per-turn effect only has an unseen scope: display-only twin lines.
+  - TEST pack: the Slave Market replaces the Executioner's Hall in Quintex.
+  - Lesson: Dropbox can hold a master `db` folder open ("Device or resource busy"); copy into it instead of deleting,
+    and check the build chain actually completed.

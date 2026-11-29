@@ -758,6 +758,13 @@ loc['frontend_factions_localised_mechanics_wh2_main_def_cult_of_pleasure'] = '||
 for r in table(db, 'faction_agent_permitted_subtypes_tables'):
     if r['faction'] == FACTION and r['agent'] == 'general' and r['subtype'] in ('wh2_main_def_dreadlord', 'wh2_main_def_dreadlord_fem'):
         add('faction_agent_permitted_subtypes_tables', **dict(r, mod_disabled=True))
+# No High Beastmaster either (user 2026-11-29): Cult and separatists. The Cult of Excess keeps him; the Cult's
+# Slaver hero (characters pack) is a separate subtype.
+_hb = [r for r in table(db, 'faction_agent_permitted_subtypes_tables') if r['subtype'] == 'wh2_dlc14_def_high_beastmaster'
+       and r['faction'] in (FACTION, FACTION + '_separatists')]
+assert len(_hb) == 2, _hb
+for r in _hb:
+    add('faction_agent_permitted_subtypes_tables', **dict(r, mod_disabled=True))
 # Sorceresses and Supreme Sorceresses (user 2026-11-28): only Lore of Dark Magic, Shadows and Slaanesh
 # (the Slaanesh ones come from Druchii_Cult-Characters_MOD). Fire, Death and Beasts are disabled for the
 # Cult and its separatists, every agent row (hero and lord).
@@ -1405,11 +1412,26 @@ PRINCE = 'druchii_cult_mon_daemon_prince_slaanesh_summoned'
 PRINCE_VARIANT = 'wh3_dlc20_chs_cha_daemon_prince_msla_3'
 PRINCE_CARD_SRC = 'ui/portraits/units/no_culture/dae_sla_daemon_prince_3_0.png'
 preyton_mu = main_units['wh3_dlc27_sla_mon_preyton']
-add('land_units_tables', **dict(land_units[PRINCE_SRC], key=PRINCE, **{'class': 'inf_mel'}))
+# 2026-11-29 (user): armour 30 -> 50, Perfect Vigour (own attribute group: the lord's attributes +
+# fatigue_immune), and datacard lines (the lord's override rows had not been copied, so the card showed none).
+PRINCE_ATTRS = PRINCE
+add('unit_attributes_groups_tables', group_name=PRINCE_ATTRS)
+for r in table(db, 'unit_attributes_to_groups_junctions_tables'):
+    if r['attribute_group'] == land_units[PRINCE_SRC]['attribute_group']:
+        add('unit_attributes_to_groups_junctions_tables', attribute=r['attribute'], attribute_group=PRINCE_ATTRS)
+add('unit_attributes_to_groups_junctions_tables', attribute='fatigue_immune', attribute_group=PRINCE_ATTRS)
+add('land_units_tables', **dict(land_units[PRINCE_SRC], key=PRINCE, armour='wh2_main_body_50', attribute_group=PRINCE_ATTRS,
+                                **{'class': 'inf_mel'}))
+# Datacard lines: the lord's own (Armour-Piercing, Daemon Prince, Soporific Musk) without Spellcaster (this one only
+# has bound spells), plus Perfect Vigour.
+for bullet in ('armour_piercing', 'daemon_prince', 'soporific_musk', 'perfect_vigour'):
+    add('ui_unit_bullet_point_unit_overrides_tables', bullet_point=bullet, unit_key=PRINCE)
 add('main_units_tables', **dict(main_units[PRINCE_SRC], unit=PRINCE, land_unit=PRINCE, caste='monster',
                                  ui_unit_group_land=preyton_mu['ui_unit_group_land'], tier=4,
                                  create_time=preyton_mu['create_time'], restrict_xp_gain_in_campaign=False,
-                                 campaign_cap=-1, in_encyclopedia=False, is_renown=False,
+                                 # campaign_cap 0 (2026-11-29): the game's own cap, from the Temples
+                                 # of Excess bundle's unit_cap value (was -1: scripted cap only).
+                                 campaign_cap=0, in_encyclopedia=False, is_renown=False,
                                  # 2026-11-26 (user): 2000 / 500, a Keeper of Secrets' cost (briefly
                                  # 2600 / 550; the lord unit is 2000 / 400).
                                  recruitment_cost=2000, multiplayer_cost=2000, upkeep_cost=500))
@@ -1493,6 +1515,19 @@ for effect in (M_RANGE, M_INTENSITY, M_BARRIER):
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=M_BUNDLE, effect_key=effect,
         effect_scope='character_to_character_own', value=0.0, advancement_stage='start_turn_completed')
 print("Morathi's corruption sorcery:", len(range_groups), 'lore groups for the range effect')
+# 30b. The Black Staff, Cult only (user 2026-11-29): a Cult Supreme Sorceress other than Morathi who carries a Black
+#      Staff (the Cult's Convent Black Staff, section 36b) gets the same three effects at a fifth of the region's Slaanesh corruption (Morathi: half). Its own
+#      bundle (values set by the campaign script, druchii_cult_events.lua section 17b); the item itself is CA's and
+#      unchanged, so other factions' Black Staffs stay vanilla.
+STAFF_BUNDLE = 'druchii_cult_black_staff_sorcery'
+add('effect_bundles_tables', **dict(char_bundle_template, key=STAFF_BUNDLE, localised_title='Convent Black Staff',
+                                     localised_description='', ui_icon='slaanesh_points.png'))
+loc[f'effect_bundles_localised_title_{STAFF_BUNDLE}'] = 'Convent Black Staff'
+loc[f'effect_bundles_localised_description_{STAFF_BUNDLE}'] = (
+    "In the hands of the Cult's Sorceresses, the Convent Black Staff drinks from the land's surrender to the Dark Prince.")
+for effect in (M_RANGE, M_INTENSITY, M_BARRIER):
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=STAFF_BUNDLE, effect_key=effect,
+        effect_scope='character_to_character_own', value=0.0, advancement_stage='start_turn_completed')
 
 # --------------------------------------------------------------------------
 # 31. Morathi's Will: campaign line of sight per unit (user 2026-11-26)
@@ -1625,6 +1660,118 @@ for unit in ROR_NEVER:
     for f in (FACTION, FACTION + '_separatists'):
         add('campaign_mercenary_unit_character_level_restrictions_tables', character_level=99, unit=unit,
             faction_override=f)
+
+# --------------------------------------------------------------------------
+# 35. Unit limits as card locks (user 2026-11-29, Lua v42, druchii_cult_recruitment.lua section 5): recruiting
+#     works as normal up to the limit, then the card is locked with these tooltips (campaign_localised_strings,
+#     as the event-restriction tooltips need). The auto-cancel stays only as a silent backstop.
+# --------------------------------------------------------------------------
+_MAX = '[[col:red]]Current maximum reached.[[/col]]\n'
+loc['campaign_localised_strings_string_druchii_cult_max_temples'] = (
+    _MAX + "The Cult's temples can bind no more of these daemons. Build or upgrade Pleasure Cult temples "
+    'to summon more.')
+loc['campaign_localised_strings_string_druchii_cult_max_army'] = (
+    _MAX + 'This army can hold no more daemon units (Daemonettes, Exalted Daemonettes and Seekers of Slaanesh '
+    'together, including the recruitment queue).')
+loc['campaign_localised_strings_string_druchii_cult_max_levies'] = (
+    _MAX + "The Cult's settlements have given all the levies of this regiment they can. Take or grow more "
+    'settlements to raise more.')
+
+# --------------------------------------------------------------------------
+# 36. Banner of Ghrond (user 2026-11-29): Morathi's starting item (given by druchii_cult_start.lua on a new
+#     campaign). An enchanted item (as Bretonnia's Fleur de Lys Banner: WH3 lords have no banner slot) that
+#     only affects whoever carries it: range +20%, reload time reduction +20% and Formation Attack (Cathay's
+#     formed_attack attribute). Generic enchanted-item icon; one in the world, Cult and its rebels only.
+# --------------------------------------------------------------------------
+BANNER = 'druchii_cult_anc_enchanted_item_banner_of_ghrond'
+BANNER_SET = 'druchii_cult_anc_set_cult_only'
+FORMED_ATTACK = 'druchii_cult_effect_attribute_enable_formed_attack'
+add('faction_sets_tables', key=BANNER_SET)
+for f in (FACTION, FACTION + '_separatists'):
+    add('faction_set_items_tables', culture='', faction=f, remove=False, set=BANNER_SET, subculture='',
+        id=new_key(BANNER_SET + f, taken_set_ids))
+fleur = next(r for r in table(db, 'ancillaries_tables') if r['key'] == 'wh2_dlc14_anc_enchanted_item_fleur_de_lys_banner')
+add('ancillaries_tables', **dict(fleur, key=BANNER, type='wh_main_anc_enchanted_item', transferrable=True,
+                                 unique_to_world=True, unique_to_faction=True, faction_set=BANNER_SET))
+add('ancillary_info_tables', ancillary=BANNER)
+_fx = {r['effect']: r for r in table(db, 'effects_tables')}
+add('effects_tables', **dict(_fx['wh_main_effect_attribute_enable_vanguard_deployment'], effect=FORMED_ATTACK,
+                             icon='formed_attack.png', icon_negative='formed_attack.png'))
+add('effect_bonus_value_unit_attribute_junctions_tables', bonus_value_id='enable', effect=FORMED_ATTACK,
+    unit_attribute='formed_attack')
+loc[f'effects_description_{FORMED_ATTACK}'] = 'Attribute: Formation Attack'
+# 2026-11-29 (user): range +20% and reload time reduction +20% (as the Eagle Quiver's top level; vanilla items
+# give 15-20%) instead of melee attack / melee defence +6. Formation Attack stays.
+for effect, value in (('wh_main_effect_character_stat_range', 20.0), ('wh_main_effect_character_stat_reload_time_reduction', 20.0),
+                      (FORMED_ATTACK, 1.0)):
+    add('ancillary_to_effects_tables', ancillary=BANNER, effect=effect, effect_scope='character_to_character_own', value=value)
+loc[f'ancillaries_onscreen_name_{BANNER}'] = 'Banner of Ghrond'
+loc[f'ancillaries_colour_text_{BANNER}'] = (
+    'The Banner of Ghrond was long ago created by Morathi herself to aid her garrison against the superior '
+    'numbers of her enemies in the north.')
+loc[f'ancillaries_explanation_text_{BANNER}'] = ''
+
+# --------------------------------------------------------------------------
+# 36b. Convent Black Staff (user 2026-11-29): the Cult's own copy of CA's Black Staff (same effects: bound spell
+#      Black Staff, spell intensity +10%), Cult and its rebels only, never dropped at random: it's the item the
+#      Sacrifice to Slaanesh rite gives (up to 6 owned) and the one that carries the corruption bonus for Supreme
+#      Sorceresses other than Morathi (druchii_cult_events.lua sections 12 and 17b). CA's Black Staff is unchanged.
+# --------------------------------------------------------------------------
+CONVENT_STAFF = 'druchii_cult_anc_arcane_item_convent_black_staff'
+CONVENT_STAFF_TEXT = 'druchii_cult_effect_convent_black_staff_text'
+_staff = next(r for r in table(db, 'ancillaries_tables') if r['key'] == 'wh2_main_anc_arcane_item_black_staff')
+add('ancillaries_tables', **dict(_staff, key=CONVENT_STAFF, faction_set=BANNER_SET, randomly_dropped=False,
+                                 can_be_stolen=False, can_be_destroyed=False))
+add('ancillary_info_tables', ancillary=CONVENT_STAFF)
+for r in table(db, 'ancillary_to_effects_tables'):
+    if r['ancillary'] == 'wh2_main_anc_arcane_item_black_staff':
+        add('ancillary_to_effects_tables', **dict(r, ancillary=CONVENT_STAFF))
+# A text line on the item for the scripted bonus (no bonus value: shows the text only).
+add('effects_tables', effect=CONVENT_STAFF_TEXT, icon='edict_dae_slaanesh.png', priority=200,
+    icon_negative='edict_dae_slaanesh.png', category='both', is_positive_value_good=True)
+loc[f'effects_description_{CONVENT_STAFF_TEXT}'] = (
+    "Supreme Sorceresses of the Cult (not Morathi): spell range, spell intensity and barrier grow with the region's "
+    'Slaanesh corruption')
+add('ancillary_to_effects_tables', ancillary=CONVENT_STAFF, effect=CONVENT_STAFF_TEXT, effect_scope='character_to_character_own',
+    value=1.0)
+loc[f'ancillaries_onscreen_name_{CONVENT_STAFF}'] = 'Convent Black Staff'
+loc[f'ancillaries_colour_text_{CONVENT_STAFF}'] = (
+    "Black Staves cut for the Convent of Sorceresses, given by the Cult to those who please the Dark Prince. "
+    "The more the land surrenders to him, the more of its power the staff lends its bearer.")
+loc[f'ancillaries_explanation_text_{CONVENT_STAFF}'] = ''
+
+# --------------------------------------------------------------------------
+# 37. Cult copies of the capped units (user 2026-11-29): Daemonettes, Exalted Daemonettes, Seekers, Bleakswords,
+#     Darkshards and Dreadspears, capped by the game itself (x/y on the card, the game's own lock). Details in
+#     cult_unit_copies.py. Runs last, so every earlier section's rows for the originals are mirrored.
+# --------------------------------------------------------------------------
+from cult_unit_copies import add_cult_unit_copies
+_units_pack = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Druchii_Units_MOD.pack')
+UNIT_COPIES, _moved, _offered = add_cult_unit_copies(add, out_tables, loc, loc_vanilla, db, table, new_key, FACTION,
+                                                     EXCLUSION_SET, Pack(_units_pack) if os.path.exists(_units_pack) else None)
+assert _moved == 6, _moved      # the Daemonette, Exalted and Seekers caps and the three levy caps
+assert all(_offered.get(c) for c in UNIT_COPIES.values()), _offered
+assert _offered[UNIT_COPIES[DREADSPEARS]] == ['druchii_cult_barracks_3'], _offered[UNIT_COPIES[DREADSPEARS]]
+# The daemon sets of the characters pack (Daemonologist, Names of Power) and the Morathi pack (A Dark Dalliance)
+# are built from vanilla data there; the copies join them here. The set rows are defined here as well, identical
+# to those packs' rows (as cult_army_skills.py does between those two packs), so no pack needs another.
+_set_keys = {r['key'] for r in out_tables.get('unit_sets_tables', [])}
+for _set in ('druchii_cult_set_daemonologist', 'druchii_cult_nop_daemons', 'druchii_morathi_slaanesh_daemons'):
+    if _set not in _set_keys:
+        add('unit_sets_tables', key=_set, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
+            max_unit_exp_level_inclusive=-1, special_category='')
+    _members = (['wh3_main_sla_cav_seekers_of_slaanesh_0'] if _set == 'druchii_morathi_slaanesh_daemons' else
+                ['wh3_main_sla_inf_daemonette_0', 'wh3_main_sla_inf_daemonette_1', 'wh3_main_sla_cav_seekers_of_slaanesh_0'])
+    for _u in _members:
+        add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
+            unit_record=UNIT_COPIES[_u], unit_set=_set)
+print('Cult unit copies:', {c: len(b) for c, b in _offered.items()}, 'buildings')
+# 38. The Cult's own roster group (user 2026-11-29: the vanilla Daemonettes / Exalted showed next to the copies);
+#     details in cult_unit_copies.add_cult_roster. A Cult copy of the Pleasure Cult chain was ruled out: CA's
+#     short victory objective for the Cult asks for wh2_main_def_pleasure_cult_4 and five CA followers check that
+#     chain's key, so the temples stay CA's (and so do their unused Death Hag lines).
+from cult_unit_copies import add_cult_roster
+print('Cult roster group:', add_cult_roster(add, out_tables, db, table, FACTION), 'units')
 
 # --------------------------------------------------------------------------
 # Write

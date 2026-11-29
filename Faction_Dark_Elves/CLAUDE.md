@@ -10,11 +10,12 @@ step: [docs/HANDOFF.md](docs/HANDOFF.md). Full dated design/test log: [docs/MOD_
 ## Mods
 | Mod | What it changes | Builder(s) | Status |
 |---|---|---|---|
-| `Druchii_Units_MOD` | Dark Elf unit abilities/attributes (all factions); Bleakswords weapon copy; Dark Riders 2 agile mount | `build_units.py` | Bleakswords confirmed; rest untested |
+| `Druchii_Units_MOD` | Dark Elf unit attributes (all factions); the vanilla Slavemaster hero (every Dark Elf faction but the Cult) and his followers | `build_units.py` + `slavemaster_vanilla.py`, `slavemaster_followers.py` | Attributes confirmed; Slavemaster untested |
 | `Druchii_Naggarond_MOD` | Malekith's faction: starting army, slave tribute, faction effects, Decrees of the Witch King (Ages) | `build_naggarond_data.py`, `build_black_council.py` + Lua | Tribute and decrees confirmed; latest tweaks untested |
 | `Druchii_Malekith_MOD` | Malekith's lord effects (innate skill), Malekith's Legion, Circlet of Iron | `build_malekith.py` + `malekith_scripts/` | Untested (v4) |
 | `!!Druchii_Malekith_MOD_faction_screen` | Mixu's `campaign_select_new.twui.xml` copy that hides Malekith's "+0%" lord-effect row. **`<MASTERS>` only, not in this repo** (Mixu's file) | hand-edited XML | Untested; re-make when Mixu updates (`malekith_ui_mixu_source.txt`) |
-| `Druchii_Cult-of-Pleasure_MOD` | Morathi's faction: army, buildings, Mark of Slaanesh, caps, rite, pacts, garrisons, stance | `build_cult.py` (needs `loc_en.pkl`) + Lua | Mostly confirmed; see HANDOFF for pending tests |
+| `Druchii_Cult-of-Pleasure_MOD` | Morathi's faction: army, buildings, Mark of Slaanesh, Cult unit copies with game caps, own roster, rite, pacts, garrisons, stance, items | `build_cult.py` (needs `loc_en.pkl`) + `cult_unit_copies.py` + Lua (4 files) | Mostly confirmed; see HANDOFF for pending tests |
+| `Druchii_Cult-Characters_MOD` | Cult heroes and lords: Slaanesh Sorceresses, Cultist, the Cult's Slavemaster, Cult skill trees, Names of Power | `build_cult_characters.py` + `cult_gates.py`, `cult_army_skills.py`, `cult_names_of_power.py`, `slavemaster_followers.py` | Partly confirmed; see HANDOFF |
 | `Druchii_Morathi_MOD` | Morathi's lord effects only: hero upkeep -50% in her army, growth +20 in her province | `build_morathi.py` | Untested (v2) |
 
 Planned: a Morathi + Sorceress + Supreme Sorceress **skills** mod (separate from Druchii_Morathi_MOD;
@@ -25,7 +26,8 @@ for reference; replaced by Druchii_Units_MOD).
 From `_build_scripts/` (run `bash ../../tools/setup.sh` once). For each mod: delete `../<Mod>/db`
 and `../<Mod>/text/db`, run the builder(s), then pack:
 ```
-python -I build_units.py ../Druchii_Units_MOD
+python -I build_cult_characters.py ../Druchii_Cult-Characters_MOD   # needs the Cult pack installed (reads its sets)
+python -I build_units.py ../Druchii_Units_MOD                        # AFTER the characters pack is packed (reads its master pack)
 python -I build_naggarond_data.py ../Druchii_Naggarond_MOD && python -I build_black_council.py ../Druchii_Naggarond_MOD
 python -I build_malekith.py ../Druchii_Malekith_MOD && cp -r malekith_scripts/script ../Druchii_Malekith_MOD/
 python -I make_loc_cache.py   # once, for build_cult.py
@@ -35,7 +37,10 @@ python -I build_pack.py ../<Mod> ../<Mod>.pack
 ```
 `!!Druchii_Malekith_MOD_faction_screen` has no builder and lives only in `<MASTERS>/warhammer_3/`:
 edit its XML there and run `build_pack.py` on that folder.
-Lua lives in each mod's `script/` folder (Malekith's in `_build_scripts/malekith_scripts/`).
+Lua lives in each mod's `script/` folder (Malekith's in `_build_scripts/malekith_scripts/`). The Cult script is four
+files (`druchii_cult_core/events/recruitment/start.lua`) sharing one environment table: Lua allows only 200 locals per
+file, and the single file hit that limit (v40 never loaded). Check `<GAME>/lua_mod_log.txt` if the Cult script seems
+missing in game.
 Units and Cult builders re-copy overridden vanilla rows from the game data: **rebuild after
 CA patches.**
 

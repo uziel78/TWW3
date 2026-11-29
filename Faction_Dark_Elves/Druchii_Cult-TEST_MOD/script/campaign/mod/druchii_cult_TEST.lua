@@ -56,7 +56,7 @@ local TIER5 = {
 	{ chain = "wh2_main_def_pleasure_cult", building = "wh2_main_def_pleasure_cult_5" },   -- House of Ecstasy line
 	{ chain = "druchii_cult_beasts", building = "druchii_cult_beasts_3" },                 -- Preyton's Pen
 	{ chain = "druchii_cult_coldones", building = "druchii_cult_coldones_2" },
-	{ chain = "druchii_cult_murder", building = "druchii_cult_murder_2" },
+	{ chain = "wh2_main_def_slaves", building = "wh2_main_def_slaves_2" },                 -- Slave Market (was the Executioner's Hall, 2026-11-29)
 	{ chain = "druchii_cult_defence_major", building = "druchii_cult_defence_major_3" },
 	{ chain = "wh2_main_def_sorcery", building = "wh2_main_def_sorcery_2" },               -- Sorceress' Abode
 }

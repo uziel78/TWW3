@@ -305,12 +305,15 @@ for t, rows in out_tables.items():
             r.update(recruitment_category='', cost=next(s['cost'] for s in T('agent_subtypes_tables') if s['key'] == 'wh2_dlc14_def_master'))
         elif t == 'main_units_tables':
             r.update(caste='hero', recruitment_cost=_master_mu['recruitment_cost'], upkeep_cost=_master_mu['upkeep_cost'])
+# v28 (user 2026-11-29): the Slaver is now the Slavemaster (a cross between an overseer and a slaver; keys keep
+# "slaver" so saves and references stay valid). His rework is section 3c below.
 for k in list(loc):
     if k.endswith(tuple(M_SLAVER.values())):
-        loc[k] = loc[k].replace('High Beastmasters', 'Slavers').replace('High Beastmaster', 'Slaver')
-loc[f'agent_subtypes_onscreen_name_override_{SLAVER}'] = 'Slaver'
+        loc[k] = loc[k].replace('High Beastmasters', 'Slavemasters').replace('High Beastmaster', 'Slavemaster')
+loc[f'agent_subtypes_onscreen_name_override_{SLAVER}'] = 'Slavemaster'
 loc[f'agent_subtypes_description_text_override_{SLAVER}'] = (
-    'Slavers keep the pens of the Cult full, of beasts and of mortals alike, and drive both to war with whip and spear.')
+    "Slavemasters drive the Cult's slaves in the pens, the markets and the works, and see that its crossbows never "
+    'run dry. Whip and net keep the rabble in line, on the field as in the quarries.')
 CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST, M_SLAVER)
 
 # --------------------------------------------------------------------------
@@ -447,8 +450,8 @@ for subtype, lord in [('wh2_main_def_sorceress_dark', False), ('wh2_main_def_sor
     rework_sorceress_tree(new_set, lord)
     if lord:
         LORD_SETS.append(new_set)
-# High Beastmaster: Cult tree only for the red line (user 2026-11-26).
-LORD_SETS.append(cult_tree_copy('wh2_dlc14_def_high_beastmaster'))
+# High Beastmaster: no longer a Cult lord (user 2026-11-29; his Cult-only tree of 2026-11-26 is gone). The
+# Cult pack disables him for the Cult and its rebels (build_cult.py section 16).
 # Master and Khainite Assassin: Cult trees only for Favour of the Dark Prince (user 2026-11-29; swapped below).
 for subtype in ('wh2_dlc14_def_master', 'wh2_main_def_khainite_assassin'):
     cult_tree_copy(subtype)
@@ -615,6 +618,242 @@ for t, col in (('character_skill_nodes_skill_locks_tables', 'character_skill_nod
 assert len(_borrow) == 6 + 16 + 1 + 2, len(_borrow)
 slaver_nodes = set_nodes(SLAVER_SET)
 
+# --------------------------------------------------------------------------
+# 3c. The Slavemaster (user 2026-11-29): slaves, income and building works on the campaign map; anti-infantry,
+#     a net and crossbow supply in battle. Out: the Manticore mount, the Names of Power (a lord feature), the
+#     beast line, Beast Tamer and Beastslaver. No skill cuts diktat slave costs (none did before either).
+# --------------------------------------------------------------------------
+OV = 'druchii_cult_skill_def_overseer_'
+_fx = {r['effect']: r for r in T('effects_tables')}
+_all_effects = lambda sk: {r['effect_key'] for r in T('character_skill_level_to_effects_junctions_tables')
+                           if r['character_skill_key'] == sk}
+_out = {n['key'] for n in slaver_nodes if n['indent'] in (1, 2) or n['character_skill_key'].endswith('_mount_manticore')
+        or 'beast_tamer' in n['character_skill_key'] or 'beastslaver' in n['character_skill_key']}
+assert len(_out) == 3 + 5 + 3, len(_out)       # Names of Power x3, beast line x5, Manticore, Beast Tamer, Beastslaver
+remove_nodes(SLAVER_SET, _out)
+
+# Battle: Slaver's Net (Aranessa's Spearfisher's Net, 12 s instead of 18; same 3 uses, 90 s recharge, 100 m range,
+# melee defence -24 on the netted target), at the start of the line.
+NET_SRC = 'wh2_dlc11_lord_abilities_spearfishers_net'
+NET = 'druchii_cult_character_abilities_slavers_net'
+NET_PHASE = 'druchii_cult_slavers_net'
+NET_ENABLE = 'druchii_cult_effect_ability_enable_slavers_net'
+_uids = {r['unique_id'] for r in T('unit_special_abilities_tables')}
+_uid = zlib.crc32(NET.encode()) & 0x7fffffff
+while _uid in _uids:
+    _uid = (_uid + 1) & 0x7fffffff
+for r in T('unit_abilities_tables'):
+    if r['key'] == NET_SRC:
+        add('unit_abilities_tables', **dict(r, key=NET))
+for r in T('unit_special_abilities_tables'):
+    if r['key'] == NET_SRC:
+        # v32 (user): 1 use; the skill's levels 2 and 3 add one each (CA's uses_mod, as on Sand Storm).
+        add('unit_special_abilities_tables', **dict(r, key=NET, unique_id=_uid, active_time=12.0, num_uses=1))
+for r in T('special_ability_phases_tables'):
+    if r['id'] == NET_SRC:
+        add('special_ability_phases_tables', **dict(r, id=NET_PHASE, duration=12.0))
+for r in T('special_ability_phase_stat_effects_tables'):
+    if r['phase'] == NET_SRC:
+        add('special_ability_phase_stat_effects_tables', **dict(r, phase=NET_PHASE))
+for r in T('special_ability_to_special_ability_phase_junctions_tables'):
+    if r['special_ability'] == NET_SRC:
+        add('special_ability_to_special_ability_phase_junctions_tables', **dict(r, special_ability=NET, phase=NET_PHASE))
+for t in ('special_ability_to_invalid_target_flags_tables', 'special_ability_to_invalid_usage_flags_tables'):
+    for r in T(t):
+        if r['special_ability'] == NET_SRC:
+            add(t, **dict(r, special_ability=NET))
+add('effects_tables', **dict(_fx['wh_main_effect_ability_enable_foe-seeker'], effect=NET_ENABLE))
+add('effect_bonus_value_unit_ability_junctions_tables', effect=NET_ENABLE, bonus_value_id='enable', unit_ability=NET)
+loc[f'unit_abilities_onscreen_name_{NET}'] = "Slaver's Net"
+loc[f'unit_abilities_tooltip_text_{NET}'] = 'A weighted, barbed net brings the quarry down, ready for the whip or the Sorceress.'
+loc[f'effects_description_{NET_ENABLE}'] = 'Ability: "Slaver\'s Net"'
+NET_USES = 'druchii_cult_effect_ability_uses_slavers_net'
+add('effects_tables', **dict(_fx['wh2_dlc09_effect_ability_uses_sand_storm'], effect=NET_USES))
+add('effect_bonus_value_unit_ability_junctions_tables', effect=NET_USES, bonus_value_id='uses_mod', unit_ability=NET)
+loc[f'effects_description_{NET_USES}'] = "Uses: %+n for \"Slaver's Net\""
+new_skill('wh_main_skill_all_all_self_foe-seeker', OV + 'slavers_net', name="Slaver's Net",
+          description="No quarry escapes a Slavemaster's net for long.", drop={'wh_main_effect_ability_enable_foe-seeker'},
+          extra=[(lv, NET_ENABLE, 'character_to_character_own', 1.0) for lv in (1, 2, 3)]
+          + [(2, NET_USES, 'character_to_character_own', 1.0), (3, NET_USES, 'character_to_character_own', 2.0)],
+          image='wh2_dlc11_lord_abilities_spearfishers_net.png')
+# From rank 4 (v32, user).
+for _r in out_tables['character_skills_tables']:
+    if _r['key'] == OV + 'slavers_net':
+        _r['unlocked_at_rank'] = 4
+add('character_skill_level_details_tables', campaign_key='', faction_key='', image_path='', level=1, skill_key=OV + 'slavers_net',
+    subculture_key='', unlocked_at_rank=4)
+# Anti-infantry, on himself.
+new_skill('wh2_dlc11_skill_all_lord_self_blade_master', OV + 'flaying_lash', name='Flaying Lash',
+          description='The lash finds the gaps in every shield wall.', drop=_all_effects('wh2_dlc11_skill_all_lord_self_blade_master'),
+          extra=[(1, 'wh_main_effect_character_stat_bonus_vs_infantry', 'character_to_character_own', 12.0),
+                 (2, 'wh_main_effect_character_stat_bonus_vs_infantry', 'character_to_character_own', 20.0)])
+# Crossbow supply for his army: Darkshards (both, and the Cult's own copy), Black Ark Corsairs (Handbows), Dark
+# Riders (Repeater Crossbows), Shades, Raven Heralds, the Bolt-fiends, Devotees of Slaanesh (Crossbows), Reaper Bolt
+# Throwers. Hero effects on the army: character_to_force_own (as the Slaver's beast skills were).
+XB_SET = 'druchii_cult_set_overseer_crossbows'
+XB_UNITS = ['wh2_main_def_inf_darkshards_0', 'wh2_main_def_inf_darkshards_1', 'druchii_cult_def_inf_darkshards_0',
+            'wh2_main_def_inf_black_ark_corsairs_1', 'wh2_main_def_cav_dark_riders_2', 'wh2_main_def_inf_shades_0',
+            'wh2_main_def_inf_shades_1', 'wh2_main_def_inf_shades_2', 'wh2_dlc10_def_cav_raven_heralds_ror_0',
+            'wh2_dlc10_def_inf_the_bolt_fiends_ror_0', 'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows',
+            'wh2_main_def_art_reaper_bolt_thrower']
+add('unit_sets_tables', key=XB_SET, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
+    max_unit_exp_level_inclusive=-1, special_category='')
+for u in XB_UNITS:
+    add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='', unit_record=u,
+        unit_set=XB_SET)
+AMMO = 'druchii_cult_effect_force_stat_ammunition_overseer_crossbows'
+RELOAD = 'druchii_cult_effect_force_stat_reload_time_reduction_overseer_crossbows'
+for eff, template, bonus, text in (
+        (AMMO, 'wh2_main_effect_force_stat_ammunition_def_crossbow_boltthrower_corsair', 'ammo_mod', 'Ammunition: %+n% for crossbow units'),
+        (RELOAD, 'wh2_main_effect_force_stat_reload_time_reduction_crossbow_boltthrower_corsair', 'reload',
+         'Reload time reduction: %+n% for crossbow units')):
+    add('effects_tables', **dict(_fx[template], effect=eff))
+    add('effect_bonus_value_ids_unit_sets_tables', bonus_value_id=bonus, effect=eff, unit_set=XB_SET)
+    loc[f'effects_description_{eff}'] = text
+new_skill('wh2_main_skill_def_army_buff_missile', OV + 'ammunition_train', name='Ammunition Train',
+          description='Slaves bearing bundles of bolts follow every crossbow company the Slavemaster drives.',
+          drop=_all_effects('wh2_main_skill_def_army_buff_missile'),
+          extra=[(1, AMMO, 'character_to_force_own', 12.0), (2, AMMO, 'character_to_force_own', 24.0)])
+new_skill('wh2_main_skill_def_combat_deadeye', OV + 'drilled_loaders', name='Drilled Loaders',
+          description='Loaders who fumble a bolt feel the whip before the bolt leaves the stock.',
+          drop=_all_effects('wh2_main_skill_def_combat_deadeye'),
+          extra=[(1, RELOAD, 'character_to_force_own', 8.0), (2, RELOAD, 'character_to_force_own', 12.0)])
+# v32 (user): the Net on line 1 (empty since the Names of Power went), the other three on line 2.
+add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_slavers_net', OV + 'slavers_net', 1, 0)
+for tier, skill in enumerate(('flaying_lash', 'ammunition_train', 'drilled_loaders')):
+    add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_{skill}', OV + skill, 2, tier)
+
+# Campaign line (the Master's hero line): Train Army -> Taskmaster, Assault Units -> Slave Pens; Master of Works and
+# Labour Gangs added; Boost Income, Damage Walls, Wound and Specialist stay.
+SLAVES_PER_TURN = 'wh3_main_effect_agent_action_passive_def_slaves_effect'     # "Slaves: n per turn" (as the Assassin's)
+SLAVE_INCOME = 'wh3_main_effect_economy_gdp_mod_slaves'
+PROVINCE = 'character_to_region_own_provincewide'
+new_skill('wh2_dlc14_skill_def_master_unique_sycophantic_schemer', OV + 'taskmaster', name='Taskmaster',
+          description='Under the Slavemaster, every slave earns his keep and then some.',
+          drop=_all_effects('wh2_dlc14_skill_def_master_unique_sycophantic_schemer'),
+          extra=[(1, SLAVE_INCOME, PROVINCE, 10.0), (2, SLAVE_INCOME, PROVINCE, 20.0)])
+new_skill('wh2_main_skill_all_hero_passive_increase_slave_income', OV + 'slave_pens', name='Slave Pens', levels={1, 2},
+          description='The pens are never empty for long.', drop=_all_effects('wh2_main_skill_all_hero_passive_increase_slave_income'),
+          extra=[(1, SLAVES_PER_TURN, 'character_to_faction_when_on_map_unseen', 5.0),
+                 (2, SLAVES_PER_TURN, 'character_to_faction_when_on_map_unseen', 10.0)])
+new_skill('wh2_dlc09_skill_tmb_necrotect_master_constructor', OV + 'master_of_works', name='Master of Works',
+          description='Slave labour costs the Cult nothing but the slaves.',
+          drop=_all_effects('wh2_dlc09_skill_tmb_necrotect_master_constructor'),
+          extra=[(1, 'wh_main_effect_building_construction_cost_mod', PROVINCE, -10.0),
+                 (2, 'wh_main_effect_building_construction_cost_mod', PROVINCE, -20.0)])
+new_skill('wh2_dlc12_skill_skv_engineer_unique_4', OV + 'labour_gangs', name='Labour Gangs',
+          description='Gangs in chains work through the night under the lash.',
+          drop=_all_effects('wh2_dlc12_skill_skv_engineer_unique_4'),
+          extra=[(1, 'wh2_main_effect_building_construction_time_mod_all', PROVINCE, -15.0)])
+_line5 = {n['character_skill_key']: n for n in set_nodes(SLAVER_SET) if n['indent'] == 5}
+_line5['wh2_main_skill_all_hero_assist_army_training']['character_skill_key'] = OV + 'taskmaster'
+_line5['wh2_main_skill_all_hero_hinder_army_assault_units']['character_skill_key'] = OV + 'slave_pens'
+add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_master_of_works', OV + 'master_of_works', 5, 6)
+add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_labour_gangs', OV + 'labour_gangs', 5, 7)
+
+# Followers (user 2026-11-29; slavemaster_followers.py, shared with Druchii_Units_MOD): five Dark Elf followers may go to
+# engineers, and three captives of his own come with his skills (the vanilla version copies these grants too).
+from slavemaster_followers import add_slavemaster_followers, DAWI, HUNG, SKINK
+print('Slavemaster followers:', add_slavemaster_followers(add, loc, db, table))
+from slavemaster_followers import SLAVES_DISPLAY
+for lv, value in ((1, 5.0), (2, 10.0)):        # v32: Slave Pens showed no line (the real effect's scope is unseen)
+    add('character_skill_level_to_effects_junctions_tables', character_skill_key=OV + 'slave_pens', effect_key=SLAVES_DISPLAY,
+        effect_scope='character_to_character_own', level=lv, value=value)
+for skill, level, follower in ((OV + 'master_of_works', 2, DAWI), (OV + 'slave_pens', 2, HUNG), (OV + 'slavers_net', 1, SKINK)):
+    add('character_skill_level_to_ancillaries_junctions_tables', granted_ancillary=follower, skill=skill, level=level)
+
+# Anti-infantry, not anti-large: his spear and whip on foot get Bonus vs Infantry 25 instead of Bonus vs Large 25 (the
+# Scourgerunner's weapon is anti-infantry already, 28). Card lines: Anti-Large -> Anti-Infantry; the chariot gets it too.
+_hbw = next(r for r in T('melee_weapons_tables') if r['key'] == 'wh2_dlc14_def_high_beastmaster_spear_and_whip')
+OV_WEAPON = 'druchii_cult_def_overseer_spear_and_whip'
+# v32 stats (user: too strong for a support hero): damage 200 + 110 AP (was the lord's 310 + 130).
+add('melee_weapons_tables', **dict(_hbw, key=OV_WEAPON, bonus_v_large=0, bonus_v_infantry=_hbw['bonus_v_large'],
+                                   damage=200, ap_damage=110))
+_foot = M_SLAVER['wh2_dlc14_def_cha_high_beastmaster_0']
+_chariot = M_SLAVER['wh2_dlc14_def_cha_high_beastmaster_1']
+_n = 0
+for r in out_tables['land_units_tables']:
+    if r['key'] == _foot:
+        assert r['primary_melee_weapon'] == _hbw['key'], r['primary_melee_weapon']
+        r['primary_melee_weapon'] = OV_WEAPON
+        _n += 1
+assert _n == 1
+for r in out_tables['ui_unit_bullet_point_unit_overrides_tables']:
+    if r['unit_key'] == _foot and r['bullet_point'] == 'anti_large':
+        r['bullet_point'] = 'anti_infantry'
+add('ui_unit_bullet_point_unit_overrides_tables', bullet_point='anti_infantry', unit_key=_chariot)
+
+# v32 stats (user 2026-11-29: too strong for an engineer-slot support hero). Judged against the Chaos Dwarf Overseer
+# (55/55, 4958 HP, armour 120) and the Dwarf Master Engineer (38/30, 3908 HP), with the elf/dwarf gaps at equal tier
+# (Dreadlord vs Dwarf Lord, Dreadspears vs Dwarf Warriors: melee attack about +18%, defence -10%, hit points -18%,
+# armour -25 to -50%, speed +12 to 18%), landing near the Dark Elf Master (36/50, 3700 HP): melee attack 46 (was 50),
+# defence 40 (55), leadership 75 (80), hit points 3500 on foot (3928; the chariot loses the same), charge bonus 24 (40),
+# the Dark Elf hero speed 3.6 / charge 4.4 (the High Beastmaster's body runs 4.6 / 5.4; own copy, CA's is shared with
+# the lord), chariot weapon 170 + 85 (240 + 120). Armour stays 50 (+5 from the Khaitan).
+_ent = next(r for r in T('battle_entities_tables') if r['key'] == 'wh2_dlc14_def_infantry_hero_beastmaster_blood')
+_hero_ent = next(r for r in T('battle_entities_tables') if r['key'] == 'wh2_main_def_infantry_hero_blood')
+OV_ENTITY = 'druchii_cult_def_infantry_hero_slaver_blood'
+add('battle_entities_tables', **dict(_ent, key=OV_ENTITY, run_speed=_hero_ent['run_speed'], charge_speed=_hero_ent['charge_speed'],
+                                     acceleration=_hero_ent['acceleration']))
+_hbc = next(r for r in T('melee_weapons_tables') if r['key'] == 'wh2_dlc14_def_high_beastmaster_chariot')
+OV_CHARIOT_WEAPON = 'druchii_cult_def_slaver_chariot'
+add('melee_weapons_tables', **dict(_hbc, key=OV_CHARIOT_WEAPON, damage=170, ap_damage=85))
+_hp_cut = 3500 - (next(r for r in out_tables['land_units_tables'] if r['key'] == _foot)['bonus_hit_points'] + _ent['hit_points'])
+for r in out_tables['land_units_tables']:
+    if r['key'] in set(M_SLAVER.values()):
+        r.update(melee_attack=46, melee_defence=40, morale=75, man_entity=OV_ENTITY,
+                 bonus_hit_points=r['bonus_hit_points'] + _hp_cut, charge_bonus=max(0, r['charge_bonus'] - 16))
+        if r['key'] == _chariot:
+            assert r['primary_melee_weapon'] == _hbc['key'], r['primary_melee_weapon']
+            r['primary_melee_weapon'] = OV_CHARIOT_WEAPON
+
+# Sturdy Dawi-hide Khaitan (v32, user) replaces the Sea Dragon Cloak: armour +5 and enemy leadership -3 within 35 m
+# (a copy of CA's Merciless Slaver aura, -6 there).
+KH_SRC = 'wh2_dlc11_lord_passive_merciless_slaver'
+KHAITAN = 'druchii_cult_character_passive_slaver_dawi_hide_khaitan'
+KHAITAN_ENABLE = 'druchii_cult_effect_ability_enable_slaver_dawi_hide_khaitan'
+_uid2 = zlib.crc32(KHAITAN.encode()) & 0x7fffffff
+while _uid2 in _uids or _uid2 == _uid:
+    _uid2 = (_uid2 + 1) & 0x7fffffff
+for r in T('unit_abilities_tables'):
+    if r['key'] == KH_SRC:
+        add('unit_abilities_tables', **dict(r, key=KHAITAN))
+for r in T('unit_special_abilities_tables'):
+    if r['key'] == KH_SRC:
+        add('unit_special_abilities_tables', **dict(r, key=KHAITAN, unique_id=_uid2))
+for r in T('special_ability_phases_tables'):
+    if r['id'] == KH_SRC:
+        add('special_ability_phases_tables', **dict(r, id=KHAITAN))
+_kh_stats = [r for r in T('special_ability_phase_stat_effects_tables') if r['phase'] == KH_SRC]
+assert len(_kh_stats) == 1 and _kh_stats[0]['stat'] == 'stat_morale', _kh_stats
+add('special_ability_phase_stat_effects_tables', **dict(_kh_stats[0], phase=KHAITAN, value=-3.0))
+for r in T('special_ability_to_special_ability_phase_junctions_tables'):
+    if r['special_ability'] == KH_SRC:
+        add('special_ability_to_special_ability_phase_junctions_tables', **dict(r, special_ability=KHAITAN, phase=KHAITAN))
+for t, col in (('special_ability_to_invalid_target_flags_tables', 'special_ability'),
+               ('special_ability_to_invalid_usage_flags_tables', 'special_ability'),
+               ('unit_abilities_to_additional_ui_effects_juncs_tables', 'ability')):
+    for r in T(t):
+        if r[col] == KH_SRC:
+            add(t, **dict(r, **{col: KHAITAN}))
+add('effects_tables', **dict(_fx['wh_main_effect_ability_enable_foe-seeker'], effect=KHAITAN_ENABLE))
+add('effect_bonus_value_unit_ability_junctions_tables', effect=KHAITAN_ENABLE, bonus_value_id='enable', unit_ability=KHAITAN)
+loc[f'unit_abilities_onscreen_name_{KHAITAN}'] = 'Sturdy Dawi-hide Khaitan'
+loc[f'unit_abilities_tooltip_text_{KHAITAN}'] = ('Cured from the hides of Dawi slaves, the khaitan reminds every foe nearby '
+                                                 'what the Druchii do with the defeated.')
+loc[f'effects_description_{KHAITAN_ENABLE}'] = 'Passive ability: "Sturdy Dawi-hide Khaitan"'
+new_skill('wh2_main_skill_def_combat_sea_dragon_cloak', OV + 'dawi_hide_khaitan', name='Sturdy Dawi-hide Khaitan',
+          description='Tough as the folk it was flayed from.', drop=_all_effects('wh2_main_skill_def_combat_sea_dragon_cloak'),
+          extra=[(1, 'wh_main_effect_character_stat_armour', 'character_to_character_own', 5.0),
+                 (1, KHAITAN_ENABLE, 'character_to_character_own', 1.0)])
+_cloak = [n for n in set_nodes(SLAVER_SET) if n['character_skill_key'] == 'wh2_main_skill_def_combat_sea_dragon_cloak']
+assert len(_cloak) == 1, _cloak
+_cloak[0]['character_skill_key'] = OV + 'dawi_hide_khaitan'
+# A hero now: out of CA's lord-only set the High Beastmaster lord copy brought along.
+drop_rows('unit_set_to_unit_junctions_tables', lambda r: r['unit_set'] == 'wh3_dlc27_all_non_legendary_lords'
+          and r['unit_record'] in set(M_SLAVER.values()))
+slaver_nodes = set_nodes(SLAVER_SET)
+
 
 def slaver_swap(old_skill, new_skill_key):
     hits = [n for n in slaver_nodes if n['character_skill_key'] == old_skill]
@@ -633,14 +872,16 @@ new_skill('wh2_dlc14_skill_all_dummy_agent_actions_def_master', SLAVER_ACTIONS, 
     'wh2_main_effect_agent_action_enable_champion_passive_stimulate_growth',
     'wh2_main_effect_agent_action_passive_stimulate_growth_effect_negative',
     'wh2_main_effect_agent_action_passive_stimulate_growth_effect_positive'},
+    # Slavemaster (2026-11-29): Boost Income, Damage Walls and Wound only (Train Army, Assault Units and Scout
+    # Settlement dropped), plus innate slaves +10 per turn on the map and income from slaves +10% in his province.
     extra=[(1, e, 'character_to_character_own', 1.0) for e in (
-        'wh2_main_effect_agent_action_enable_engineer_assist_army_training', 'wh2_main_effect_agent_action_enable_engineer_hinder_agent_wound',
-        'wh3_main_effect_agent_action_enable_engineer_hinder_army_assault_units',
+        'wh2_main_effect_agent_action_enable_engineer_hinder_agent_wound',
         'wh2_main_effect_agent_action_enable_engineer_hinder_settlement_damage_walls',
-        'wh2_main_effect_agent_action_enable_engineer_hinder_settlement_scout_settlement',
         'wh2_main_effect_agent_action_enable_engineer_passive_boost_income')] + [
         (1, 'wh2_main_effect_agent_action_passive_boost_income_effect_negative', 'character_to_region_enemy_provincewide', -5.0),
-        (1, 'wh2_main_effect_agent_action_passive_boost_income_effect_positive', 'character_to_region_own_provincewide', 5.0)])
+        (1, 'wh2_main_effect_agent_action_passive_boost_income_effect_positive', 'character_to_region_own_provincewide', 5.0),
+        (1, SLAVES_PER_TURN, 'character_to_faction_when_on_map_unseen', 10.0),
+        (1, SLAVE_INCOME, PROVINCE, 10.0)])
 assert not [r for r in out_tables['character_skill_level_to_effects_junctions_tables']
             if r['character_skill_key'] == SLAVER_ACTIONS and 'champion' in r['effect_key']]
 slaver_swap('wh2_dlc14_skill_all_dummy_agent_actions_def_master', SLAVER_ACTIONS)
@@ -662,29 +903,25 @@ for node in slaver_nodes:
             assert r['effect_scope'] in SCOPES, r['effect_scope']
     node['character_skill_key'] = new
     n_hero += 1
-assert n_hero == 6, n_hero        # Beast Tamer + the five beast-line skills
+assert n_hero == 0, n_hero        # was 6 (Beast Tamer + the beast line), all gone for the Slavemaster (3c)
 print('Slaver tree nodes:', len(slaver_nodes))
 
 # Every Cult tree (user 2026-11-29): Ward of Khaine -> Favour of the Dark Prince (physical resistance instead of
-# missile resistance), and CA's Gates -> the Cult's Gates (the Cultist's own nodes still name CA's). The
-# Cultist's land units carry CA's Gate ability directly: those rows point at the Cult's copy.
+# missile resistance). The Cultist of Slaanesh keeps CA's Gates, which only recharge in melee (user
+# 2026-11-29: she has to get into the fight to open them); her nodes and land units stay on CA's skills and
+# abilities. Morathi and the Sorceresses use the Cult's Gates (cult_gates.py, set above).
 WARD, FAVOUR = add_favour_skill(add, loc, db, table, loc_vanilla)
-_swap = dict(GATE_SKILLS, **{WARD: FAVOUR})
+_cultist_node_keys = {n['key'] for n in set_nodes(CULTIST_SET)}
 _swapped = {}
 for node in out_tables['character_skill_nodes_tables']:
-    if node['character_skill_key'] in _swap:
-        _swapped[node['character_skill_key']] = _swapped.get(node['character_skill_key'], 0) + 1
-        node['character_skill_key'] = _swap[node['character_skill_key']]
+    if node['character_skill_key'] == WARD:
+        _swapped[WARD] = _swapped.get(WARD, 0) + 1
+        node['character_skill_key'] = FAVOUR
 print('skill swaps:', _swapped)
-assert _swapped.get(WARD, 0) >= 15 and _swapped.get('wh3_main_skill_sla_cultist_unique_greater_gate_of_slaanesh') == 1, _swapped
-_cultist_lus = {v for k, v in M_CULTIST.items() if k in {r['key'] for r in T('land_units_tables')}}
-_n = 0
-for r in out_tables['land_units_to_unit_abilites_junctions_tables']:
-    if r['land_unit'] in _cultist_lus and r['ability'] in GATE_ABILITIES:
-        r['ability'] = GATE_ABILITIES[r['ability']]
-        _n += 1
-assert _n >= 1, 'Cultist Gate ability row not found'
-assert not [r for r in out_tables['character_skill_nodes_tables'] if r['character_skill_key'] in _swap]
+assert _swapped.get(WARD, 0) >= 15, _swapped
+assert not [r for r in out_tables['character_skill_nodes_tables'] if r['character_skill_key'] == WARD]
+_ca_gates = [n for n in out_tables['character_skill_nodes_tables'] if n['character_skill_key'] in GATE_SKILLS]
+assert _ca_gates and all(n['key'] in _cultist_node_keys for n in _ca_gates), [n['key'] for n in _ca_gates]
 
 # The Cult of Pleasure pack's own unit sets (Mark of Slaanesh for heroes, rite upkeep, ...): each new
 # unit joins the same sets as the vanilla unit it was copied from. Read from the installed Cult pack,
@@ -699,6 +936,18 @@ for r in cult_sets:
         add('unit_set_to_unit_junctions_tables', **dict(r, unit_record=unit_map[r['unit_record']]))
         joined += 1
 print('Cult unit sets joined by the new units:', joined)
+# Slavemaster (2026-11-29): the Mark of Slaanesh like the Cult's other heroes. He was copied from a lord, and the Cult
+# pack gives the Mark to heroes only, so his units join the Master's Mark sets (same attributes and stats).
+_mark_sets = sorted({r['unit_set'] for r in cult_sets
+                     if r['unit_record'] == 'wh2_dlc14_def_cha_master_0' and r['unit_set'].startswith('druchii_cult_mark')})
+assert _mark_sets, 'no Mark sets for the Master in the installed Cult pack'
+_have = {(r['unit_record'], r['unit_set']) for r in out_tables['unit_set_to_unit_junctions_tables']}
+for _u in (M_SLAVER['wh2_dlc14_def_cha_high_beastmaster_0'], M_SLAVER['wh2_dlc14_def_cha_high_beastmaster_1']):
+    for _s in _mark_sets:
+        if (_u, _s) not in _have:
+            add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
+                unit_record=_u, unit_set=_s)
+print('Slavemaster Mark of Slaanesh sets:', _mark_sets)
 
 # Pictures where no character exists yet (building browser "recruits" icons): the game uses the unit's
 # custom-battle portrait (units_custom_battle_permissions.general_portrait). Without a row it falls back
@@ -753,33 +1002,37 @@ override_loc = {
 # runesmith row is the same case (a Dark Elf row, only the Cult can recruit one). New key -> plain loc file.
 SLAVER_TAB = new_key('druchii_cult_slaver_tab', {r['key'] for r in T('agent_culture_details_tables')})
 add('agent_culture_details_tables', agent='engineer', culture='wh2_main_def_dark_elves',
-    associated_unit=M_SLAVER['wh2_dlc14_def_cha_high_beastmaster_0'], key=SLAVER_TAB, season='', level=0,
+    # CA's High Beastmaster unit (same art): this row is shared, identical, with Druchii_Units_MOD's vanilla
+    # Slavemaster, so it must not point at either pack's own unit.
+    associated_unit='wh2_dlc14_def_cha_high_beastmaster_0', key=SLAVER_TAB, season='', level=0,
     agent_recruited_movie='', gender='m', icon='', small_icon='ui/campaign ui/agents/wh_dlc03_lore_beasts.png',
     recruitable_in_ui=True)
-loc[f'agent_culture_details_onscreen_name_{SLAVER_TAB}'] = 'Slaver'
-loc[f'agent_culture_details_description_text_{SLAVER_TAB}'] = 'Beast-tamers and flesh-traders of the Cult'
-# Recruitment: the Cult Beastmasters chain (Cult pack), like the Master in the Cult barracks (see below).
-# The cap effect is per agent type (the Slaver is the only engineer).
+loc[f'agent_culture_details_onscreen_name_{SLAVER_TAB}'] = 'Slavemaster'
+loc[f'agent_culture_details_description_text_{SLAVER_TAB}'] = 'Slave-drivers and taskmasters of the Druchii'   # same text as Druchii_Units_MOD's (shared tab row)
+# Recruitment (v28-v30, user 2026-11-29): the Slave Pens chain (Slave Pens, Slave Market), +1 capacity each. That chain is
+# CA's and shared by every Dark Elf faction, so the rows carry CA's IsFactionMorathi condition (Cult only, shown
+# only to the Cult). Until v27: the Cult's Beastmasters chain (Furies' Roost 1, Stables 1, Preyton's Pen 2).
+# The cap effect is per agent type (the Slavemaster is the only engineer).
 SLAVER_UNLOCK = 'druchii_cult_effect_agent_enable_recruitment_slaver'
 SLAVER_CAP = 'druchii_cult_effect_agent_cap_increase_slaver'
-for eff, prio, text in ((SLAVER_UNLOCK, 3, 'Unlocks [[img:icon_hero]][[/img]]Hero recruitment: Slaver'),
-                        (SLAVER_CAP, 102, 'Hero capacity: %+n for Slavers')):
+for eff, prio, text in ((SLAVER_UNLOCK, 3, 'Unlocks [[img:icon_hero]][[/img]]Hero recruitment: Slavemaster'),
+                        (SLAVER_CAP, 102, 'Hero capacity: %+n for Slavemasters')):
     add('effects_tables', effect=eff, icon='noble.png', priority=prio, icon_negative='noble.png', category='campaign',
         is_positive_value_good=True)
     loc[f'effects_description_{eff}'] = text
 add('effect_bonus_value_agent_junction_tables', effect=SLAVER_UNLOCK, bonus_value_id='availability', agent='engineer')
 add('effect_bonus_value_agent_subtype_junctions_tables', bonus_value_id='availability', effect=SLAVER_UNLOCK, subtype=SLAVER)
 add('effect_bonus_value_agent_junction_tables', effect=SLAVER_CAP, bonus_value_id='cap', agent='engineer')
-_cult_levels = {r['level_name'] for r in table(Pack(os.path.join(DATA, 'Druchii_Cult-of-Pleasure_MOD.pack')), 'building_levels_tables')}
-# v24 (author): the chain's first level, Furies' Roost, needs a tier 3 settlement (Stables tier 4, Preyton's
-# Pen tier 5), so the unlock starts there. An upgraded building keeps only its own level's effects, so the
-# capacity is the total for that level: 1, 1, 2.
-for building, cap in (('druchii_cult_beasts_1', 1.0), ('druchii_cult_beasts_2', 1.0), ('druchii_cult_beasts_3', 2.0)):
-    assert building in _cult_levels, building
+# v30 (user 2026-11-29): from the Slave Pens (tier 1) on, not only the Slave Market. An upgraded building keeps only
+# its own level's effects, so both levels carry the unlock and +1 capacity (1 per building).
+SLAVE_BUILDINGS = ('wh2_main_def_slaves_1', 'wh2_main_def_slaves_2')     # Slave Pens, Slave Market
+assert all(any(r['level_name'] == b for r in T('building_levels_tables')) for b in SLAVE_BUILDINGS)
+assert any(r['key'] == 'IsFactionMorathi' for r in T('building_effect_context_expressions_tables'))
+for building in SLAVE_BUILDINGS:
     for eff, scope, value in ((SLAVER_UNLOCK, 'province_to_province_own_unseen', 1.0),
-                              (SLAVER_CAP, 'faction_to_faction_own_unseen', cap)):
+                              (SLAVER_CAP, 'faction_to_faction_own_unseen', 1.0)):
         add('building_effects_junction_tables', building=building, effect=eff, effect_scope=scope, value=value,
-            value_damaged=0.0, value_ruined=0.0, context_requirement='')
+            value_damaged=0.0, value_ruined=0.0, context_requirement='IsFactionMorathi')
 
 # --------------------------------------------------------------------------
 # Portrait settings for the new art sets (v4 format, entries copied from vanilla, ids renamed)
@@ -818,6 +1071,17 @@ for kind in ('portholes', 'units'):
     path = os.path.join(root, 'ui', 'portraits', kind, 'portrait_settings__druchii_cult_characters.bin')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, 'wb').write(struct.pack('<II', 4, len(new)) + b''.join(new))
+
+# --------------------------------------------------------------------------
+# The Cult's own roster group (2026-11-29, Druchii_Cult-of-Pleasure_MOD v44, cult_unit_copies.add_cult_roster):
+# the Cult recruits from druchii_cult_roster now, so this pack's Cult characters join it as well (the rebels
+# keep CA's wh3_main_def_morathi). The group row is defined here too, identical to the Cult pack's.
+# --------------------------------------------------------------------------
+from cult_unit_copies import ROSTER
+add('groupings_military_tables', military_group=ROSTER)
+for _r in list(out_tables['units_to_groupings_military_permissions_tables']):
+    if _r['military_group'] == CULT_MILITARY_GROUP:
+        add('units_to_groupings_military_permissions_tables', unit=_r['unit'], military_group=ROSTER)
 
 # --------------------------------------------------------------------------
 # Write

@@ -5,52 +5,44 @@ Last updated: 2026-11-29. Rewrite this file at the end of every session; history
 
 ## State
 
-- **Druchii_Cult-of-Pleasure_MOD v39.** Confirmed in game up to v37's turn 1 (all packs load). New and
-  untested (needs a new campaign):
-  - Flesh Markets (was Open Markets); Sacrifice to Slaanesh "Rite Unlocked" popup text;
-  - the six removed Regiments of Renown need lord level 99 for the Cult (faction_override rows);
-  - den caps recount on building completion, settlement change and after load (Daemon Prince fix);
-  - Ghrond: "Eyes of the Black Tower" (+200% line of sight) while the Cult holds it (Lua section 20).
-- **Druchii_Cult-Characters_MOD v25.** New and untested:
-  - Slaver hero on the engineer slot with its own "Slaver" tab, unlocked at the Furies' Roost (beasts_1),
-    caps 1/1/2;
-  - Cult Gates of Slaanesh that count down outside melee (`_build_scripts/cult_gates.py`, shared with
-    Morathi);
-  - Favour of the Dark Prince (+10% physical resistance) instead of Ward of Khaine in every Cult tree,
-    including new Cult trees for the Master and the Khainite Assassin.
-- **Druchii_Morathi_MOD v16.** Uses the Cult Gates and Favour of the Dark Prince.
-- **Druchii_Cult-TEST_MOD** (temporary): tier 5 Quintex, +100000 gold, +5000 slaves, level-30 characters.
-  Remove it from the masters, game data and this repo when the author says "remove TEST script" (ask
-  before deleting).
-- **Script rule:** no character reads or changes during turn 1 except the first-tick setup itself (see
-  MOD_HISTORY, CRASH 9). New character features start on turn 2 (or at PendingBattle).
-- Tools: `tools/refcheck.py` (run it on every new pack; all three packs: 0 missing references). Build
-  packs from the masters' mod folders. Builders need `tools/pylib` and `tools/schemas` (or TWPACK_SCHEMA /
-  PYTHONPATH pointing at them). `cult_gates.py` was added to `.sync`.
+- **Druchii_Cult-of-Pleasure_MOD v50.** The script is four files (`druchii_cult_core/events/recruitment/start.lua`,
+  sharing one environment table; Lua allows only 200 locals per file). Confirmed in game: the split works as v39, the
+  Banner of Ghrond, the game's own caps on the Cult unit copies, no doubled vanilla cards (own roster group).
+  New and untested:
+  - Convent Black Staff: the rite's gift (up to 6), and the corruption sorcery for non-Morathi Supreme Sorceresses
+    carrying one (20% of the region's Slaanesh corruption);
+  - the Banner of Ghrond's range / reload effects (v48); the Summoned Daemon Prince's armour, Perfect Vigour and card
+    lines;
+  - no per-army daemon limit any more (author's choice; faction caps only).
+- **Druchii_Cult-Characters_MOD v32.** The Cult's **Slavemaster** (engineer tab "Slavemaster"): tree, followers,
+  support-hero stats, Khaitan (v32). The Cultist is back on CA's Gates; the Cult has no High Beastmaster (disabled in
+  the Cult pack).
+- **Druchii_Units_MOD.** Unit attributes, plus the **vanilla Slavemaster** for every Dark Elf faction except the Cult
+  (derived from the built characters pack, so build that pack first). The Bleakswords sword and the Dark Riders agility
+  were removed.
+- **Druchii_Morathi_MOD v16**, unchanged. **Druchii_Cult-TEST_MOD**: temporary tier 5 Quintex start (now with a Slave
+  Market); remove it when the author says "remove TEST script" (ask before deleting).
+- **Script rule:** no character reads or changes during turn 1 except the first-tick setup itself. New character
+  features start on turn 2 (or at PendingBattle).
+- Tools: `tools/refcheck.py` on every pack (all four: 0 missing; the Units pack also on its own). Builders need
+  `tools/pylib` and `tools/schemas`. Build order: Cult pack, characters pack, Units pack.
 
 ## Pending in-game tests
 
-- With the TEST pack: Slaver recruitable from the Furies' Roost, tab named "Slaver", caps; Daemon Prince
-  recruitable at the tier 5 Pleasure Cult; Gates count down in battle for Morathi, Supreme Sorceresses,
-  Sorceresses and the Cultist; Favour of the Dark Prince in the trees; no removed RoR (e.g. Hellebronai)
-  with level-30 lords; the rite popup text; Ghrond sight bonus after taking Ghrond.
-- Older: Names of Power dilemmas and titles, AI Cult names from turn 2, High Temptress (3 uses), Cult of
-  Excess start, Offer to the Dark Prince settlement-level log, Morathi's starting skills, Dark Radiance,
-  Seekers cap, Cultist skills.
+- Slavemaster (the Cult and another Dark Elf faction): tab, Slave Pens / Slave Market recruitment, stats, Net (rank 4,
+  1/2/3 uses), Khaitan aura, the Slave Pens line, the three captive followers from his skills, Ward of Khaine on the
+  vanilla one.
+- Convent Black Staff from the rite; its bonus on a Supreme Sorceress in a corrupted region (the "Convent Black Staff"
+  bundle and log line).
+- Older: Names of Power dilemmas and titles, Cult of Excess start, High Temptress, Offer to the Dark Prince log.
 
 ## Open questions / known gaps
 
-- The other Regiments of Renown unlocking at level 30 is vanilla behaviour (unlock by lord level).
-- Names of Power: the AI only gets names from turn 2 (turn-1 rule). Lords who already have a vanilla name
-  keep it.
-- Spawnmother uses physical resistance instead of health (no unit-set health bonus in WH3).
-- The Dark Elf Raze is regrouped to every Dark Elf faction except the Cult (base game + MIXER); a Dark Elf
-  faction added by another mod would lose Raze.
-- Ghrond's Convent of Sorcery and the Dark Elf Tower of Hoeth landmarks still use CA's Sorceress effect.
-- Later: High Beastmaster's two red-line slots, the Daemon Prince lord version, the how-they-play text,
-  the Cult copy of the Pleasure Cult chain (inert Death Hag rows).
+- The Pleasure Cult temples keep CA's unused Death Hag lines (a chain copy would break the Cult's victory objective).
+- Followers mostly come from CA's triggers for lords; the Slavemaster gets the Dark Elf ones by hand-over.
+- Spawnmother uses physical resistance instead of health. The Dark Elf Raze is regrouped for every Dark Elf faction
+  except the Cult (a Dark Elf faction added by another mod would lose Raze).
 
 ## Pick up here
 
-Get the results of the TEST-pack campaign (Slaver, Daemon Prince, Gates, Favour, RoR, rite popup, Ghrond);
-fix what fails, then remove the TEST pack when the author asks.
+Get the results of the Slavemaster and Convent Black Staff tests; adjust numbers and texts as the author asks.
