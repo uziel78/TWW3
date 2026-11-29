@@ -37,13 +37,15 @@
 -- 12. Sacrifice to Slaanesh (the Cult's rite, locked until a House of Pleasure is built):
 --     a magic item and followers; and the Sacrifice Slaves choice when an army enters Channelling.
 -- 13. Dreadspears have Guardian (bundle applied on load).
--- 14. The Cult's Open Markets diktat: +600 gold when performed and at each of the next 5 turn starts.
+-- 14. The Cult's Flesh Markets diktat: +600 gold when performed and at each of the next 5 turn starts.
 -- 15. Hero panel: the Dark Elf hero group "Death Hag" relabel (OFF: caused the turn-1 black screen).
 -- 16. Regiments of Renown: Cult pool set by script (Slaanesh RoR added, six Dark Elf ones zeroed + locked).
 -- 17. Morathi: spell range, intensity and barrier +(half the region's Slaanesh corruption)%, checked
 --     before every battle she's in.
 -- 18. Morathi's Will (red-line skill): +6% campaign line of sight per Morathi's Will unit in the
 --     general's army, up to +100%.
+-- 19. Offer to the Dark Prince (the Cult's Raze).
+-- 20. Ghrond: +200% campaign line of sight for the settlement while the Cult holds it (region bundle).
 --
 -- Starting armies and heroes live in the campaign startpos, which can't be safely edited for
 -- Immortal Empires, so this is done by script, as Druchii_Naggarond_MOD does for Malekith.
@@ -1036,6 +1038,29 @@ end
 core:add_listener("druchii_cult_den_caps_turn", "FactionTurnStart",
 	function(context) return context:faction():name() == FACTION_KEY end,
 	function() update_den_caps() end, true)
+-- 2026-11-29: also recount when a Pleasure Cult building completes (from turn 2, the turn-1 load lesson;
+-- building reads in pcall) and when a settlement changes hands, so a new tier 5 temple's Daemon Prince
+-- counts at once (the tier 5 test: the Prince was cancelled at cap 0 until the next recount).
+core:add_listener("druchii_cult_den_caps_building", "BuildingCompleted",
+	function(context)
+		if cm:model():turn_number() < 2 then
+			return false
+		end
+		local ok, result = pcall(function()
+			local building = context:building()
+			return building:faction():name() == FACTION_KEY and string.find(building:name(), "pleasure_cult") ~= nil
+		end)
+		return ok and result
+	end,
+	function() cm:callback(function() pcall(update_den_caps) end, 0.2) end, true)
+core:add_listener("druchii_cult_den_caps_region", "RegionFactionChangeEvent",
+	function(context)
+		local new_owner = context:region():owning_faction()
+		local previous = context:previous_faction()
+		return (not new_owner:is_null_interface() and new_owner:name() == FACTION_KEY)
+			or (not previous:is_null_interface() and previous:name() == FACTION_KEY)
+	end,
+	function() cm:callback(function() pcall(update_den_caps) end, 0.3) end, true)
 
 -- Saves from the Sorceress version: drop its bundle (it would otherwise stay applied).
 local OLD_SORC_BUNDLE = "druchii_cult_sorceress_daemonette_caps"
@@ -1902,7 +1927,7 @@ core:add_listener("druchii_cult_barracks_turn", "FactionTurnStart",
 	function() convert_all_barracks() end, true)
 
 ---------------------------------------------------------------------------
--- 14. Open Markets (the Cult's copy of the slave diktat): +600 gold per turn for 6 turns
+-- 14. Flesh Markets (the Cult's copy of the slave diktat): +600 gold per turn for 6 turns
 ---------------------------------------------------------------------------
 -- The DB bundle lasts 6 turns and shows the line; there's no flat income effect for a region
 -- bundle, so the gold is paid here with cm:treasury_mod (as for the Cult of Excess): once when the diktat is
@@ -1934,7 +1959,7 @@ end
 local function pay_open_markets(region_key, pending)
 	cm:treasury_mod(FACTION_KEY, OPEN_MARKETS_GOLD)
 	pending[region_key] = (pending[region_key] or 0) - 1
-	log("Open Markets (" .. region_key .. "): +" .. OPEN_MARKETS_GOLD .. " gold, " .. pending[region_key] .. " payments left")
+	log("Flesh Markets (" .. region_key .. "): +" .. OPEN_MARKETS_GOLD .. " gold, " .. pending[region_key] .. " payments left")
 end
 
 core:add_listener("druchii_cult_open_markets_performed", "RitualCompletedEvent",
@@ -1951,7 +1976,7 @@ core:add_listener("druchii_cult_open_markets_performed", "RitualCompletedEvent",
 			write_open_markets(pending)
 		end)
 		if not ok then
-			log("ERROR paying Open Markets: " .. tostring(err))
+			log("ERROR paying Flesh Markets: " .. tostring(err))
 		end
 	end, true)
 
@@ -1972,7 +1997,7 @@ core:add_listener("druchii_cult_open_markets_turn", "FactionTurnStart",
 			end
 		end)
 		if not ok then
-			log("ERROR paying Open Markets: " .. tostring(err))
+			log("ERROR paying Flesh Markets: " .. tostring(err))
 		end
 	end, true)
 
@@ -2501,8 +2526,51 @@ core:add_listener("druchii_cult_will_sight_moved", "CharacterFinishedMoving",
 		end
 	end, true)
 
+---------------------------------------------------------------------------
+-- 20. Ghrond's sight (2026-11-29, author)
+---------------------------------------------------------------------------
+-- While the Cult holds Ghrond, the settlement sees +200% further: a region bundle (DB:
+-- druchii_cult_ghrond_sight, CA's "Campaign line of sight: +n% for settlements" effect). The
+-- landmark itself (Tower of Prophecy / Dark Convent of Sorcery) stays vanilla; the Cult only gets
+-- Dark, Shadow and Slaanesh Sorceresses from it because the other lores aren't permitted for the
+-- Cult (DB section 16). Removed again when anyone else takes Ghrond. Region reads only.
+local GHROND = "wh3_main_combi_region_ghrond"
+local GHROND_SIGHT_BUNDLE = "druchii_cult_ghrond_sight"
+
+local function update_ghrond_sight()
+	local region = cm:get_region(GHROND)
+	if not region or region:is_null_interface() then
+		return
+	end
+	local owner = region:owning_faction()
+	local ours = not owner:is_null_interface() and owner:name() == FACTION_KEY
+	local has = region:has_effect_bundle(GHROND_SIGHT_BUNDLE)
+	if ours and not has then
+		cm:apply_effect_bundle_to_region(GHROND_SIGHT_BUNDLE, GHROND, 0)
+		log("Ghrond held by the Cult: sight bundle applied")
+	elseif has and not ours then
+		cm:remove_effect_bundle_from_region(GHROND_SIGHT_BUNDLE, GHROND)
+		log("Ghrond no longer the Cult's: sight bundle removed")
+	end
+end
+
+core:add_listener("druchii_cult_ghrond_sight_region", "RegionFactionChangeEvent",
+	function(context) return context:region():name() == GHROND end,
+	function()
+		cm:callback(function()
+			local ok, err = pcall(update_ghrond_sight)
+			if not ok then
+				log("ERROR (Ghrond sight): " .. tostring(err))
+			end
+		end, 0.2)
+	end, true)
+core:add_listener("druchii_cult_ghrond_sight_turn", "FactionTurnStart",
+	function(context) return context:faction():name() == FACTION_KEY end,
+	function() pcall(update_ghrond_sight) end, true)
+
 cm:add_first_tick_callback(function()
 	run_step("province_caps", update_province_caps)
+	run_step("ghrond_sight", update_ghrond_sight)
 	run_step("barracks", convert_all_barracks)
 	run_step("no_executioners", function()
 		-- Har Ganeth Executioners are never recruitable by the Cult (also excluded in the DB).
@@ -2604,6 +2672,8 @@ cm:add_first_tick_callback(function()
 		end
 		update_den_caps()
 	end)
+	-- Again a moment later, for buildings other scripts place on the first tick (e.g. the TEST pack).
+	cm:callback(function() pcall(update_den_caps) end, 1.5)
 end)
 
 cm:add_first_tick_callback_new(function()

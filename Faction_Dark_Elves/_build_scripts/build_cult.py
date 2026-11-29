@@ -1574,6 +1574,59 @@ loc[f'incidents_button_text_{OFFER_INCIDENT}'] = loc_vanilla.get(
     'incidents_button_text_wh2_main_incident_intercontinental_diplomacy', 'Continue')
 
 # --------------------------------------------------------------------------
+# 33. Ghrond (user 2026-11-29)
+# --------------------------------------------------------------------------
+# The landmark (Tower of Prophecy / Dark Convent of Sorcery) stays vanilla for everyone. Its "Sorceress"
+# unlock covers every lore, but for the Cult it already gives only Dark, Shadow and Slaanesh Sorceresses:
+# Fire, Death and Beasts aren't permitted for the Cult (section 16), and the Slaanesh Sorceress
+# (Druchii_Cult-Characters_MOD) is linked to the same unlock. Only addition: +200% campaign line of sight
+# for the Ghrond settlement while the Cult holds it, a region bundle the script applies and removes (Lua
+# section 20). CA's settlement sight effect with CA's scope (as in the Cathay / Chaos Dwarf buildings).
+GHROND_SIGHT_BUNDLE = 'druchii_cult_ghrond_sight'
+add('effect_bundles_tables', **dict(template_bundle, key=GHROND_SIGHT_BUNDLE, bundle_target='region', localised_title='Eyes of the Black Tower',
+                                    localised_description='', ui_icon='agent.png'))
+loc[f'effect_bundles_localised_title_{GHROND_SIGHT_BUNDLE}'] = 'Eyes of the Black Tower'
+loc[f'effect_bundles_localised_description_{GHROND_SIGHT_BUNDLE}'] = (
+    "From the heights of Ghrond, the Cult's seers watch over the Land of Chill and beyond.")
+add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=GHROND_SIGHT_BUNDLE,
+    effect_key='wh2_dlc14_effect_line_of_sight_mod_region', effect_scope='region_to_character_own',
+    value=200.0, advancement_stage='start_turn_completed')
+
+# --------------------------------------------------------------------------
+# 34. Fixes after the tier 5 test (user 2026-11-29)
+# --------------------------------------------------------------------------
+# Open Markets -> Flesh Markets (the Cult's copy of the diktat, section 24): name and its bundle's title.
+loc[f'rituals_display_name_{OPEN_MARKETS}'] = 'Flesh Markets'
+loc[f'effect_bundles_localised_title_{OPEN_MARKETS_BUNDLE}'] = 'Flesh Markets'
+loc[f'rituals_description_{OPEN_MARKETS}'] = (
+    "The Cult throws open its flesh markets, and slaves are sold to any who can pay, filling the treasury turn after turn.")
+loc[f'effect_bundles_localised_description_{OPEN_MARKETS_BUNDLE}'] = loc[f'rituals_description_{OPEN_MARKETS}']
+# Sacrifice to Slaanesh: the "Rite Unlocked" popup body. CA's show_rite_unlocked_event (wh2_campaign_rites.lua)
+# reads event_feed_..._rite_unlocked_secondary_detail_<rite>, which the Cult's rite never had (empty popup).
+# Same layout as CA's: the rite's description, then CA's shared "how to perform rites" line.
+loc[f'rituals_description_{SLAANESH_RITE}'] = (
+    "The Cult stages vast revels in the Dark Prince's honour, offering slaves to Slaanesh in an orgy of sacrifice "
+    "and debauchery. For a time, Devotees and Daemons cost far less to maintain, the Dark Prince's taint spreads "
+    "through the Cult's lands and beyond, and his servants and the elder races look more kindly on the Cult. "
+    "Morathi receives a gift from the Dark Prince, and the Cult's lords may draw his devotees into their retinues.")
+loc['event_feed_strings_text_wh2_event_feed_string_scripted_event_rite_unlocked_secondary_detail_' + SLAANESH_RITE] = (
+    loc[f'rituals_description_{SLAANESH_RITE}'] + '\n\n{{tr:event_feed_rite_unlocked_instructions}}')
+loc[f'effect_bundles_localised_description_{RITE_BUNDLE}'] = (
+    "The Dark Prince is pleased with his Cult. His favour lightens the cost of his servants and spreads his taint.")
+# Regiments of Renown: the six the Cult must never get (Lua section 16) unlock by lord level
+# (campaign_mercenary_unit_character_level_restrictions; Hellebronai: level 10), and the level-30 test lords
+# unlocked them on turn 2 despite the script lock. CA's per-faction override (as for the Host of Nagash):
+# level 99 for the Cult and its separatists, which no lord reaches.
+ROR_NEVER = ['wh2_dlc10_def_inf_the_hellebronai_ror_0', 'wh2_dlc10_def_inf_sisters_of_the_singing_doom_ror_0',
+             'wh2_dlc10_def_inf_the_bolt_fiends_ror_0', 'wh2_dlc14_def_inf_harpies_ror_0',
+             'wh2_dlc10_def_cav_knights_of_the_ebon_claw_ror_0', 'wh2_dlc10_def_inf_blades_of_the_blood_queen_ror_0']
+assert all(u in main_units for u in ROR_NEVER), [u for u in ROR_NEVER if u not in main_units]
+for unit in ROR_NEVER:
+    for f in (FACTION, FACTION + '_separatists'):
+        add('campaign_mercenary_unit_character_level_restrictions_tables', character_level=99, unit=unit,
+            faction_override=f)
+
+# --------------------------------------------------------------------------
 # Write
 # --------------------------------------------------------------------------
 for table_name, rows in out_tables.items():

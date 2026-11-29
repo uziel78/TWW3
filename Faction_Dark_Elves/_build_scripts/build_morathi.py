@@ -192,13 +192,23 @@ add('character_skill_node_set_items_tables', set='wh2_main_skill_node_set_def_mo
 #    gives about 7 active abilities with these (CA's busiest trees give 13), so the ability bar has room.
 GATE_NODES = {'wh3_main_skill_node_sla_cultist_unique_0': ('druchii_morathi_skill_node_gate_of_slaanesh', 12),
               'wh3_main_skill_node_sla_cultist_unique_1': ('druchii_morathi_skill_node_greater_gate_of_slaanesh', 13)}
+# 2026-11-29: the Cult's own Gates (cult_gates.py, shared with the characters pack): CA's only recharge in
+# melee, so Morathi's never counted down. And Ward of Khaine -> Favour of the Dark Prince.
+from cult_gates import add_cult_gates, add_favour_skill
+GATE_SKILLS, _ = add_cult_gates(add, loc, db, table, loc_vanilla)
 for src, (key, tier) in GATE_NODES.items():
-    add('character_skill_nodes_tables', **dict(nodes[src], key=key, indent=0, tier=tier, points_on_creation=0))
+    add('character_skill_nodes_tables', **dict(nodes[src], key=key, indent=0, tier=tier, points_on_creation=0,
+                                               character_skill_key=GATE_SKILLS[nodes[src]['character_skill_key']]))
     add('character_skill_node_set_items_tables', set='wh2_main_skill_node_set_def_morathi', item=key, mod_disabled=False)
 for r in table(db, 'character_skill_node_links_tables'):
     if r['parent_key'] in GATE_NODES and r['child_key'] in GATE_NODES:
         add('character_skill_node_links_tables', **dict(r, parent_key=GATE_NODES[r['parent_key']][0],
                                                          child_key=GATE_NODES[r['child_key']][0]))
+
+WARD, FAVOUR = add_favour_skill(add, loc, db, table, loc_vanilla)
+_ward = [k for k, n in nodes.items() if k.startswith('wh2_main_skill_node_def_morathi_') and n['character_skill_key'] == WARD]
+assert len(_ward) == 1, _ward
+set_node(_ward[0], FAVOUR)
 
 # 8. Red line: the Cult's own Line Breaker, Sheafmaster and Lash Master (cult_army_skills.py, shared
 #    with the characters pack; identical rows in both packs, so neither needs the other).

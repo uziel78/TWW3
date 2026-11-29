@@ -277,7 +277,41 @@ for f in CULT_FACTIONS:
     add('faction_agent_permitted_subtypes_tables', agent='dignitary', faction=f, subtype=VANILLA_CULTIST, mod_disabled=True)
 assert any(r['effect'] == 'wh3_main_effect_agent_enable_recruitment_sla_cultist' and r['subtype'] == CULTIST
            for r in out_tables['effect_bonus_value_agent_subtype_junctions_tables']), 'recruitment link not copied'
-CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST)
+
+# --------------------------------------------------------------------------
+# 3b. Slaver (Cult only, TEST, user 2026-11-29): a hero copy of the High Beastmaster lord
+# --------------------------------------------------------------------------
+# Same model, portraits, mounts and stats as the High Beastmaster, but a hero of the "engineer" agent type,
+# which the Dark Elves never use, so he gets his own recruitment tab (agent_culture_details row in
+# section 4, named "Slaver") and his own capacity. CA's precedent: the Druchii Anointed, a Dark Elf hero
+# tab on the also-unused runesmith type (dlc27). The vanilla High Beastmaster lord stays as he is.
+# Lord -> hero: permitted agent type, art-set agent type and node-set agent key 'engineer'; main unit
+# caste 'hero' in the Master's hero UI group; no lord recruitment category; the Master's cost and upkeep.
+SLAVER = 'druchii_cult_slaver'
+VANILLA_HB = 'wh2_dlc14_def_high_beastmaster'
+_before = {t: len(rows) for t, rows in out_tables.items()}
+M_SLAVER = copy_character(VANILLA_HB, SLAVER, 'high_beastmaster', 'slaver', {}, {},
+                          small_icon='ui/campaign ui/agents/wh_dlc03_lore_beasts.png', ui_group='wh2_dlc14_def_hero_champion')
+_master_mu = next(r for r in T('main_units_tables') if r['unit'] == 'wh2_dlc14_def_cha_master_0')
+for t, rows in out_tables.items():
+    for r in rows[_before.get(t, 0):]:            # only the rows the Slaver copy just added
+        if t == 'faction_agent_permitted_subtypes_tables':
+            r['agent'] = 'engineer'
+        elif t == 'campaign_character_art_sets_tables':
+            r['agent_type'] = 'engineer'
+        elif t == 'character_skill_node_sets_tables':
+            r['agent_key'] = 'engineer'
+        elif t == 'agent_subtypes_tables':
+            r.update(recruitment_category='', cost=next(s['cost'] for s in T('agent_subtypes_tables') if s['key'] == 'wh2_dlc14_def_master'))
+        elif t == 'main_units_tables':
+            r.update(caste='hero', recruitment_cost=_master_mu['recruitment_cost'], upkeep_cost=_master_mu['upkeep_cost'])
+for k in list(loc):
+    if k.endswith(tuple(M_SLAVER.values())):
+        loc[k] = loc[k].replace('High Beastmasters', 'Slavers').replace('High Beastmaster', 'Slaver')
+loc[f'agent_subtypes_onscreen_name_override_{SLAVER}'] = 'Slaver'
+loc[f'agent_subtypes_description_text_override_{SLAVER}'] = (
+    'Slavers keep the pens of the Cult full, of beasts and of mortals alike, and drive both to war with whip and spear.')
+CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST, M_SLAVER)
 
 # --------------------------------------------------------------------------
 # 5. Cult skill trees (user 2026-11-26)
@@ -294,8 +328,11 @@ CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST)
 # agent action, a Slaanesh-faction feature) -> Maintain Slave Stock (+6 / +12 / +18 slaves per turn);
 # Dechala's faction-only node dropped. Her Chaos Warshrine mount is the vanilla Champions of Chaos
 # unit (generic auras, nothing Chaos-faction-specific), so it's left as is.
-GATE = 'wh3_main_skill_sla_cultist_unique_gate_of_slaanesh'
-GATE_SINGLE = 'druchii_cult_skill_gate_of_slaanesh_single'
+# Gates (2026-11-29): the Cult's own Gate / Greater Gate (cult_gates.py, shared with the Morathi pack) that
+# recharge without melee; GATE_SINGLE (one level) is made there too.
+from cult_gates import add_cult_gates, add_favour_skill, GATE_SINGLE
+GATE_SKILLS, GATE_ABILITIES = add_cult_gates(add, loc, db, table, loc_vanilla)
+GATE = GATE_SKILLS['wh3_main_skill_sla_cultist_unique_gate_of_slaanesh']
 STUDENT = 'wh2_twa03_skill_supreme_sorceress_unique_1'
 SKILL_TABLES = {   # table: column holding the skill key
     'character_skills_tables': 'key', 'character_skill_level_details_tables': 'skill_key',
@@ -327,7 +364,7 @@ def new_skill(src, new, name=None, description=None, levels=None, drop=(), extra
         f'character_skills_localised_description_{src}', '')
 
 
-new_skill(GATE, GATE_SINGLE, levels={1})
+# (GATE_SINGLE: cult_gates.py.)
 
 
 def drop_rows(table_name, pred):
@@ -412,6 +449,9 @@ for subtype, lord in [('wh2_main_def_sorceress_dark', False), ('wh2_main_def_sor
         LORD_SETS.append(new_set)
 # High Beastmaster: Cult tree only for the red line (user 2026-11-26).
 LORD_SETS.append(cult_tree_copy('wh2_dlc14_def_high_beastmaster'))
+# Master and Khainite Assassin: Cult trees only for Favour of the Dark Prince (user 2026-11-29; swapped below).
+for subtype in ('wh2_dlc14_def_master', 'wh2_main_def_khainite_assassin'):
+    cult_tree_copy(subtype)
 
 # The Slaanesh copies (already Cult-only).
 def our_set(subtype):
@@ -513,6 +553,139 @@ dechala = [n['key'] for n in cultist_nodes if n['faction_key']]
 assert len(dechala) == 1, dechala
 remove_nodes(CULTIST_SET, set(dechala))
 
+# Slaver tree (test): the High Beastmaster's own lines (mounts, uniques, Names of Power, beast line, combat
+# line) are kept; the lord-only lines (army red line, lord campaign line, lord immortality / mentor / army of
+# renown, lord background skills) are replaced by the Master's hero lines (hero immortality / mentor, hero
+# campaign line, hero background skills) and a hidden actions skill with engineer actions (a hero can only
+# use actions of his own agent type; the Master's are champion actions). The beast skills work on the army
+# through the general (general_to_force_own), which does nothing for a hero, so they get copies with
+# character_to_force_own.
+SLAVER_SET = our_set(SLAVER)
+NODES_V = {r['key']: r for r in T('character_skill_nodes_tables')}
+# Most High Beastmaster node keys don't contain "high_beastmaster", so the copy reused them as shared
+# vanilla nodes; editing those would change the vanilla lord. The Slaver set gets its own copy of each.
+_own = {n['key'] for n in out_tables['character_skill_nodes_tables']}
+_shared = {r['item']: f'{SLAVER_SET}__{strip_prefix(r["item"])}' for r in out_tables['character_skill_node_set_items_tables']
+           if r['set'] == SLAVER_SET and r['item'] not in _own}
+for r in out_tables['character_skill_node_set_items_tables']:
+    if r['set'] == SLAVER_SET and r['item'] in _shared:
+        add('character_skill_nodes_tables', **dict(NODES_V[r['item']], key=_shared[r['item']]))
+        r['item'] = _shared[r['item']]
+_inv = {v: k for k, v in M_SLAVER.items()}
+_set_items_v = {_inv.get(r['item'], r['item']) for r in out_tables['character_skill_node_set_items_tables'] if r['set'] == SLAVER_SET}
+_set_items_v |= set(_shared)
+_to_new = lambda k: _shared.get(k) or M_SLAVER.get(k, k)
+_slaver_keys = set(M_SLAVER.values())
+for r in out_tables.get('character_skill_node_links_tables', []):
+    if r['parent_key'] in _slaver_keys or r['child_key'] in _slaver_keys:   # copied link, one end was shared
+        r['parent_key'], r['child_key'] = _to_new(r['parent_key']), _to_new(r['child_key'])
+_links_done = {(r['parent_key'], r['child_key']) for r in out_tables.get('character_skill_node_links_tables', [])}
+for r in T('character_skill_node_links_tables'):
+    if r['parent_key'] in _set_items_v and r['child_key'] in _set_items_v:
+        p, c = _to_new(r['parent_key']), _to_new(r['child_key'])
+        if (p, c) not in _links_done:
+            add('character_skill_node_links_tables', **dict(r, parent_key=p, child_key=c))
+for t in ('character_skill_nodes_skill_locks_tables', 'character_skill_node_ancillary_locks_tables'):
+    for r in T(t):
+        if r['character_skill_node'] in _shared:
+            add(t, **dict(r, character_skill_node=_shared[r['character_skill_node']]))
+_items = [r for r in out_tables['character_skill_node_set_items_tables'] if r['set'] == SLAVER_SET]
+_node = lambda k: next(n for n in out_tables['character_skill_nodes_tables'] if n['key'] == k)
+_lord_only = {'wh3_main_skill_all_army_of_renown_lord', 'wh2_main_skill_all_immortality_lord', 'wh3_main_skill_all_mentor_lord'}
+_gone = {i['item'] for i in _items if _node(i['item'])['indent'] in (4, 5, 6) or _node(i['item'])['character_skill_key'] in _lord_only}
+remove_nodes(SLAVER_SET, _gone)
+assert len(_gone) == 13 + 11 + 17 + 3, len(_gone)
+
+MASTER_SET = 'wh2_dlc14_skill_node_set_def_master'
+_master_items = [r['item'] for r in T('character_skill_node_set_items_tables') if r['set'] == MASTER_SET and not r['mod_disabled']]
+_borrow = {k: f'{SLAVER_SET}__{strip_prefix(k)}' for k in _master_items
+           if NODES_V[k]['indent'] in (5, 6, 8) or NODES_V[k]['character_skill_key'] in
+           {'wh2_main_skill_all_immortality_hero', 'wh3_main_skill_all_mentor_hero'}}
+for k, new in _borrow.items():
+    add('character_skill_nodes_tables', **dict(NODES_V[k], key=new))
+    add('character_skill_node_set_items_tables', set=SLAVER_SET, item=new, mod_disabled=False)
+for r in T('character_skill_node_links_tables'):
+    if r['parent_key'] in _borrow and r['child_key'] in _borrow:
+        add('character_skill_node_links_tables', **dict(r, parent_key=_borrow[r['parent_key']], child_key=_borrow[r['child_key']]))
+for t, col in (('character_skill_nodes_skill_locks_tables', 'character_skill_node'),
+               ('character_skill_node_ancillary_locks_tables', 'character_skill_node')):
+    for r in T(t):
+        if r[col] in _borrow:
+            add(t, **dict(r, **{col: _borrow[r[col]]}))
+assert len(_borrow) == 6 + 16 + 1 + 2, len(_borrow)
+slaver_nodes = set_nodes(SLAVER_SET)
+
+
+def slaver_swap(old_skill, new_skill_key):
+    hits = [n for n in slaver_nodes if n['character_skill_key'] == old_skill]
+    assert len(hits) == 1, old_skill
+    hits[0]['character_skill_key'] = new_skill_key
+
+
+# Campaign line: the champion-only Stimulate Growth -> Boost Income (an engineer action, the slave trade).
+slaver_swap('wh2_main_skill_all_hero_passive_stimulate_growth', 'wh2_main_skill_all_hero_passive_boost_income')
+SLAVER_ACTIONS = 'druchii_cult_skill_all_dummy_agent_actions_def_slaver'
+new_skill('wh2_dlc14_skill_all_dummy_agent_actions_def_master', SLAVER_ACTIONS, drop={
+    'wh2_main_effect_agent_action_enable_champion_assist_army_training', 'wh2_main_effect_agent_action_enable_champion_hinder_agent_wound',
+    'wh2_main_effect_agent_action_enable_champion_hinder_army_assault_units',
+    'wh2_main_effect_agent_action_enable_champion_hinder_settlement_damage_walls',
+    'wh2_main_effect_agent_action_enable_champion_hinder_settlement_scout_settlement',
+    'wh2_main_effect_agent_action_enable_champion_passive_stimulate_growth',
+    'wh2_main_effect_agent_action_passive_stimulate_growth_effect_negative',
+    'wh2_main_effect_agent_action_passive_stimulate_growth_effect_positive'},
+    extra=[(1, e, 'character_to_character_own', 1.0) for e in (
+        'wh2_main_effect_agent_action_enable_engineer_assist_army_training', 'wh2_main_effect_agent_action_enable_engineer_hinder_agent_wound',
+        'wh3_main_effect_agent_action_enable_engineer_hinder_army_assault_units',
+        'wh2_main_effect_agent_action_enable_engineer_hinder_settlement_damage_walls',
+        'wh2_main_effect_agent_action_enable_engineer_hinder_settlement_scout_settlement',
+        'wh2_main_effect_agent_action_enable_engineer_passive_boost_income')] + [
+        (1, 'wh2_main_effect_agent_action_passive_boost_income_effect_negative', 'character_to_region_enemy_provincewide', -5.0),
+        (1, 'wh2_main_effect_agent_action_passive_boost_income_effect_positive', 'character_to_region_own_provincewide', 5.0)])
+assert not [r for r in out_tables['character_skill_level_to_effects_junctions_tables']
+            if r['character_skill_key'] == SLAVER_ACTIONS and 'champion' in r['effect_key']]
+slaver_swap('wh2_dlc14_skill_all_dummy_agent_actions_def_master', SLAVER_ACTIONS)
+
+SCOPES = {r['key'] for r in T('campaign_effect_scopes_tables')}
+_eff_v = {}
+for r in T('character_skill_level_to_effects_junctions_tables'):
+    _eff_v.setdefault(r['character_skill_key'], []).append(r)
+n_hero = 0
+for node in slaver_nodes:
+    sk = node['character_skill_key']
+    if not any(r['effect_scope'].startswith('general_to_force') for r in _eff_v.get(sk, [])):
+        continue
+    new = 'druchii_cult_' + strip_prefix(sk) + '_slaver'
+    new_skill(sk, new)
+    for r in out_tables['character_skill_level_to_effects_junctions_tables']:
+        if r['character_skill_key'] == new and r['effect_scope'].startswith('general_to_force'):
+            r['effect_scope'] = 'character_to_force' + r['effect_scope'][len('general_to_force'):]
+            assert r['effect_scope'] in SCOPES, r['effect_scope']
+    node['character_skill_key'] = new
+    n_hero += 1
+assert n_hero == 6, n_hero        # Beast Tamer + the five beast-line skills
+print('Slaver tree nodes:', len(slaver_nodes))
+
+# Every Cult tree (user 2026-11-29): Ward of Khaine -> Favour of the Dark Prince (physical resistance instead of
+# missile resistance), and CA's Gates -> the Cult's Gates (the Cultist's own nodes still name CA's). The
+# Cultist's land units carry CA's Gate ability directly: those rows point at the Cult's copy.
+WARD, FAVOUR = add_favour_skill(add, loc, db, table, loc_vanilla)
+_swap = dict(GATE_SKILLS, **{WARD: FAVOUR})
+_swapped = {}
+for node in out_tables['character_skill_nodes_tables']:
+    if node['character_skill_key'] in _swap:
+        _swapped[node['character_skill_key']] = _swapped.get(node['character_skill_key'], 0) + 1
+        node['character_skill_key'] = _swap[node['character_skill_key']]
+print('skill swaps:', _swapped)
+assert _swapped.get(WARD, 0) >= 15 and _swapped.get('wh3_main_skill_sla_cultist_unique_greater_gate_of_slaanesh') == 1, _swapped
+_cultist_lus = {v for k, v in M_CULTIST.items() if k in {r['key'] for r in T('land_units_tables')}}
+_n = 0
+for r in out_tables['land_units_to_unit_abilites_junctions_tables']:
+    if r['land_unit'] in _cultist_lus and r['ability'] in GATE_ABILITIES:
+        r['ability'] = GATE_ABILITIES[r['ability']]
+        _n += 1
+assert _n >= 1, 'Cultist Gate ability row not found'
+assert not [r for r in out_tables['character_skill_nodes_tables'] if r['character_skill_key'] in _swap]
+
 # The Cult of Pleasure pack's own unit sets (Mark of Slaanesh for heroes, rite upkeep, ...): each new
 # unit joins the same sets as the vanilla unit it was copied from. Read from the installed Cult pack,
 # so build Druchii_Cult-of-Pleasure_MOD first.
@@ -574,6 +747,39 @@ override_loc = {
     'agent_culture_details_onscreen_name_610': 'Priestess',
     'agent_culture_details_description_text_610': "Priestesses of the Druchii's chthonic cults",
 }
+
+# Slaver tab (test, user 2026-11-29): the Dark Elf culture had no "engineer" row, so this new row adds the
+# tab. It's per culture, but only the Cult permits an engineer subtype (the Slaver); the Druchii Anointed's
+# runesmith row is the same case (a Dark Elf row, only the Cult can recruit one). New key -> plain loc file.
+SLAVER_TAB = new_key('druchii_cult_slaver_tab', {r['key'] for r in T('agent_culture_details_tables')})
+add('agent_culture_details_tables', agent='engineer', culture='wh2_main_def_dark_elves',
+    associated_unit=M_SLAVER['wh2_dlc14_def_cha_high_beastmaster_0'], key=SLAVER_TAB, season='', level=0,
+    agent_recruited_movie='', gender='m', icon='', small_icon='ui/campaign ui/agents/wh_dlc03_lore_beasts.png',
+    recruitable_in_ui=True)
+loc[f'agent_culture_details_onscreen_name_{SLAVER_TAB}'] = 'Slaver'
+loc[f'agent_culture_details_description_text_{SLAVER_TAB}'] = 'Beast-tamers and flesh-traders of the Cult'
+# Recruitment: the Cult Beastmasters chain (Cult pack), like the Master in the Cult barracks (see below).
+# The cap effect is per agent type (the Slaver is the only engineer).
+SLAVER_UNLOCK = 'druchii_cult_effect_agent_enable_recruitment_slaver'
+SLAVER_CAP = 'druchii_cult_effect_agent_cap_increase_slaver'
+for eff, prio, text in ((SLAVER_UNLOCK, 3, 'Unlocks [[img:icon_hero]][[/img]]Hero recruitment: Slaver'),
+                        (SLAVER_CAP, 102, 'Hero capacity: %+n for Slavers')):
+    add('effects_tables', effect=eff, icon='noble.png', priority=prio, icon_negative='noble.png', category='campaign',
+        is_positive_value_good=True)
+    loc[f'effects_description_{eff}'] = text
+add('effect_bonus_value_agent_junction_tables', effect=SLAVER_UNLOCK, bonus_value_id='availability', agent='engineer')
+add('effect_bonus_value_agent_subtype_junctions_tables', bonus_value_id='availability', effect=SLAVER_UNLOCK, subtype=SLAVER)
+add('effect_bonus_value_agent_junction_tables', effect=SLAVER_CAP, bonus_value_id='cap', agent='engineer')
+_cult_levels = {r['level_name'] for r in table(Pack(os.path.join(DATA, 'Druchii_Cult-of-Pleasure_MOD.pack')), 'building_levels_tables')}
+# v24 (author): the chain's first level, Furies' Roost, needs a tier 3 settlement (Stables tier 4, Preyton's
+# Pen tier 5), so the unlock starts there. An upgraded building keeps only its own level's effects, so the
+# capacity is the total for that level: 1, 1, 2.
+for building, cap in (('druchii_cult_beasts_1', 1.0), ('druchii_cult_beasts_2', 1.0), ('druchii_cult_beasts_3', 2.0)):
+    assert building in _cult_levels, building
+    for eff, scope, value in ((SLAVER_UNLOCK, 'province_to_province_own_unseen', 1.0),
+                              (SLAVER_CAP, 'faction_to_faction_own_unseen', cap)):
+        add('building_effects_junction_tables', building=building, effect=eff, effect_scope=scope, value=value,
+            value_damaged=0.0, value_ruined=0.0, context_requirement='')
 
 # --------------------------------------------------------------------------
 # Portrait settings for the new art sets (v4 format, entries copied from vanilla, ids renamed)

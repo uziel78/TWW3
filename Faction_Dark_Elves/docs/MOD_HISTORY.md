@@ -334,3 +334,38 @@ User mods Total War: Warhammer III with RPFM.
     only from the Silken Veil name.
   - Bael'Sammon and his army are back (author): the army outside Lothern may belong to High Elf opening
     missions. Arathar keeps his extra Devotees and Dark Riders.
+- 2026-11-29 (characters v23-v25, Cult v38-v39, Morathi v16, TEST pack), untested in game:
+  - Slaver hero (`druchii_cult_slaver`, characters pack): copy of the High Beastmaster lord on the unused
+    "engineer" agent type, Cult and its separatists only. Its own recruitment tab "Slaver" (new
+    agent_culture_details row, engineer / wh2_main_def_dark_elves, same pattern as the Druchii Anointed /
+    runesmith). High Beastmaster portrait and stats, the Master's cost and upkeep. Tree: High Beastmaster
+    mounts, uniques, Names of Power, beast line (army scopes general_to_force_* -> character_to_force_*) and
+    combat line, plus the Master's hero lines and the engineer actions (shared vanilla nodes are copied
+    into the Slaver's set). Unlocked at druchii_cult_beasts_1 (Furies' Roost, needs settlement tier 3; the
+    chain has no tier 2 level). Caps 1/1/2 on beasts_1/_2/_3: an upgraded building keeps only its own
+    level's effects, so each level holds the total.
+  - Gates of Slaanesh (new shared module `_build_scripts/cult_gates.py`, used by the characters and
+    Morathi builders): CA's Gate and Greater Gate only recharge while the caster is in melee
+    (special_ability_to_recharge_contexts: engaged_in_melee), so they never counted down for Morathi and
+    the Sorceresses. Cult copies without the recharge context (same summons, uses, cooldowns and UI; CA's
+    dlc27 Gate cooldown effect linked to them) for Morathi, the Supreme Sorceresses, the Sorceresses and the
+    Cult's Cultist.
+  - Favour of the Dark Prince (`druchii_cult_skill_def_favour_of_the_dark_prince`): replaces Ward of Khaine
+    (missile resistance +10%) in all 16 Cult trees and Morathi's (physical resistance +10%). The Master and
+    the Khainite Assassin get Cult-only tree copies for it. Other Dark Elf factions keep Ward of Khaine.
+  - Cult: the Open Markets diktat is renamed Flesh Markets. The Sacrifice to Slaanesh "Rite Unlocked" popup
+    reads `event_feed_strings_text_wh2_event_feed_string_scripted_event_rite_unlocked_secondary_detail_<rite>`,
+    which the Cult rite lacked; added, with a fuller rite description.
+  - Regiments of Renown unlock by lord level (campaign_mercenary_unit_character_level_restrictions; the
+    TEST level-30 lords unlocked all of them on turn 2). The six removed for the Cult get faction_override
+    rows at level 99 for the Cult and its separatists.
+  - Daemon Prince: the den caps were counted before the TEST buildings existed (cap 0). They now also
+    recount on a Cult Pleasure Cult BuildingCompleted (turn 2+), on RegionFactionChangeEvent and 1.5 s after
+    load (Lua).
+  - Ghrond (Cult v38): the landmark stays vanilla; the Cult already only gets Dark Magic, Shadows and
+    Slaanesh from it (other lores disabled). New region bundle `druchii_cult_ghrond_sight` ("Eyes of the
+    Black Tower", line of sight +200%) while the Cult holds Ghrond (Lua section 20: RegionFactionChangeEvent,
+    Cult FactionTurnStart, first tick).
+  - TEST pack `Druchii_Cult-TEST_MOD` (temporary, remove when the author says "remove TEST script"): new
+    Cult campaign starts with Quintex at tier 5 and its tier-5 buildings, +100000 gold, +5000 slaves, and
+    Cult characters at level 30 (first tick + 2 s, recruits at turn start from turn 2).
