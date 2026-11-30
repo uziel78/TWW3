@@ -6,4 +6,4 @@ MOD_GLOBS="Druchii_*"
 # Dark Elf entries of the masters' shared _build_scripts (add new Druchii builders here).
 # twpack.py, build_pack.py and make_loc_cache.py are the shared pack tools (mastered here).
 BUILD_GLOBS="build_bg.py build_black_council.py build_cult.py build_cult_characters.py cult_army_skills.py cult_names_of_power.py cult_gates.py cult_unit_copies.py slavemaster_vanilla.py slavemaster_followers.py build_malekith.py build_morathi.py
-  build_naggarond_data.py build_naggarond_vassals.py build_units.py build_test.py test_template.lua build_hanil_khar.py hanil_khar.lua build_pack.py twpack.py make_loc_cache.py malekith_*"
+  build_naggarond_data.py build_naggarond_vassals.py build_units.py build_tech_tree.py build_test.py test_template.lua build_hanil_khar.py hanil_khar.lua build_pack.py twpack.py make_loc_cache.py malekith_*"

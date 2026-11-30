@@ -468,3 +468,11 @@ User mods Total War: Warhammer III with RPFM.
     CBAB holds an LZMA-compressed inner CBAB (props and size just before the footer; the stream start found by trial
     decompression). Inner footer: record names, utf16 and ascii string tables (length, text, index); string references
     are `0x0F` + u32 index. Each unit record carries its unit key, a random regiment name and its owning faction.
+
+- 2026-11-30 (new **Druchii_Tech-Tree_MOD**, v1-v6): the Dark Elf tech tree. CA has one culture-wide node set
+  (`def_mil`, 54 nodes, 41,500 RP; 4 eras x 3 tiers; Upgrade gates need the era-before branch heads), so every Dark Elf
+  faction gets the changes, the Cult too (author: the Cult gets its own tree later; CA's own pattern is faction-keyed
+  nodes in the same set, e.g. Endless Debauchery / Festivals of Ruin). Builder `build_tech_tree.py`: unit groups and new
+  effects (unit-set bonuses, unit-set attributes, basic bonuses, display-only text lines), 'set' changes on vanilla techs,
+  'replace' with a new tech key and automatic gate remapping. Era 1 reworked with the author (table in TECH_TREE.md);
+  Battle as Business needs a script (Black Ark army bundle, +25% raiding slaves through an own factor).

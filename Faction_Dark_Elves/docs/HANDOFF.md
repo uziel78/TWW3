@@ -24,6 +24,10 @@ Last updated: 2026-11-30. Rewrite this file at the end of every session; history
   at tier 2. Every step confirmed in the log on a new campaign; in-game values not yet looked at.
 - **Druchii_Hanil-Khar_MOD v1** (new): vassal tribute for human Dark Elf players; untested (a human Naggarond now has
   a vassal from turn 1, so it pays out).
+- **Druchii_Tech-Tree_MOD v6** (new): the Dark Elf tech tree, one culture-wide tree, so it also reaches the Cult
+  until the Cult gets its own. Era 1 reworked (see `docs/TECH_TREE.md`); Eras 2-4 still vanilla. Builder
+  `build_tech_tree.py` (`CHANGES` per vanilla tech: 'set' adds or changes effects on the vanilla tech, 'replace' puts a
+  new tech on the node and remaps gates that need it); the script `druchii_tech_tree.lua` does Battle as Business.
 - **Druchii_Morathi_MOD v16**, unchanged. **Druchii_Cult-TEST_MOD v2**: any faction; the Cult's Quintex gets the Halls
   of Ravaging (Depraved Noble). Remove it when the author says "remove TEST script" (ask before deleting).
 - **Script rule:** no character reads or changes during turn 1 except the first-tick setup itself. New character
@@ -32,6 +36,10 @@ Last updated: 2026-11-30. Rewrite this file at the end of every session; history
   `PYTHONPATH` and `TWPACK_SCHEMA` pointing there). Build order: Cult pack, characters pack, Units pack.
 
 ## Pending in-game tests
+
+- Tech tree Era 1 (new campaign): Upgrade I unlocks; Battle as Business raiding slaves line and the Black Ark
+  "Flesh is Coin" bundle (`druchii_tech_tree_log.txt`); Corsairs Vanguard; diktats cost -5% (region scope from a tech
+  is untested); Vigil of the Witch King corruption lines; Hushalta replenishment.
 
 - Depraved Noble's new backgrounds (Lothern Renegade, Prolific Fiend, Masochist): about 19% of Nobles roll one.
 - Hanil-Khar tribute (turn 4 and every 4 turns, a Dark Elf player with a vassal).
