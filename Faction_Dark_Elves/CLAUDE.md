@@ -11,7 +11,7 @@ step: [docs/HANDOFF.md](docs/HANDOFF.md). Full dated design/test log: [docs/MOD_
 | Mod | What it changes | Builder(s) | Status |
 |---|---|---|---|
 | `Druchii_Units_MOD` | Dark Elf unit attributes (all factions); the vanilla Slavemaster hero (every Dark Elf faction but the Cult) and his followers | `build_units.py` + `slavemaster_vanilla.py`, `slavemaster_followers.py` | Attributes confirmed; Slavemaster untested |
-| `Druchii_Naggarond_MOD` | Malekith's faction: starting army, slave tribute, faction effects, Decrees of the Witch King (Ages) | `build_naggarond_data.py`, `build_black_council.py` + Lua | Tribute and decrees confirmed; latest tweaks untested |
+| `Druchii_Naggarond_MOD` | Malekith's faction: starting army, slave tribute, faction effects, Decrees of the Witch King (Ages), the Scourge of Khaine as starting vassal (relations, trade, Allegiance, Nocrusith's army, Phoenix Gate tier 2) | `build_naggarond_data.py`, `build_black_council.py`, `build_naggarond_vassals.py` + Lua | Tribute, decrees and Scourge start confirmed (log) |
 | `Druchii_Malekith_MOD` | Malekith's lord effects (innate skill), Malekith's Legion, Circlet of Iron | `build_malekith.py` + `malekith_scripts/` | Untested (v4) |
 | `!!Druchii_Malekith_MOD_faction_screen` | Mixu's `campaign_select_new.twui.xml` copy that hides Malekith's "+0%" lord-effect row. **`<MASTERS>` only, not in this repo** (Mixu's file) | hand-edited XML | Untested; re-make when Mixu updates (`malekith_ui_mixu_source.txt`) |
 | `Druchii_Cult-of-Pleasure_MOD` | Morathi's faction: army, buildings, Mark of Slaanesh, Cult unit copies with game caps, own roster, rite, pacts, garrisons, stance, items | `build_cult.py` (needs `loc_en.pkl`) + `cult_unit_copies.py` + Lua (4 files) | Mostly confirmed; see HANDOFF for pending tests |
@@ -30,7 +30,7 @@ and `../<Mod>/text/db`, run the builder(s), then pack:
 ```
 python -I build_cult_characters.py ../Druchii_Cult-Characters_MOD   # needs the Cult pack installed (reads its sets)
 python -I build_units.py ../Druchii_Units_MOD                        # AFTER the characters pack is packed (reads its master pack)
-python -I build_naggarond_data.py ../Druchii_Naggarond_MOD && python -I build_black_council.py ../Druchii_Naggarond_MOD
+python -I build_naggarond_data.py ../Druchii_Naggarond_MOD && python -I build_black_council.py ../Druchii_Naggarond_MOD && python -I build_naggarond_vassals.py ../Druchii_Naggarond_MOD
 python -I build_malekith.py ../Druchii_Malekith_MOD && cp -r malekith_scripts/script ../Druchii_Malekith_MOD/
 python -I make_loc_cache.py   # once, for build_cult.py
 python -I build_cult.py ../Druchii_Cult-of-Pleasure_MOD

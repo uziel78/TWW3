@@ -2,6 +2,8 @@
 -- 1. Reshapes Malekith's starting army in Immortal Empires.
 -- 2. Slave tribute: Naggarond receives 5% of the slaves other Dark Elf factions
 --    capture from battles and raiding. The other factions keep all of theirs.
+-- 4. The Scourge of Khaine starts as Naggarond's vassal (relations, trade, Allegiance), with a stronger
+--    Nocrusith and the Phoenix Gate at tier 2.
 
 local FACTION_KEY = "wh2_main_def_naggarond"
 local DARK_ELF_SUBCULTURE = "wh2_main_sc_def_dark_elves"
@@ -619,4 +621,171 @@ cm:add_first_tick_callback(function()
 		end,
 		true
 	)
+end)
+
+---------------------------------------------------------------------------
+-- 4. The Scourge of Khaine starts as Naggarond's vassal (2026-11-30, author)
+---------------------------------------------------------------------------
+-- Same pattern as the Cult of Pleasure and its vassal, the Cult of Excess (druchii_cult_start.lua), new campaign
+-- only, Immortal Empires:
+--   - peace, then force_make_vassal (as CA's Hellebron/Nakai scripts do); relations +75 both ways from two
+--     permanent bundles; a trade agreement; Allegiance +66 both ways (incidents with favour_points, the only way
+--     to grant it; the incident messages are hidden for 2 s, as the Cult does);
+--   - Nocrusith (the Scourge's faction leader, a Dreadlord): -1 Black Ark Corsairs (Handbows), +1 Black Guard,
+--     +2 Darkshards (Shields), level 6, and every unit of his army a random rank 1-4 (the Cult of Excess roll);
+--   - the Phoenix Gate (the Scourge's at the start) starts at tier 2 (CA's instant upgrade of the slot).
+-- Faction and army work only; no character is killed or created, so the turn-1 crash lessons don't apply.
+local SCOURGE_KEY = "wh2_main_def_scourge_of_khaine"
+local SCOURGE_PACT_BUNDLES = {
+	{ bundle = "naggarond_mod_pact_scourge", faction = FACTION_KEY },              -- Naggarond: +75 with the Scourge
+	{ bundle = "naggarond_mod_pact_scourge_vassal", faction = SCOURGE_KEY },       -- Scourge: +75 with Naggarond
+}
+local SCOURGE_ALLEGIANCE = 66
+local SCOURGE_INCIDENTS = {   -- { incident, receiver, towards }
+	{ "naggarond_mod_incident_pact_scourge", FACTION_KEY, SCOURGE_KEY },
+	{ "naggarond_mod_incident_pact_scourge_vassal", SCOURGE_KEY, FACTION_KEY },
+}
+local SCOURGE_ARMY = {
+	remove = { "wh2_main_def_inf_black_ark_corsairs_1" },                         -- Black Ark Corsairs (Handbows)
+	add = { "wh2_main_def_inf_black_guard_0", "wh2_main_def_inf_darkshards_1", "wh2_main_def_inf_darkshards_1" },
+	leader_level = 6, rank_min = 1, rank_max = 4,
+}
+local PHOENIX_GATE = { region = "wh3_main_combi_region_phoenix_gate",
+	from = "wh2_main_special_fortress_gate_phoenix_untainted_1", to = "wh2_main_special_fortress_gate_phoenix_untainted_2" }
+
+local function scourge_step(label, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		log("ERROR (Scourge of Khaine start, " .. label .. "): " .. tostring(err))
+	end
+end
+
+-- Nocrusith by his name record (startpos: names_name_2147359843), else the faction leader with an army.
+local NOCRUSITH_NAME = "names_name_2147359843"
+local function scourge_leader()
+	local scourge = cm:get_faction(SCOURGE_KEY)
+	if not scourge or scourge:is_null_interface() or scourge:is_dead() then
+		return nil
+	end
+	local characters = scourge:character_list()
+	for i = 0, characters:num_items() - 1 do
+		local character = characters:item_at(i)
+		local ok, forename = pcall(function() return character:get_forename() end)
+		if ok and forename == NOCRUSITH_NAME and character:has_military_force() then
+			return character
+		end
+	end
+	if scourge:has_faction_leader() then
+		local leader = scourge:faction_leader()
+		if not leader:is_null_interface() and leader:has_military_force() then
+			log("Scourge of Khaine: Nocrusith not found by name, using the faction leader")
+			return leader
+		end
+	end
+	return nil
+end
+
+local function scourge_send_allegiance(incident_key, receiver_key, towards_key)
+	local receiver, towards = cm:get_faction(receiver_key), cm:get_faction(towards_key)
+	if not receiver or receiver:is_null_interface() or receiver:is_dead() or not towards or towards:is_null_interface() then
+		return
+	end
+	local incident_builder = cm:create_incident_builder(incident_key)
+	local payload_builder = cm:create_payload()
+	payload_builder:favour_points(towards, SCOURGE_ALLEGIANCE)
+	incident_builder:set_payload(payload_builder)
+	cm:launch_custom_incident_from_builder(incident_builder, receiver)
+	payload_builder:clear()
+	log("Allegiance +" .. SCOURGE_ALLEGIANCE .. " for " .. receiver_key .. " with " .. towards_key .. " sent")
+end
+
+cm:add_first_tick_callback_new(function()
+	if cm:get_campaign_name() ~= "main_warhammer" then
+		return
+	end
+	local naggarond, scourge = cm:get_faction(FACTION_KEY), cm:get_faction(SCOURGE_KEY)
+	if not naggarond or naggarond:is_null_interface() or naggarond:is_dead()
+		or not scourge or scourge:is_null_interface() or scourge:is_dead() then
+		log("Scourge of Khaine start: Naggarond or the Scourge not found, skipped")
+		return
+	end
+	scourge_step("vassal", function()
+		cm:force_make_peace(FACTION_KEY, SCOURGE_KEY)
+		cm:force_make_vassal(FACTION_KEY, SCOURGE_KEY)
+		log("Scourge of Khaine made a vassal of Naggarond")
+		for _, pact in ipairs(SCOURGE_PACT_BUNDLES) do
+			cm:apply_effect_bundle(pact.bundle, pact.faction, 0)
+		end
+		log("Scourge of Khaine relations bundles applied (+75 both ways)")
+	end)
+	scourge_step("trade", function()
+		cm:force_make_trade_agreement(FACTION_KEY, SCOURGE_KEY)
+		log("trade agreement with the Scourge of Khaine")
+	end)
+	scourge_step("army", function()
+		local leader = scourge_leader()
+		if not leader then
+			log("Scourge of Khaine: no faction leader with an army, army unchanged")
+			return
+		end
+		local char_str = cm:char_lookup_str(leader)
+		for _, unit_key in ipairs(SCOURGE_ARMY.remove) do
+			cm:remove_unit_from_character(char_str, unit_key)
+		end
+		for _, unit_key in ipairs(SCOURGE_ARMY.add) do
+			cm:grant_unit_to_character(char_str, unit_key)
+		end
+		log("Scourge of Khaine leader (" .. leader:character_subtype_key() .. "): -" .. #SCOURGE_ARMY.remove .. " / +"
+			.. #SCOURGE_ARMY.add .. " units")
+	end)
+	scourge_step("Phoenix Gate", function()
+		local region = cm:get_region(PHOENIX_GATE.region)
+		if not region or region:is_null_interface() or region:owning_faction():is_null_interface()
+			or region:owning_faction():name() ~= SCOURGE_KEY then
+			log("Phoenix Gate not the Scourge's at the start, left alone")
+			return
+		end
+		local slot = region:slot_list():item_at(0)
+		if not slot:has_building() or slot:building():name() ~= PHOENIX_GATE.from then
+			log("Phoenix Gate main building is " .. (slot:has_building() and slot:building():name() or "empty") .. ", left alone")
+			return
+		end
+		cm:region_slot_instantly_upgrade_building(slot, PHOENIX_GATE.to)
+		log("Phoenix Gate -> " .. PHOENIX_GATE.to)
+	end)
+	-- A moment later, so the granted units are in the army: Nocrusith's level and his units' ranks.
+	cm:callback(function()
+		scourge_step("veterans", function()
+			local leader = scourge_leader()
+			if not leader then
+				return
+			end
+			local levels = SCOURGE_ARMY.leader_level - leader:rank()
+			if levels > 0 then
+				cm:add_agent_experience(cm:char_lookup_str(leader), levels, true)
+			end
+			local units, ranked = leader:military_force():unit_list(), 0
+			for i = 0, units:num_items() - 1 do
+				local unit = units:item_at(i)
+				if unit:unit_class() ~= "com" then
+					local delta = cm:random_number(SCOURGE_ARMY.rank_max, SCOURGE_ARMY.rank_min) - unit:experience_level()
+					if delta > 0 then
+						cm:add_experience_to_unit(unit, delta)
+						ranked = ranked + 1
+					end
+				end
+			end
+			log("Scourge of Khaine leader to level " .. SCOURGE_ARMY.leader_level .. ", " .. ranked .. " units ranked "
+				.. SCOURGE_ARMY.rank_min .. "-" .. SCOURGE_ARMY.rank_max)
+		end)
+	end, 0.5)
+	-- Allegiance both ways, a moment after the vassalage is in place; incident messages hidden meanwhile.
+	cm:callback(function()
+		local subcategory = "wh_event_subcategory_faction_event_dilemma_incident"
+		cm:disable_event_feed_events(true, "", subcategory, "")
+		cm:callback(function() cm:disable_event_feed_events(false, "", subcategory, "") end, 2)
+		for _, step in ipairs(SCOURGE_INCIDENTS) do
+			scourge_step("Allegiance " .. step[2], function() scourge_send_allegiance(step[1], step[2], step[3]) end)
+		end
+	end, 1)
 end)

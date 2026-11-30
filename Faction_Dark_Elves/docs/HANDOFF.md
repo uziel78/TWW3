@@ -18,7 +18,12 @@ Last updated: 2026-11-30. Rewrite this file at the end of every session; history
 - **Druchii_Units_MOD.** Unit attributes, plus the **vanilla Slavemaster** for every Dark Elf faction except the Cult
   (derived from the built characters pack, so build that pack first). Not rebuilt after the characters pack's
   `copy_character` mount fix: a rebuild would also copy the Cult Slavemaster's unused Manticore skill/item rows.
-- **Druchii_Hanil-Khar_MOD v1** (new): vassal tribute for human Dark Elf players; untested.
+- **Druchii_Naggarond_MOD:** the Scourge of Khaine starts as Naggarond's vassal (`naggarond_faction_mod.lua` section 4,
+  data from `build_naggarond_vassals.py`): relations +75 both ways, trade agreement, Allegiance +66 both ways,
+  Nocrusith -1 Corsairs (Handbows) / +1 Black Guard / +2 Darkshards (Shields), level 6, his units rank 1-4, Phoenix Gate
+  at tier 2. Every step confirmed in the log on a new campaign; in-game values not yet looked at.
+- **Druchii_Hanil-Khar_MOD v1** (new): vassal tribute for human Dark Elf players; untested (a human Naggarond now has
+  a vassal from turn 1, so it pays out).
 - **Druchii_Morathi_MOD v16**, unchanged. **Druchii_Cult-TEST_MOD v2**: any faction; the Cult's Quintex gets the Halls
   of Ravaging (Depraved Noble). Remove it when the author says "remove TEST script" (ask before deleting).
 - **Script rule:** no character reads or changes during turn 1 except the first-tick setup itself. New character
