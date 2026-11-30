@@ -667,6 +667,7 @@ core:add_listener("druchii_cult_morathi_sorcery_turn", "FactionTurnStart",
 	function(context) return cm:model():turn_number() >= 2 and context:faction():name() == FACTION_KEY end,
 	function()
 		pcall(update_morathi_sorcery, "turn start")
+		log("step: Morathi's sorcery turn check done")
 	end, true)
 
 -- Turn check first, before touching the character (CRASH 8 lesson: a Character* listener reading the
@@ -689,7 +690,7 @@ core:add_listener("druchii_cult_morathi_sorcery_moved", "CharacterFinishedMoving
 		if not character then
 			return false
 		end
-		local ok, is_morathi = pcall(function() return character:character_subtype(MORATHI_SUBTYPE) end)
+		local ok, is_morathi = pcall(function() return character:character_subtype_key() == MORATHI_SUBTYPE end)
 		return ok and is_morathi
 	end,
 	function()
@@ -697,117 +698,21 @@ core:add_listener("druchii_cult_morathi_sorcery_moved", "CharacterFinishedMoving
 	end, true)
 
 ---------------------------------------------------------------------------
--- 17b. Convent Black Staff (2026-11-29, author)
+-- 17b. Convent Black Staff: REMOVED (v56, 2026-11-30, author)
 ---------------------------------------------------------------------------
--- A Cult Supreme Sorceress other than Morathi who carries a Convent Black Staff gets Morathi's three effects (spell
--- range, spell intensity, barrier) at a fifth of the region's Slaanesh corruption: 100 corruption = +20%
--- (Morathi: half). Own bundle (druchii_cult_black_staff_sorcery, builder section 30b), removed when she no
--- longer carries one. Checked at the Cult's turn start and after such a lord moves (turn 2 on: the turn-1
--- lesson) and at every PendingBattle for the lords in it (then cm:update_pending_battle(), as for Morathi).
--- Values aren't saved; recomputed. Only the Cult: CA's item is unchanged for everyone else.
-local STAFF_BUNDLE = "druchii_cult_black_staff_sorcery"
-local STAFF_SHARE = 0.2
-local staff_values = {}   -- character cqi -> value applied
+-- The corruption-scaled bonus for Cult Supreme Sorceresses was dropped after CRASH 10: its turn-start check
+-- crashed the game natively (Warhammer3.exe+0x245b5af) on a recruited Supreme Sorceress, inside the subtype checks.
+-- The staff now has flat effects on the item itself (builder section 36b), so no script is involved.
+-- The bundle druchii_cult_black_staff_sorcery stays in the DB (legacy) but nothing applies it.
 
-local function is_staff_sorceress(character)
-	if character:is_null_interface() or character:faction():name() ~= FACTION_KEY then
-		return false
+-- Crash hunt (test 38, 2026-11-30): step lines for the turn-start Morathi's Will check.
+-- Set to false once the turn-3 crash is confirmed gone.
+local STEP_LOG = true
+local function step(text)
+	if STEP_LOG then
+		log("step: " .. text)
 	end
-	if not character:character_type("general") or character:character_subtype(MORATHI_SUBTYPE) then
-		return false
-	end
-	return string.find(character:character_subtype_key(), "supreme_sorceress", 1, true) ~= nil
 end
-
--- Returns true if her bundle changed.
-local function update_staff_sorcery(character, reason)
-	local cqi = character:command_queue_index()
-	if not (is_staff_sorceress(character) and character:has_ancillary(BLACK_STAFF)) then
-		if character:has_effect_bundle(STAFF_BUNDLE) then
-			cm:remove_effect_bundle_from_character(STAFF_BUNDLE, character)
-			staff_values[cqi] = nil
-			log("Convent Black Staff (" .. reason .. "): removed from " .. character:character_subtype_key() .. " (cqi " .. cqi .. ")")
-			return true
-		end
-		return false
-	end
-	local corruption = slaanesh_corruption_at(character)
-	local value = math.floor(corruption * STAFF_SHARE)
-	if value == staff_values[cqi] and character:has_effect_bundle(STAFF_BUNDLE) then
-		return false
-	end
-	cm:remove_effect_bundle_from_character(STAFF_BUNDLE, character)
-	local bundle = cm:create_new_custom_effect_bundle(STAFF_BUNDLE)
-	local effects = bundle:effects()
-	for i = 0, effects:num_items() - 1 do
-		bundle:set_effect_value(effects:item_at(i), value)
-	end
-	bundle:set_duration(0)
-	cm:apply_custom_effect_bundle_to_character(bundle, character)
-	staff_values[cqi] = value
-	log("Convent Black Staff (" .. reason .. "): " .. character:character_subtype_key() .. " (cqi " .. cqi
-		.. "), Slaanesh corruption " .. tostring(corruption) .. " -> spell range, intensity, barrier +" .. value .. "%")
-	return true
-end
-
--- The lords in the pending battle (attackers and defenders, main and secondary).
-local function pending_battle_lords()
-	local lords = {}
-	pcall(function()
-		local pb = cm:model():pending_battle()
-		if pb:has_attacker() then lords[#lords + 1] = pb:attacker() end
-		if pb:has_defender() then lords[#lords + 1] = pb:defender() end
-		for _, list in ipairs({ pb:secondary_attackers(), pb:secondary_defenders() }) do
-			for i = 0, list:num_items() - 1 do
-				lords[#lords + 1] = list:item_at(i)
-			end
-		end
-	end)
-	return lords
-end
-
-core:add_listener("druchii_cult_black_staff_battle", "PendingBattle", true,
-	function()
-		local changed = false
-		for _, lord in ipairs(pending_battle_lords()) do
-			local ok, result = pcall(update_staff_sorcery, lord, "before a battle")
-			if ok and result then
-				changed = true
-			elseif not ok then
-				log("ERROR in the Black Staff battle check: " .. tostring(result))
-			end
-		end
-		if changed then
-			cm:update_pending_battle()
-		end
-	end, true)
-
-core:add_listener("druchii_cult_black_staff_turn", "FactionTurnStart",
-	function(context) return cm:model():turn_number() >= 2 and context:faction():name() == FACTION_KEY end,
-	function(context)
-		local characters = context:faction():character_list()
-		for i = 0, characters:num_items() - 1 do
-			local ok, err = pcall(update_staff_sorcery, characters:item_at(i), "turn start")
-			if not ok then
-				log("ERROR in the Black Staff turn check: " .. tostring(err))
-			end
-		end
-	end, true)
-
-core:add_listener("druchii_cult_black_staff_moved", "CharacterFinishedMoving",
-	function(context)
-		local character = character_from(context)
-		if not character then
-			return false
-		end
-		local ok, yes = pcall(function()
-			return is_staff_sorceress(character) or character:has_effect_bundle(STAFF_BUNDLE)
-		end)
-		return ok and yes
-	end,
-	function(context)
-		pcall(update_staff_sorcery, context:character(), "moved")
-	end, true)
 
 ---------------------------------------------------------------------------
 -- 18. Morathi's Will: campaign line of sight per unit (2026-11-26, author)
@@ -829,10 +734,15 @@ local WILL_UNITS = {
 local will_values = {}   -- general cqi -> value last applied (not saved; recomputed on load)
 
 local function update_will_sight(general)
+	step("will: reading cqi")
 	local cqi = general:command_queue_index()
+	step("will: cqi " .. tostring(cqi) .. " subtype " .. tostring(general:character_subtype_key()) .. ", reading skill")
 	local value = 0
-	if general:has_skill(WILL_SKILL) and general:has_military_force() and not general:military_force():is_armed_citizenry() then
+	local has_will = general:has_skill(WILL_SKILL)
+	step("will: cqi " .. tostring(cqi) .. " has skill " .. tostring(has_will))
+	if has_will and general:has_military_force() and not general:military_force():is_armed_citizenry() then
 		local units = general:military_force():unit_list()
+		step("will: cqi " .. tostring(cqi) .. " " .. tostring(units:num_items()) .. " units")
 		local count = 0
 		for i = 0, units:num_items() - 1 do
 			if WILL_UNITS[units:item_at(i):unit_key()] then
@@ -841,10 +751,13 @@ local function update_will_sight(general)
 		end
 		value = math.min(count * WILL_PER_UNIT, WILL_MAX)
 	end
+	step("will: cqi " .. tostring(cqi) .. " value " .. value .. ", reading bundle")
 	local has_bundle = general:has_effect_bundle(WILL_SIGHT_BUNDLE)
 	if value == (will_values[cqi] or 0) and (has_bundle == (value > 0)) then
+		step("will: cqi " .. tostring(cqi) .. " unchanged")
 		return
 	end
+	step("will: cqi " .. tostring(cqi) .. " applying bundle")
 	if has_bundle then
 		cm:remove_effect_bundle_from_character(WILL_SIGHT_BUNDLE, general)
 	end
@@ -866,13 +779,18 @@ function update_all_will_sight()
 	if not faction or faction:is_null_interface() or faction:is_dead() then
 		return
 	end
+	step("will turn check: reading force list")
 	local forces = faction:military_force_list()
+	step("will turn check: " .. tostring(forces:num_items()) .. " forces")
 	for i = 0, forces:num_items() - 1 do
+		step("will turn check: force " .. i)
 		local force = forces:item_at(i)
 		if force:has_general() and not force:is_armed_citizenry() then
+			step("will turn check: force " .. i .. " has a general")
 			pcall(update_will_sight, force:general_character())
 		end
 	end
+	step("will turn check: done")
 end
 
 -- Morathi's starting skills (2026-11-27, author; Druchii_Morathi_MOD gives both nodes a point on
@@ -1056,4 +974,8 @@ core:add_listener("druchii_cult_ghrond_sight_region", "RegionFactionChangeEvent"
 	end, true)
 core:add_listener("druchii_cult_ghrond_sight_turn", "FactionTurnStart",
 	function(context) return context:faction():name() == FACTION_KEY end,
-	function() pcall(update_ghrond_sight) end, true)
+	function()
+		step("Ghrond sight turn check")
+		pcall(update_ghrond_sight)
+		step("Ghrond sight turn check: done")
+	end, true)

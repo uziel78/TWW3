@@ -15,8 +15,10 @@ step: [docs/HANDOFF.md](docs/HANDOFF.md). Full dated design/test log: [docs/MOD_
 | `Druchii_Malekith_MOD` | Malekith's lord effects (innate skill), Malekith's Legion, Circlet of Iron | `build_malekith.py` + `malekith_scripts/` | Untested (v4) |
 | `!!Druchii_Malekith_MOD_faction_screen` | Mixu's `campaign_select_new.twui.xml` copy that hides Malekith's "+0%" lord-effect row. **`<MASTERS>` only, not in this repo** (Mixu's file) | hand-edited XML | Untested; re-make when Mixu updates (`malekith_ui_mixu_source.txt`) |
 | `Druchii_Cult-of-Pleasure_MOD` | Morathi's faction: army, buildings, Mark of Slaanesh, Cult unit copies with game caps, own roster, rite, pacts, garrisons, stance, items | `build_cult.py` (needs `loc_en.pkl`) + `cult_unit_copies.py` + Lua (4 files) | Mostly confirmed; see HANDOFF for pending tests |
-| `Druchii_Cult-Characters_MOD` | Cult heroes and lords: Slaanesh Sorceresses, Cultist, the Cult's Slavemaster, Cult skill trees, Names of Power | `build_cult_characters.py` + `cult_gates.py`, `cult_army_skills.py`, `cult_names_of_power.py`, `slavemaster_followers.py` | Partly confirmed; see HANDOFF |
+| `Druchii_Cult-Characters_MOD` | Cult heroes and lords: Slaanesh Sorceresses, Cultist, the Cult's Slavemaster, the Depraved Noble (the Cult's Master), Cult skill trees, Names of Power | `build_cult_characters.py` + `cult_gates.py`, `cult_army_skills.py`, `cult_names_of_power.py`, `slavemaster_followers.py` | Partly confirmed (Depraved Noble confirmed); see HANDOFF |
 | `Druchii_Morathi_MOD` | Morathi's lord effects only: hero upkeep -50% in her army, growth +20 in her province | `build_morathi.py` | Untested (v2) |
+| `Druchii_Hanil-Khar_MOD` | Vassal tribute for human Dark Elf players (slaves, items, a paltry-tribute dilemma); Black Ark tribute for Malekith | `build_hanil_khar.py` + `hanil_khar.lua` | Untested (v1) |
+| `Druchii_Cult-TEST_MOD` | Temporary test setup for a new campaign (tier 5 settlement, buildings, gold, level 30 characters); remove on request | `build_test.py` + `test_template.lua` | Test tool |
 
 Planned: a Morathi + Sorceress + Supreme Sorceress **skills** mod (separate from Druchii_Morathi_MOD;
 don't touch her skill tree elsewhere). `build_bg.py` is the retired BlackGuard_MOD builder (kept
@@ -33,6 +35,8 @@ python -I build_malekith.py ../Druchii_Malekith_MOD && cp -r malekith_scripts/sc
 python -I make_loc_cache.py   # once, for build_cult.py
 python -I build_cult.py ../Druchii_Cult-of-Pleasure_MOD
 python -I build_morathi.py ../Druchii_Morathi_MOD
+python -I build_hanil_khar.py ../Druchii_Hanil-Khar_MOD
+python -I build_test.py ../Druchii_Cult-TEST_MOD        # TEST script from test_template.lua (no db; don't delete script/)
 python -I build_pack.py ../<Mod> ../<Mod>.pack
 ```
 `!!Druchii_Malekith_MOD_faction_screen` has no builder and lives only in `<MASTERS>/warhammer_3/`:

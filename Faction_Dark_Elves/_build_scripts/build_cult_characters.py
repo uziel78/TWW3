@@ -145,6 +145,11 @@ def copy_character(src_subtype, new_subtype, src_token, new_token, lore_map, nam
             M[r['unit']] = rename(r['unit'])
             M[r['land_unit']] = rename(r['land_unit'])
     mounts = [r['ancillary'] for r in T('ancillaries_included_agent_subtypes_tables') if r['agent_subtype'] == src_subtype]
+    # Mount items that aren't "included" for the subtype but provide one of its units (the Master's Cold One Chariot and
+    # Dark Pegasus, 2026-11-30): without a copy the skill gives CA's item, which turns the copy into the vanilla unit.
+    src_units = {k for k in M if k != src_subtype}
+    mounts += [r['key'] for r in T('ancillaries_tables') if r['category'] == 'mount'
+               and r['provided_bodyguard_unit'] in src_units and r['key'] not in mounts]
     for a in mounts:
         M[a] = rename(a)
     for r in T('character_skill_level_to_ancillaries_junctions_tables'):
@@ -314,7 +319,30 @@ loc[f'agent_subtypes_onscreen_name_override_{SLAVER}'] = 'Slavemaster'
 loc[f'agent_subtypes_description_text_override_{SLAVER}'] = (
     "Slavemasters drive the Cult's slaves in the pens, the markets and the works, and see that its crossbows never "
     'run dry. Whip and net keep the rabble in line, on the field as in the quarries.')
-CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST, M_SLAVER)
+
+# --------------------------------------------------------------------------
+# 3d. Depraved Noble (user 2026-11-30): the Cult's own Master, a copy of wh2_dlc14_def_master (same models, mounts,
+#     stats, cost and agent type "champion", so the same recruitment tab, buildings and capacity). The vanilla Master
+#     is disabled for the Cult and its rebels (Masters already recruited stay; his Cult tree, section 5, stays for
+#     them). His tree and abilities are reworked in section 3e.
+# --------------------------------------------------------------------------
+NOBLE = 'druchii_cult_depraved_noble'
+VANILLA_MASTER = 'wh2_dlc14_def_master'
+M_NOBLE = copy_character(VANILLA_MASTER, NOBLE, 'master', 'depraved_noble', {}, {})
+for k in list(loc):
+    if k.endswith(tuple(M_NOBLE.values())):
+        loc[k] = re.sub(r'\bMasters\b', 'Depraved Nobles', re.sub(r'\bMaster\b', 'Depraved Noble', loc[k]))
+loc[f'agent_subtypes_onscreen_name_override_{NOBLE}'] = 'Depraved Noble'
+loc[f'agent_subtypes_description_text_override_{NOBLE}'] = (
+    'Jaded scions of the old Druchii houses, the Depraved Nobles of the Cult have tasted every pleasure Naggaroth '
+    'offers and hunger for more. They duel for sport, host revels that last for weeks and poison rivals at the banquet table.')
+_master_agent = next(r['agent'] for r in T('faction_agent_permitted_subtypes_tables') if r['subtype'] == VANILLA_MASTER)
+for f in CULT_FACTIONS:
+    # Same key as CA's permitted row (agent + faction + subtype): this pack's row wins and switches the Master off.
+    add('faction_agent_permitted_subtypes_tables', agent=_master_agent, faction=f, subtype=VANILLA_MASTER, mod_disabled=True)
+print('Depraved Noble keys:', len(M_NOBLE), 'recruitment links:',
+      sum(1 for r in out_tables.get('effect_bonus_value_agent_subtype_junctions_tables', []) if r['subtype'] == NOBLE))
+CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST, M_SLAVER, M_NOBLE)
 
 # --------------------------------------------------------------------------
 # 5. Cult skill trees (user 2026-11-26)
@@ -732,10 +760,13 @@ new_skill('wh2_dlc14_skill_def_master_unique_sycophantic_schemer', OV + 'taskmas
           description='Under the Slavemaster, every slave earns his keep and then some.',
           drop=_all_effects('wh2_dlc14_skill_def_master_unique_sycophantic_schemer'),
           extra=[(1, SLAVE_INCOME, PROVINCE, 10.0), (2, SLAVE_INCOME, PROVINCE, 20.0)])
+# v33 (user): CA's agent slaves effect only exists with an unseen scope, and an unseen line never shows in a skill
+# (CA's own slave skill shows its action-buff line instead; a text-only twin didn't show either). So this uses the
+# Slaver follower's slaves effect (pooled resource factor "characters") with the visible character_to_faction scope.
+SLAVES_VISIBLE = ('wh3_main_pooled_resource_def_slaves_characters_gained', 'character_to_faction')
 new_skill('wh2_main_skill_all_hero_passive_increase_slave_income', OV + 'slave_pens', name='Slave Pens', levels={1, 2},
           description='The pens are never empty for long.', drop=_all_effects('wh2_main_skill_all_hero_passive_increase_slave_income'),
-          extra=[(1, SLAVES_PER_TURN, 'character_to_faction_when_on_map_unseen', 5.0),
-                 (2, SLAVES_PER_TURN, 'character_to_faction_when_on_map_unseen', 10.0)])
+          extra=[(1, SLAVES_VISIBLE[0], SLAVES_VISIBLE[1], 5.0), (2, SLAVES_VISIBLE[0], SLAVES_VISIBLE[1], 10.0)])
 new_skill('wh2_dlc09_skill_tmb_necrotect_master_constructor', OV + 'master_of_works', name='Master of Works',
           description='Slave labour costs the Cult nothing but the slaves.',
           drop=_all_effects('wh2_dlc09_skill_tmb_necrotect_master_constructor'),
@@ -755,10 +786,6 @@ add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_labour_gangs', OV + 'labour_gangs'
 # engineers, and three captives of his own come with his skills (the vanilla version copies these grants too).
 from slavemaster_followers import add_slavemaster_followers, DAWI, HUNG, SKINK
 print('Slavemaster followers:', add_slavemaster_followers(add, loc, db, table))
-from slavemaster_followers import SLAVES_DISPLAY
-for lv, value in ((1, 5.0), (2, 10.0)):        # v32: Slave Pens showed no line (the real effect's scope is unseen)
-    add('character_skill_level_to_effects_junctions_tables', character_skill_key=OV + 'slave_pens', effect_key=SLAVES_DISPLAY,
-        effect_scope='character_to_character_own', level=lv, value=value)
 for skill, level, follower in ((OV + 'master_of_works', 2, DAWI), (OV + 'slave_pens', 2, HUNG), (OV + 'slavers_net', 1, SKINK)):
     add('character_skill_level_to_ancillaries_junctions_tables', granted_ancillary=follower, skill=skill, level=level)
 
@@ -874,7 +901,10 @@ new_skill('wh2_dlc14_skill_all_dummy_agent_actions_def_master', SLAVER_ACTIONS, 
     'wh2_main_effect_agent_action_passive_stimulate_growth_effect_positive'},
     # Slavemaster (2026-11-29): Boost Income, Damage Walls and Wound only (Train Army, Assault Units and Scout
     # Settlement dropped), plus innate slaves +10 per turn on the map and income from slaves +10% in his province.
+    # v33 (user): he couldn't join an army: a hero embeds through an assist_army action, and Train Army was his only
+    # one. CA's engineers use Increase Mobility (the slave-drivers keep the column moving).
     extra=[(1, e, 'character_to_character_own', 1.0) for e in (
+        'wh2_main_effect_agent_action_enable_engineer_assist_army_enhance_mobility',
         'wh2_main_effect_agent_action_enable_engineer_hinder_agent_wound',
         'wh2_main_effect_agent_action_enable_engineer_hinder_settlement_damage_walls',
         'wh2_main_effect_agent_action_enable_engineer_passive_boost_income')] + [
@@ -905,6 +935,248 @@ for node in slaver_nodes:
     n_hero += 1
 assert n_hero == 0, n_hero        # was 6 (Beast Tamer + the beast line), all gone for the Slavemaster (3c)
 print('Slaver tree nodes:', len(slaver_nodes))
+
+# --------------------------------------------------------------------------
+# 3e. Depraved Noble tree and abilities (user 2026-11-30, decided line by line)
+# --------------------------------------------------------------------------
+NOBLE_SET = our_set(NOBLE)
+# Nodes without "master" in their key were reused as shared vanilla nodes by the copy; editing those would change
+# the vanilla Master. The Noble's set gets its own copy of each (as the Slavemaster's, section 3c).
+_own = {n['key'] for n in out_tables['character_skill_nodes_tables']}
+_nshared = {r['item']: f'{NOBLE_SET}__{strip_prefix(r["item"])}' for r in out_tables['character_skill_node_set_items_tables']
+            if r['set'] == NOBLE_SET and r['item'] not in _own}
+for r in out_tables['character_skill_node_set_items_tables']:
+    if r['set'] == NOBLE_SET and r['item'] in _nshared:
+        add('character_skill_nodes_tables', **dict(NODES_V[r['item']], key=_nshared[r['item']]))
+        r['item'] = _nshared[r['item']]
+_ninv = {v: k for k, v in M_NOBLE.items()}
+_nset_v = {_ninv.get(r['item'], r['item']) for r in out_tables['character_skill_node_set_items_tables'] if r['set'] == NOBLE_SET}
+_nset_v |= set(_nshared)
+_nto_new = lambda k: _nshared.get(k) or M_NOBLE.get(k, k)
+_noble_keys = set(M_NOBLE.values())
+for r in out_tables.get('character_skill_node_links_tables', []):
+    if r['parent_key'] in _noble_keys or r['child_key'] in _noble_keys:
+        r['parent_key'], r['child_key'] = _nto_new(r['parent_key']), _nto_new(r['child_key'])
+_nlinks = {(r['parent_key'], r['child_key']) for r in out_tables.get('character_skill_node_links_tables', [])}
+for r in T('character_skill_node_links_tables'):
+    if r['parent_key'] in _nset_v and r['child_key'] in _nset_v:
+        p, c = _nto_new(r['parent_key']), _nto_new(r['child_key'])
+        if (p, c) not in _nlinks:
+            add('character_skill_node_links_tables', **dict(r, parent_key=p, child_key=c))
+            _nlinks.add((p, c))
+for t in ('character_skill_nodes_skill_locks_tables', 'character_skill_node_ancillary_locks_tables'):
+    for r in T(t):
+        if r['character_skill_node'] in _nshared:
+            add(t, **dict(r, character_skill_node=_nshared[r['character_skill_node']]))
+noble_nodes = set_nodes(NOBLE_SET)
+_vanilla_master_nodes = [r['item'] for r in T('character_skill_node_set_items_tables')
+                         if r['set'] == 'wh2_dlc14_skill_node_set_def_master' and not r['mod_disabled']]
+assert len(noble_nodes) == len(_vanilla_master_nodes), (len(noble_nodes), len(_vanilla_master_nodes))
+assert not set(n['key'] for n in noble_nodes) & {r['key'] for r in T('character_skill_nodes_tables')}, 'Noble node still shared'
+
+
+def noble_swap(old_skill, new_skill_key):
+    hits = [n for n in noble_nodes if n['character_skill_key'] == old_skill]
+    assert len(hits) == 1, (old_skill, len(hits))
+    hits[0]['character_skill_key'] = new_skill_key
+
+
+def new_uid(key):
+    uid = zlib.crc32(key.encode()) & 0x7fffffff
+    while uid in _uids:
+        uid = (uid + 1) & 0x7fffffff
+    _uids.add(uid)
+    return uid
+
+
+_uids.update({_uid, _uid2})
+
+
+def copy_ability(src, new, name, tooltip, stats=None, phase_display=None):
+    """A Cult copy of a CA ability (one phase) with its own name; `stats` = [(stat, value, how)] replaces the phase's
+    stat rows. Returns the new 'enable' effect (shown as 'Ability: "<name>"' / 'Passive ability: "<name>"')."""
+    phases = [r for r in T('special_ability_to_special_ability_phase_junctions_tables') if r['special_ability'] == src]
+    assert len(phases) == 1, (src, phases)
+    src_phase = phases[0]['phase']
+    rows = [r for r in T('unit_abilities_tables') if r['key'] == src]
+    assert len(rows) == 1, src
+    add('unit_abilities_tables', **dict(rows[0], key=new))
+    sa = [r for r in T('unit_special_abilities_tables') if r['key'] == src]
+    assert len(sa) == 1, src
+    add('unit_special_abilities_tables', **dict(sa[0], key=new, unique_id=new_uid(new)))
+    for r in T('special_ability_phases_tables'):
+        if r['id'] == src_phase:
+            add('special_ability_phases_tables', **dict(r, id=new, **({} if phase_display is None else {'phase_display': phase_display})))
+    if stats is None:
+        for r in T('special_ability_phase_stat_effects_tables'):
+            if r['phase'] == src_phase:
+                add('special_ability_phase_stat_effects_tables', **dict(r, phase=new))
+    else:
+        for stat, value, how in stats:
+            add('special_ability_phase_stat_effects_tables', phase=new, stat=stat, value=float(value), how=how)
+    for r in T('special_ability_phase_attribute_effects_tables'):
+        if r['phase'] == src_phase:
+            add('special_ability_phase_attribute_effects_tables', **dict(r, phase=new))
+    add('special_ability_to_special_ability_phase_junctions_tables', **dict(phases[0], special_ability=new, phase=new))
+    for t, col in (('special_ability_to_invalid_target_flags_tables', 'special_ability'),
+                   ('special_ability_to_invalid_usage_flags_tables', 'special_ability'),
+                   ('special_ability_to_auto_deactivate_flags_tables', 'special_ability'),
+                   ('unit_abilities_to_additional_ui_effects_juncs_tables', 'ability')):
+        for r in T(t):
+            if r[col] == src:
+                add(t, **dict(r, **{col: new}))
+    enable = new.replace('druchii_cult_', 'druchii_cult_effect_ability_enable_', 1)
+    add('effects_tables', **dict(_fx['wh_main_effect_ability_enable_foe-seeker'], effect=enable))
+    add('effect_bonus_value_unit_ability_junctions_tables', effect=enable, bonus_value_id='enable', unit_ability=new)
+    passive = sa[0]['passive']
+    loc[f'unit_abilities_onscreen_name_{new}'] = name
+    loc[f'unit_abilities_tooltip_text_{new}'] = tooltip
+    loc[f'special_ability_phases_onscreen_name_{new}'] = name
+    loc[f'effects_description_{enable}'] = ('Passive ability: "%s"' if passive else 'Ability: "%s"') % name
+    return enable
+
+
+NB = 'druchii_cult_skill_def_depraved_noble_'
+NA = 'druchii_cult_depraved_noble_'          # ability keys
+for _e in ('wh3_main_effect_corruption_slaanesh_characters', 'wh_main_effect_province_growth_characters',
+           'wh_main_effect_economy_gdp_mod_all', 'wh_main_effect_attribute_enable_unbreakable',
+           'wh_main_effect_character_stat_physical_resistance', 'wh_main_effect_attribute_enable_immune_to_psychology',
+           'wh3_main_effect_ability_enable_allure_of_slaanesh', 'wh_main_effect_character_stat_melee_defence',
+           'wh_main_effect_character_stat_leadership', 'wh_main_effect_character_stat_charge_bonus_add'):
+    assert _e in _fx, _e
+for _s in ('character_to_province_own', 'character_to_region_own_factionwide', 'character_to_region_own_provincewide'):
+    assert _s in SCOPES, _s
+CH = 'character_to_character_own'
+
+# Abilities. Delight in Cruelty replaces Guardian on his units (allies within 35 m: weapon strength +10%, i.e. base and
+# armour-piercing melee damage x1.1; Guardian's ward-save visual dropped). Exquisite Cruelty = Colossal Strike, same
+# numbers. Patron of Excess = CA's Merciless Slaver aura at -4 (enemy leadership, 35 m). Sated Appetites = CA's Vampire
+# passive The Hunger (heals 0.1% of his hit points per second while in melee; off out of melee or when broken): the
+# engine has no heal-on-kill trigger, this is the nearest.
+DELIGHT = NA + 'delight_in_cruelty'
+DELIGHT_ENABLE = copy_ability('wh2_dlc09_unit_passive_guardian', DELIGHT, 'Delight in Cruelty',
+             'The Noble savours every cut, and those around him strike to please him.',
+             stats=[('stat_melee_damage_base', 1.1, 'mult'), ('stat_melee_damage_ap', 1.1, 'mult')], phase_display='')
+CRUELTY = NA + 'exquisite_cruelty'
+CRUELTY_ENABLE = copy_ability('wh3_dlc24_character_abilities_colossal_strike', CRUELTY, 'Exquisite Cruelty',
+                              'He lingers over each blow, and each one lands harder than the last.')
+PATRON = NA + 'patron_of_excess'
+PATRON_ENABLE = copy_ability('wh2_dlc11_lord_passive_merciless_slaver', PATRON, 'Patron of Excess',
+                             'His appetites unsettle all who see them; the foe near him wavers.',
+                             stats=[('stat_morale', -4.0, 'add')])
+SATED = NA + 'sated_appetites'
+SATED_ENABLE = copy_ability('wh_main_lord_passive_the_hunger', SATED, 'Sated Appetites',
+                            'He feeds on the suffering he causes; while he fights, his wounds close.')
+_noble_units = {v for k, v in M_NOBLE.items() if k in {r['land_unit'] for r in T('main_units_tables')}}
+_swaps = {'wh2_dlc09_unit_passive_guardian': DELIGHT, 'wh3_dlc24_character_abilities_colossal_strike': CRUELTY}
+_nsw = 0
+for r in out_tables['land_units_to_unit_abilites_junctions_tables']:
+    if r['land_unit'] in _noble_units and r['ability'] in _swaps:
+        r['ability'] = _swaps[r['ability']]
+        _nsw += 1
+assert _nsw == 2 * len(_noble_units), (_nsw, len(_noble_units))
+drop_rows('land_units_to_unit_abilites_junctions_tables',            # Foe-Seeker's skill is gone (Allure instead)
+          lambda r: r['land_unit'] in _noble_units and r['ability'] == 'wh_main_character_abilities_foe_seeker')
+
+# Line 1 (his unique line).
+new_skill('wh2_dlc14_skill_def_master_unique_noble_born', NB + 'patron_of_excess', name='Patron of Excess',
+          description='Where the Noble leads, his followers find courage in his decadence, and his foes find only unease.',
+          extra=[(1, PATRON_ENABLE, CH, 1.0)])
+noble_swap('wh2_dlc14_skill_def_master_unique_noble_born', NB + 'patron_of_excess')
+# v2 (user 2026-11-30, after the first test): slave income +10% kept, public order -> trade tariffs +3% (faction, as
+# the Factor follower's tariffs line). v1's Slaanesh corruption +1 and growth +10 dropped.
+new_skill('wh2_dlc14_skill_def_master_unique_sycophantic_schemer', NB + 'purveyor_of_pleasures', name='Purveyor of Pleasures',
+          description='His pleasure houses never close, and merchants come from far and wide to taste what they offer.',
+          drop={'wh_main_effect_public_order_characters'},
+          extra=[(1, 'wh_main_effect_economy_trade_tariff_mod', 'character_to_faction', 3.0)])
+noble_swap('wh2_dlc14_skill_def_master_unique_sycophantic_schemer', NB + 'purveyor_of_pleasures')
+new_skill('wh2_dlc14_skill_def_master_unique_weakness_abhorred', NB + 'sated_appetites', name='Sated Appetites',
+          description='Pain given is pleasure taken, and pleasure taken mends the flesh.',
+          drop={'wh_main_effect_character_stat_unit_health'}, extra=[(1, SATED_ENABLE, CH, 1.0)])
+noble_swap('wh2_dlc14_skill_def_master_unique_weakness_abhorred', NB + 'sated_appetites')
+# Names of Power: CA's Martial ones (user v2, 2026-11-30; v1 had the Cult's Aristocratic set, built for lords).
+
+# Delight in Cruelty on line 0 (user v2): copy_ability gave it an "enable" switch, and an ability with one is off until
+# something enables it (CA's Guardian has none, so it's always on), so v1's innate copy never showed. Now a one-level
+# skill after Favour of the Dark Prince enables it (the unit keeps it in its ability list, as with Foe-Seeker).
+_guard_img = next((r['image_path'] for r in T('character_skills_tables') if 'guardian' in r['image_path']), None)
+new_skill('wh_main_skill_all_all_self_foe-seeker', NB + 'delight_in_cruelty', name='Delight in Cruelty',
+          description='The Noble savours every cut, and those around him strike harder to please him.',
+          drop={'wh_main_effect_ability_enable_foe-seeker'}, extra=[(1, DELIGHT_ENABLE, CH, 1.0)], image=_guard_img)
+add_node(NOBLE_SET, f'{NOBLE_SET}__depraved_noble_delight_in_cruelty', NB + 'delight_in_cruelty', 0, 5)
+assert not [n for n in set_nodes(NOBLE_SET) if n['indent'] == 0 and n['tier'] == 5 and n['character_skill_key'] != NB + 'delight_in_cruelty']
+
+# Line 2 (combat).
+new_skill('wh2_dlc09_skill_tmb_personal_base', NB + 'decadent_poise', name='Decadent Poise',
+          description='He fights as he dines: unhurried, elegant and quite untouchable.',
+          drop={'wh_main_effect_character_stat_charge_bonus_add'},
+          extra=[(1, 'wh_main_effect_character_stat_melee_defence', CH, 5.0)])
+noble_swap('wh2_dlc09_skill_tmb_personal_base', NB + 'decadent_poise')
+for old, slug, name, text in (
+        ('wh_main_skill_all_all_self_hard_to_hit', 'languid_grace', 'Languid Grace', 'A lazy turn of the wrist, and the blow meant for him finds only air.'),
+        ('wh_main_skill_all_all_self_wound-maker_2', 'exquisite_torments', 'Exquisite Torments', 'Every wound he deals is chosen to last.'),
+        ('wh_main_skill_all_lord_self_full_plate_armour_2', 'gilded_armour', 'Gilded Armour', 'Gold and gemstones over the finest Druchii steel.'),
+        ('wh_dlc05_skill_wef_general_personal_buff_battle_speed', 'restless_hunger', 'Restless Hunger', 'Boredom is the only thing he fears, so he never stands still.'),
+        ('wh2_main_skill_all_hero_assist_army_training', 'cruel_instruction', 'Cruel Instruction',
+         'The Noble teaches the rank and file the finer points of pain.'),
+        ('wh2_main_skill_all_hero_hinder_agent_wound', 'poisoned_chalice', 'Poisoned Chalice',
+         "A rival's cup, a single drop, and a seat at the banquet falls empty.")):
+    new_skill(old, NB + slug, name=name, description=text)
+    noble_swap(old, NB + slug)
+new_skill('wh_main_skill_all_all_self_indomitable', NB + 'insatiable', name='Insatiable',
+          description='Nothing frightens one who has already tasted everything.',
+          extra=[(3, 'wh_main_effect_attribute_enable_immune_to_psychology', CH, 1.0)])
+_n = 0
+for r in out_tables['character_skill_level_to_effects_junctions_tables']:
+    if r['character_skill_key'] == NB + 'insatiable' and r['effect_key'] == 'wh_main_effect_character_stat_leadership':
+        r['value'] -= 2.0                       # user: 4/8/12 -> 2/6/10
+        _n += 1
+assert _n == 3, _n
+noble_swap('wh_main_skill_all_all_self_indomitable', NB + 'insatiable')
+_allure_img = next((r['image_path'] for r in T('character_skills_tables') if r['key'] == 'wh3_main_skill_sla_lord_army_allure_of_slaanesh'), None)
+new_skill('wh_main_skill_all_all_self_foe-seeker', NB + 'allure_of_slaanesh', name='Allure of Slaanesh',
+          description='Enemies find themselves staring when they should be striking.',
+          drop={'wh_main_effect_ability_enable_foe-seeker'},
+          extra=[(1, 'wh3_main_effect_ability_enable_allure_of_slaanesh', CH, 1.0)], image=_allure_img)
+noble_swap('wh_main_skill_all_all_self_foe-seeker', NB + 'allure_of_slaanesh')
+new_skill('wh3_dlc24_skill_all_all_self_colossal_strike', NB + 'exquisite_cruelty', name='Exquisite Cruelty',
+          description='He lingers over each blow, and each one lands harder than the last.',
+          drop={'wh3_dlc24_effect_ability_enable_colossal_strike'}, extra=[(1, CRUELTY_ENABLE, CH, 1.0)])
+noble_swap('wh3_dlc24_skill_all_all_self_colossal_strike', NB + 'exquisite_cruelty')
+
+# Line 5 (actions): Train Army -> Cruel Instruction and Wound -> Poisoned Chalice (renamed above, same mechanics; Train
+# Army is his embed action and must stay), Stimulate Growth -> Orgy Host (+6/+12/+18 own province, -6/-12/-18 enemy).
+new_skill('wh2_main_skill_all_hero_passive_stimulate_growth', NB + 'orgy_host', name='Orgy Host',
+          description='His revels draw crowds from every corner of the province, and many of them stay.')
+# v2 (user): the action line the skill shows ("Growth is modified by an additional n", the _buff effect) is
+# +6/+12/+18 too (v1 left it at CA's 10/20/30, which is what the tooltip showed).
+_n = 0
+for r in out_tables['character_skill_level_to_effects_junctions_tables']:
+    if r['character_skill_key'] == NB + 'orgy_host' and r['effect_key'].endswith(('_effect_positive', '_effect_negative', '_buff')):
+        r['value'] = {1: 6.0, 2: 12.0, 3: 18.0}[r['level']] * (1 if r['value'] > 0 else -1)
+        _n += 1
+assert _n == 9, _n
+noble_swap('wh2_main_skill_all_hero_passive_stimulate_growth', NB + 'orgy_host')
+
+# Line 6 (one random background per Noble).
+new_skill('wh2_main_skill_innate_def_malicious', NB + 'lothern_renegade', name='Lothern Renegade',
+          description='Once a merchant prince of Ulthuan, he fled to the Cult with a fortune in Lothern gold and the habits to spend it.',
+          drop=_all_effects('wh2_main_skill_innate_def_malicious'),
+          extra=[(1, 'wh_main_effect_economy_gdp_mod_all', 'character_to_region_own_factionwide', 5.0)])
+noble_swap('wh2_main_skill_innate_def_malicious', NB + 'lothern_renegade')
+new_skill('wh2_main_skill_innate_all_fleet_footed', NB + 'prolific_fiend', name='Prolific Fiend',
+          description='He has done and seen too much to be shaken by anything a battlefield can offer.',
+          drop=_all_effects('wh2_main_skill_innate_all_fleet_footed'),
+          extra=[(1, 'wh_main_effect_attribute_enable_unbreakable', CH, 1.0)])
+noble_swap('wh2_main_skill_innate_all_fleet_footed', NB + 'prolific_fiend')
+new_skill('wh2_main_skill_innate_all_tough', NB + 'masochist', name='Masochist',
+          description='Pain is only another pleasure, and he has learned to savour it.',
+          drop={'wh_main_effect_character_stat_armour'},
+          extra=[(1, 'wh_main_effect_character_stat_physical_resistance', CH, 10.0)])
+noble_swap('wh2_main_skill_innate_all_tough', NB + 'masochist')
+noble_nodes = set_nodes(NOBLE_SET)
+print('Depraved Noble tree nodes:', len(noble_nodes), 'swapped:',
+      sum(1 for n in noble_nodes if n['character_skill_key'].startswith(NB) or 'names_of_power_aristocratic' in n['character_skill_key']))
 
 # Every Cult tree (user 2026-11-29): Ward of Khaine -> Favour of the Dark Prince (physical resistance instead of
 # missile resistance). The Cultist of Slaanesh keeps CA's Gates, which only recharge in melee (user
@@ -1067,7 +1339,11 @@ for kind in ('portholes', 'units'):
         if key in art_map:
             nid = art_map[key].encode()
             new.append(struct.pack('<H', len(nid)) + nid + blob[2 + len(key):])
-    assert len(new) == len(art_map), (kind, len(new), len(art_map))
+    # CA has no portrait entry for quest-battle art sets (the Master's ..._qb_general, copied for the Depraved Noble).
+    _found = {key for key, _ in ps_entries(ui_pack.read(f'ui/portraits/{kind}/portrait_settings__.bin')) if key in art_map}
+    _missing = set(art_map) - _found
+    assert all('_qb_' in k for k in _missing), (kind, sorted(_missing))
+    assert len(new) == len(art_map) - len(_missing), (kind, len(new), len(art_map))
     path = os.path.join(root, 'ui', 'portraits', kind, 'portrait_settings__druchii_cult_characters.bin')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, 'wb').write(struct.pack('<II', 4, len(new)) + b''.join(new))

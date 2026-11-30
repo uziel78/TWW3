@@ -20,10 +20,9 @@ DAWI = 'druchii_slavemaster_anc_follower_dawi_slave'
 HUNG = 'druchii_slavemaster_anc_follower_collared_hung'
 SKINK = 'druchii_slavemaster_anc_follower_caged_skink'
 RELOAD_BOLTS = 'druchii_slavemaster_effect_reload_time_reduction_bolt_throwers'
-SLAVES_PER_TURN = 'wh3_main_effect_agent_action_passive_def_slaves_effect'
-# CA's slaves effect only exists with an unseen scope, so its line never shows: a display-only twin (no bonus value,
-# text only) sits next to it wherever it's used (Collared Hung here, the Slave Pens skill in the characters builder).
-SLAVES_DISPLAY = 'druchii_slavemaster_effect_slaves_per_turn_display'
+# v33: the Slaver follower's slaves effect with a visible scope (the agent effect only has an unseen scope, which
+# never shows its line; a text-only twin didn't show either).
+SLAVES_VISIBLE = ('wh3_main_pooled_resource_def_slaves_characters_gained', 'character_to_faction')
 ME = 'character_to_character_own'
 CAPTIVES = {
     DAWI: ('Dawi Slave', 'ui/campaign ui/ancillaries/wh_main_anc_dwarfs_dwarf.png',
@@ -35,7 +34,7 @@ CAPTIVES = {
            'A horseman of the Hung steppes, kept on a chain. He knows every trail between here and the Wastes, and every '
            'herd worth taking.',
            [('wh_main_effect_agent_movement_range_mod', ME, 10.0),
-            (SLAVES_PER_TURN, 'character_to_faction_when_on_map_unseen', 5.0), (SLAVES_DISPLAY, ME, 5.0)]),
+            (SLAVES_VISIBLE[0], SLAVES_VISIBLE[1], 5.0)]),
     SKINK: ('Caged Skink', 'ui/campaign ui/ancillaries/wh2_dlc12_lzd_anc_follower_skink.png',
             'Netted in the jungles of Lustria and kept in a cage too small to turn in. Its eyes miss nothing, and it '
             'squeals what it sees for scraps.',
@@ -55,8 +54,6 @@ def add_slavemaster_followers(add, loc, db, table):
                                  effect=RELOAD_BOLTS))
     add('effect_bonus_value_ids_unit_sets_tables', bonus_value_id='reload', effect=RELOAD_BOLTS, unit_set='def_boltthrowers')
     loc[f'effects_description_{RELOAD_BOLTS}'] = 'Reload time reduction: %+n% for Reaper Bolt Throwers'
-    add('effects_tables', **dict(fx[SLAVES_PER_TURN], effect=SLAVES_DISPLAY))
-    loc[f'effects_description_{SLAVES_DISPLAY}'] = 'Slaves: %n per turn'
     template = anc['wh2_main_anc_follower_def_slave_trader']
     icons = {r['ui_icon'].lower().rsplit('/', 1)[-1]: r['ui_icon'] for r in table(db, 'ancillary_types_tables')}
     for key, (name, icon, text, effects) in CAPTIVES.items():
@@ -67,7 +64,7 @@ def add_slavemaster_followers(add, loc, db, table):
         add('ancillary_info_tables', ancillary=key)
         add('ancillary_to_included_agents_tables', ancillary=key, agent='engineer')
         for effect, scope, value in effects:
-            assert effect in fx or effect in (RELOAD_BOLTS, SLAVES_DISPLAY), effect
+            assert effect in fx or effect == RELOAD_BOLTS, effect
             add('ancillary_to_effects_tables', ancillary=key, effect=effect, effect_scope=scope, value=value)
         loc[f'ancillaries_onscreen_name_{key}'] = name
         loc[f'ancillaries_colour_text_{key}'] = text

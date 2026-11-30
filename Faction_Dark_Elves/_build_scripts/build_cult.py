@@ -1515,10 +1515,9 @@ for effect in (M_RANGE, M_INTENSITY, M_BARRIER):
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=M_BUNDLE, effect_key=effect,
         effect_scope='character_to_character_own', value=0.0, advancement_stage='start_turn_completed')
 print("Morathi's corruption sorcery:", len(range_groups), 'lore groups for the range effect')
-# 30b. The Black Staff, Cult only (user 2026-11-29): a Cult Supreme Sorceress other than Morathi who carries a Black
-#      Staff (the Cult's Convent Black Staff, section 36b) gets the same three effects at a fifth of the region's Slaanesh corruption (Morathi: half). Its own
-#      bundle (values set by the campaign script, druchii_cult_events.lua section 17b); the item itself is CA's and
-#      unchanged, so other factions' Black Staffs stay vanilla.
+# 30b. LEGACY (v56, 2026-11-30): the Convent Black Staff's corruption bonus was dropped after CRASH 10 (the scripted
+#      turn-start check crashed the game); the staff now has flat effects (section 36b) and nothing applies this
+#      bundle. The row stays so saves that already hold the bundle still load.
 STAFF_BUNDLE = 'druchii_cult_black_staff_sorcery'
 add('effect_bundles_tables', **dict(char_bundle_template, key=STAFF_BUNDLE, localised_title='Convent Black Staff',
                                      localised_description='', ui_icon='slaanesh_points.png'))
@@ -1679,9 +1678,11 @@ loc['campaign_localised_strings_string_druchii_cult_max_levies'] = (
 
 # --------------------------------------------------------------------------
 # 36. Banner of Ghrond (user 2026-11-29): Morathi's starting item (given by druchii_cult_start.lua on a new
-#     campaign). An enchanted item (as Bretonnia's Fleur de Lys Banner: WH3 lords have no banner slot) that
-#     only affects whoever carries it: range +20%, reload time reduction +20% and Formation Attack (Cathay's
-#     formed_attack attribute). Generic enchanted-item icon; one in the world, Cult and its rebels only.
+#     campaign). v51 (user): a real magic standard, as CA's (the Dark Elf Blood Banner is the template): a "general"
+#     ancillary of subcategory banner (a follower-type slot, lords only), whose banner the lord assigns to a unit of
+#     his army; that unit gets range +20%, reload time reduction +20% and Formation Attack (Cathay's formed_attack
+#     attribute) through the banner's bundle (scope character_to_character_own_banner, as CA's standards). One in
+#     the world, Cult and its rebels only. (v42-v50: an enchanted item affecting its carrier.)
 # --------------------------------------------------------------------------
 BANNER = 'druchii_cult_anc_enchanted_item_banner_of_ghrond'
 BANNER_SET = 'druchii_cult_anc_set_cult_only'
@@ -1690,10 +1691,26 @@ add('faction_sets_tables', key=BANNER_SET)
 for f in (FACTION, FACTION + '_separatists'):
     add('faction_set_items_tables', culture='', faction=f, remove=False, set=BANNER_SET, subculture='',
         id=new_key(BANNER_SET + f, taken_set_ids))
-fleur = next(r for r in table(db, 'ancillaries_tables') if r['key'] == 'wh2_dlc14_anc_enchanted_item_fleur_de_lys_banner')
-add('ancillaries_tables', **dict(fleur, key=BANNER, type='wh_main_anc_enchanted_item', transferrable=True,
-                                 unique_to_world=True, unique_to_faction=True, faction_set=BANNER_SET))
+BANNER_STANDARD = 'druchii_cult_banner_magic_standard_banner_of_ghrond'
+BANNER_BUNDLE = 'druchii_cult_bundle_anc_magic_standard_banner_of_ghrond'
+_blood = next(r for r in table(db, 'ancillaries_tables') if r['key'] == 'wh2_main_anc_magic_standard_the_blood_banner')
+_blood_type = next(r for r in table(db, 'ancillary_types_tables') if r['type'] == _blood['type'])
+add('ancillary_types_tables', type=BANNER, ui_icon=_blood_type['ui_icon'])
+add('ancillaries_tables', **dict(_blood, key=BANNER, type=BANNER, provided_banner=BANNER_STANDARD, transferrable=True,
+                                 unique_to_world=True, unique_to_faction=True, randomly_dropped=False, can_be_stolen=False,
+                                 can_be_destroyed=False, uniqueness_score=200, faction_set=BANNER_SET))
 add('ancillary_info_tables', ancillary=BANNER)
+for r in table(db, 'ancillary_to_included_agents_tables'):
+    if r['ancillary'] == 'wh2_main_anc_magic_standard_the_blood_banner':
+        add('ancillary_to_included_agents_tables', **dict(r, ancillary=BANNER))
+add('banners_tables', banner=BANNER_STANDARD, effect_bundle=BANNER_BUNDLE)
+for r in table(db, 'banners_permitted_unit_sets_tables'):
+    if r['banner'] == 'wh2_main_banner_magic_standard_the_blood_banner':
+        add('banners_permitted_unit_sets_tables', **dict(r, banner=BANNER_STANDARD))
+_blood_bundle = next(r for r in table(db, 'effect_bundles_tables') if r['key'] == 'wh2_main_bundle_anc_magic_standard_the_blood_banner')
+add('effect_bundles_tables', **dict(_blood_bundle, key=BANNER_BUNDLE, localised_title='Banner of Ghrond', localised_description=''))
+loc[f'effect_bundles_localised_title_{BANNER_BUNDLE}'] = 'Banner of Ghrond'
+loc[f'effect_bundles_localised_description_{BANNER_BUNDLE}'] = ''
 _fx = {r['effect']: r for r in table(db, 'effects_tables')}
 add('effects_tables', **dict(_fx['wh_main_effect_attribute_enable_vanguard_deployment'], effect=FORMED_ATTACK,
                              icon='formed_attack.png', icon_negative='formed_attack.png'))
@@ -1704,7 +1721,8 @@ loc[f'effects_description_{FORMED_ATTACK}'] = 'Attribute: Formation Attack'
 # give 15-20%) instead of melee attack / melee defence +6. Formation Attack stays.
 for effect, value in (('wh_main_effect_character_stat_range', 20.0), ('wh_main_effect_character_stat_reload_time_reduction', 20.0),
                       (FORMED_ATTACK, 1.0)):
-    add('ancillary_to_effects_tables', ancillary=BANNER, effect=effect, effect_scope='character_to_character_own', value=value)
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BANNER_BUNDLE, effect_key=effect,
+        effect_scope='character_to_character_own_banner', value=value, advancement_stage='start_turn_completed')
 loc[f'ancillaries_onscreen_name_{BANNER}'] = 'Banner of Ghrond'
 loc[f'ancillaries_colour_text_{BANNER}'] = (
     'The Banner of Ghrond was long ago created by Morathi herself to aid her garrison against the superior '
@@ -1713,31 +1731,40 @@ loc[f'ancillaries_explanation_text_{BANNER}'] = ''
 
 # --------------------------------------------------------------------------
 # 36b. Convent Black Staff (user 2026-11-29): the Cult's own copy of CA's Black Staff (same effects: bound spell
-#      Black Staff, spell intensity +10%), Cult and its rebels only, never dropped at random: it's the item the
-#      Sacrifice to Slaanesh rite gives (up to 6 owned) and the one that carries the corruption bonus for Supreme
-#      Sorceresses other than Morathi (druchii_cult_events.lua sections 12 and 17b). CA's Black Staff is unchanged.
+#      Black Staff), Cult and its rebels only, never dropped at random: it's the item the Sacrifice to Slaanesh
+#      rite gives (up to 6 owned; druchii_cult_events.lua section 12). Flat bonuses since v56 (see below).
+#      CA's Black Staff is unchanged.
 # --------------------------------------------------------------------------
 CONVENT_STAFF = 'druchii_cult_anc_arcane_item_convent_black_staff'
-CONVENT_STAFF_TEXT = 'druchii_cult_effect_convent_black_staff_text'
 _staff = next(r for r in table(db, 'ancillaries_tables') if r['key'] == 'wh2_main_anc_arcane_item_black_staff')
+# v51 (user): blue (rare: CA's rare items score 130-150; the Black Staff is 100, uncommon) and barrier +200.
 add('ancillaries_tables', **dict(_staff, key=CONVENT_STAFF, faction_set=BANNER_SET, randomly_dropped=False,
-                                 can_be_stolen=False, can_be_destroyed=False))
+                                 can_be_stolen=False, can_be_destroyed=False, uniqueness_score=150))
 add('ancillary_info_tables', ancillary=CONVENT_STAFF)
+# v56 (user 2026-11-30, after CRASH 10 in the scripted check): flat bonuses on the item itself, no script and no
+# Slaanesh corruption scaling. Spell intensity +25 (replaces CA's +10) and spell targeting range +25% (own effect
+# over every lore group incl. Morathi's, as section 30, but with its own plain text). Bound spell and barrier +200 kept.
+STAFF_INTENSITY = 25.0
+STAFF_RANGE = 25.0
+CONVENT_STAFF_RANGE = 'druchii_cult_effect_convent_staff_spell_range'
 for r in table(db, 'ancillary_to_effects_tables'):
     if r['ancillary'] == 'wh2_main_anc_arcane_item_black_staff':
-        add('ancillary_to_effects_tables', **dict(r, ancillary=CONVENT_STAFF))
-# A text line on the item for the scripted bonus (no bonus value: shows the text only).
-add('effects_tables', effect=CONVENT_STAFF_TEXT, icon='edict_dae_slaanesh.png', priority=200,
-    icon_negative='edict_dae_slaanesh.png', category='both', is_positive_value_good=True)
-loc[f'effects_description_{CONVENT_STAFF_TEXT}'] = (
-    "Supreme Sorceresses of the Cult (not Morathi): spell range, spell intensity and barrier grow with the region's "
-    'Slaanesh corruption')
-add('ancillary_to_effects_tables', ancillary=CONVENT_STAFF, effect=CONVENT_STAFF_TEXT, effect_scope='character_to_character_own',
-    value=1.0)
+        value = STAFF_INTENSITY if r['effect'] == 'wh3_main_effect_spell_mastery' else r['value']
+        add('ancillary_to_effects_tables', **dict(r, ancillary=CONVENT_STAFF, value=value))
+add('ancillary_to_effects_tables', ancillary=CONVENT_STAFF, effect='wh3_main_effect_battle_barrier_health_add',
+    effect_scope='character_to_character_own', value=200.0)
+add('effects_tables', **dict(effects_by_key['wh3_main_effect_spell_targeting_range_all'], effect=CONVENT_STAFF_RANGE))
+for group in sorted(range_groups):
+    add('effect_bonus_value_special_ability_group_junctions_tables', bonus_value_id='target_intercept_range_mod',
+        effect=CONVENT_STAFF_RANGE, special_ability_group=group)
+loc[f'effects_description_{CONVENT_STAFF_RANGE}'] = 'Targeting range: %+n% for spells'
+add('ancillary_to_effects_tables', ancillary=CONVENT_STAFF, effect=CONVENT_STAFF_RANGE,
+    effect_scope='character_to_character_own', value=STAFF_RANGE)
+assert any(r['effect'] == 'wh3_main_effect_spell_mastery' and r['value'] == STAFF_INTENSITY
+           for r in out_tables['ancillary_to_effects_tables'] if r['ancillary'] == CONVENT_STAFF)
 loc[f'ancillaries_onscreen_name_{CONVENT_STAFF}'] = 'Convent Black Staff'
 loc[f'ancillaries_colour_text_{CONVENT_STAFF}'] = (
-    "Black Staves cut for the Convent of Sorceresses, given by the Cult to those who please the Dark Prince. "
-    "The more the land surrenders to him, the more of its power the staff lends its bearer.")
+    "Black Staves cut for the Convent of Sorceresses, given by the Cult to those who please the Dark Prince.")
 loc[f'ancillaries_explanation_text_{CONVENT_STAFF}'] = ''
 
 # --------------------------------------------------------------------------
@@ -1772,6 +1799,25 @@ print('Cult unit copies:', {c: len(b) for c, b in _offered.items()}, 'buildings'
 #     chain's key, so the temples stay CA's (and so do their unused Death Hag lines).
 from cult_unit_copies import add_cult_roster
 print('Cult roster group:', add_cult_roster(add, out_tables, db, table, FACTION), 'units')
+
+# --------------------------------------------------------------------------
+# 39. Cult of Pleasure Minor Cult in Ghrond (user 2026-11-30): the Cult script (druchii_cult_start.lua) places
+#     CA's Minor Cult "Cult of Pleasure" in Ghrond on a new campaign and sends this event to the Cult. A copy of
+#     CA's Minor Cult intro event (its picture), with the author's text. v54: no target (GEN_TARGET_NONE, as the
+#     Cult's other events; v53 aimed it at Ghrond and the game crashed).
+# --------------------------------------------------------------------------
+GHROND_CULT_INCIDENT = 'druchii_cult_incident_ghrond_minor_cult'
+_intro = next(r for r in table(db, 'incidents_tables') if r['key'] == 'wh3_main_minor_cult_intro')
+add('incidents_tables', **dict(_intro, key=GHROND_CULT_INCIDENT))
+for r in table(db, 'cdir_events_incident_option_junctions_tables'):
+    if r['incident_key'] == 'wh3_main_minor_cult_intro':
+        option = 'GEN_TARGET_NONE' if r['option_key'] == 'GEN_TARGET_MODEL' else r['option_key']
+        add('cdir_events_incident_option_junctions_tables', **dict(r, id=zlib.crc32((GHROND_CULT_INCIDENT + option).encode()) & 0x7fffffff,
+                                                                   incident_key=GHROND_CULT_INCIDENT, option_key=option))
+loc[f'incidents_localised_title_{GHROND_CULT_INCIDENT}'] = 'The Faithful of Ghrond'
+loc[f'incidents_localised_description_{GHROND_CULT_INCIDENT}'] = (
+    'Some of the followers you left in Ghrond have started their work in preparing for your return...')
+loc[f'incidents_button_text_{GHROND_CULT_INCIDENT}'] = ''
 
 # --------------------------------------------------------------------------
 # Write

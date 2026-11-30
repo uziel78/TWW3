@@ -32,13 +32,15 @@ local UNITS_TO_ADD = {
 
 function find_morathi(faction)
 	local leader = faction:faction_leader()
-	if not leader:is_null_interface() and leader:character_subtype(MORATHI_SUBTYPE) then
+	-- Key comparison, not character:character_subtype(key): that call crashed natively on a
+	-- recruited Cult Supreme Sorceress (CRASH 10, test 38).
+	if not leader:is_null_interface() and leader:character_subtype_key() == MORATHI_SUBTYPE then
 		return leader
 	end
 	local characters = faction:character_list()
 	for i = 0, characters:num_items() - 1 do
 		local character = characters:item_at(i)
-		if character:character_subtype(MORATHI_SUBTYPE) then
+		if character:character_subtype_key() == MORATHI_SUBTYPE then
 			return character
 		end
 	end
@@ -587,4 +589,64 @@ cm:add_first_tick_callback_new(function()
 			log("ERROR granting Allegiance: " .. tostring(err2))
 		end
 	end, 1)
+end)
+
+-- Cult of Pleasure Minor Cult in Ghrond (author 2026-11-30): on a new campaign, CA's Minor Cult "Cult of Pleasure"
+-- is placed in Ghrond with CA's own call (spawn_minor_cult, wh3_campaign_minor_cults.lua: building, +10 Slaanesh
+-- corruption, and it counts as used, so CA never spawns a second one), and the Cult gets its own event (builder section 39). Only the region is touched (no characters), a moment
+-- after the first tick so CA's Minor Cult setup has run. Nothing happens if the Minor Cults aren't there.
+local function seed_ghrond_minor_cult()
+	local REGION = "wh3_main_combi_region_ghrond"
+	local CULT_KEY = "mc_cult_of_pleasure"
+	local MC_FACTION = "wh3_main_rogue_minor_cults"
+	if type(MINOR_CULT_LIST) ~= "table" or type(spawn_minor_cult) ~= "function" or type(MINOR_CULT_REGIONS) ~= "table" then
+		log("Ghrond Minor Cult: CA's Minor Cults not loaded, skipped")
+		return
+	end
+	local region = cm:get_region(REGION)
+	if not region or region:is_null_interface() or region:is_abandoned() then
+		log("Ghrond Minor Cult: Ghrond not found or razed, skipped")
+		return
+	end
+	if MINOR_CULT_REGIONS[REGION] then
+		log("Ghrond Minor Cult: Ghrond already has " .. tostring(MINOR_CULT_REGIONS[REGION]) .. ", skipped")
+		return
+	end
+	local mcf = cm:get_faction(MC_FACTION)
+	if not mcf or mcf:is_null_interface() then
+		log("Ghrond Minor Cult: no Minor Cults faction, skipped")
+		return
+	end
+	for i = 1, #MINOR_CULT_LIST do
+		local entry = MINOR_CULT_LIST[i]
+		if entry.key == CULT_KEY then
+			if not entry.cult or entry.cult.saved_data.status ~= 0 then
+				log("Ghrond Minor Cult: Cult of Pleasure not available (status " .. tostring(entry.cult and entry.cult.saved_data.status) .. ")")
+				return
+			end
+			local spawned, info = spawn_minor_cult(REGION, i)
+			log("Ghrond Minor Cult: " .. tostring(spawned) .. " - " .. tostring(info))
+			if not spawned then
+				return
+			end
+			-- v54: v53 crashed the game after this point (author's test). v53 also revealed the slot to the Cult
+			-- (CA only ever reveals a Minor Cult to the region's owner) and aimed the event at Ghrond, a region the
+			-- Cult can't see yet; both removed. The event now has no target, as the Cult's other events.
+			cm:trigger_incident(FACTION_KEY, "druchii_cult_incident_ghrond_minor_cult", true)
+			return
+		end
+	end
+	log("Ghrond Minor Cult: " .. CULT_KEY .. " not in CA's list, skipped")
+end
+
+cm:add_first_tick_callback_new(function()
+	if cm:get_campaign_name() ~= "main_warhammer" then
+		return
+	end
+	cm:callback(function()
+		local ok, err = pcall(seed_ghrond_minor_cult)
+		if not ok then
+			log("ERROR on first tick (Ghrond Minor Cult): " .. tostring(err))
+		end
+	end, 4)   -- v54: after grant_pact_allegiance switches event messages back on (1 s + 2 s)
 end)
