@@ -21,6 +21,13 @@ The Legion bonus copies CA's own per-rank pattern (Archaon's innate, Tiger Warri
 effect linked to cumulative rank sets ("rank N and up"), so its value stacks once per rank.
 Three copies of an all-ranks set give the +3% base; sets for rank 1+ ... 9+ add 1% each.
 
+Destroyer (2026-12-01, author): vanilla "Discouraged" hits (leadership -16, 10 s) kept, plus "Unmade!": hits strip the
+target unit's magical attacks and ward save -15%, for 15 s after the last hit (refreshed by every hit). A new effect on
+the item activates the Unmade! contact phase (character phase-record junction, as CA's Gorduz poison). v2: the
+"deactivate Discouraged" junction and Unmade!'s leadership -8 were dropped (author; Discouraged stays).
+
+Armour of Midnight (2026-12-01, author): see the section below (wound recovery +3 turns, passive "The Burning King").
+
 Usage: build_malekith.py <pack source folder>
 """
 import os, struct, sys
@@ -129,6 +136,80 @@ add('ancillary_to_effects_tables', ancillary=CIRCLET, effect='wh_main_effect_cha
     effect_scope='character_to_force_own_unseen', value=25)   # was +5%
 add('ancillary_to_effects_tables', ancillary=CIRCLET, effect='wh3_main_effect_winds_of_magic_pool_cap',
     effect_scope='character_to_force_own_unseen', value=25)   # new (same effect/scope as Magical Reserves)
+
+# --------------------------------------------------------------------------
+# Destroyer: "Unmade!" replaces "Discouraged" (template: CA's Dampen! contact, wh2_pro08_unit_contact_dampen)
+# --------------------------------------------------------------------------
+DESTROYER = 'wh2_main_anc_weapon_destroyer'
+DISCOURAGED = 'wh_dlc06_unit_contact_discouraged'
+UNMADE = 'druchii_malekith_contact_unmade'
+UNMADE_EFFECT = 'druchii_malekith_effect_destroyer_unmade'
+UNMADE_SECONDS, UNMADE_WARD = 15.0, -15.0
+dampen = next(r for r in table(db, 'special_ability_phases_tables') if r['id'] == 'wh2_pro08_unit_contact_dampen')
+assert dampen['remove_magical']
+add('special_ability_phases_tables', **dict(dampen, id=UNMADE, duration=UNMADE_SECONDS))
+add('special_ability_phase_stat_effects_tables', phase=UNMADE, stat='stat_resistance_all', value=UNMADE_WARD, how='add')
+loc[f'special_ability_phases_onscreen_name_{UNMADE}'] = (
+    '[[col:red]][[img:UI/Battle UI/ability_icons/wh2_pro08_unit_contact_dampen.png]][[/img]]Unmade!\n'
+    '[[img:icon_magical_attacks]][[/img]] Removes Magical Attacks[[/col]]')
+template = next(r for r in table(db, 'effects_tables') if r['effect'] == 'wh2_main_effect_character_stat_enable_discourage_attacks')
+add('effects_tables', **dict(template, effect=UNMADE_EFFECT))
+loc[f'effects_description_{UNMADE_EFFECT}'] = (
+    'Attacks cause "Unmade!" effect: removes magical attacks and ward save -15% (15 seconds after the last hit)')
+add('effect_bonus_value_special_ability_phase_record_junctions_tables', bonus_value_id='active', effect=UNMADE_EFFECT,
+    special_ability_phase=UNMADE)
+add('ancillary_to_effects_tables', ancillary=DESTROYER, effect=UNMADE_EFFECT, effect_scope='character_to_character_own',
+    value=1.0)
+
+# --------------------------------------------------------------------------
+# Armour of Midnight (2026-12-01, author): the burned king inside the armour.
+#   Vanilla armour +12, melee defence +6, physical resistance 20% kept; wound recovery -1 turn -> +3 turns.
+#   + passive "The Burning King" (template: CA's Blazing Body, Chaos Dwarfs): 25% of melee damage reflected and
+#     physical resistance +20%, flat and always on (CA's version grows with time in melee and switches off out of
+#     melee; those two rows are not copied).
+#   (v2: the "Dread Majesty" leadership -4 aura was dropped by the author: Malekith's innate already gives enemy
+#   leadership -8 in his region.)
+# --------------------------------------------------------------------------
+import zlib
+ARMOUR = 'wh2_main_anc_armour_armour_of_midnight'
+SELF = 'character_to_character_own'
+add('ancillary_to_effects_tables', ancillary=ARMOUR, effect='wh_main_effect_character_wound_recovery_time_mod',
+    effect_scope=SELF, value=3.0)                       # was -1 (rows keyed on ancillary + effect: overrides vanilla)
+
+_taken_ids = {r['unique_id'] for r in table(db, 'unit_special_abilities_tables')}
+
+
+def copy_passive(template, key, name, tooltip, stats, enable_effect, enable_template):
+    """A new passive ability from a CA template, enabled by its own effect on the armour. stats: [(stat, value)]."""
+    ability = next(r for r in table(db, 'unit_abilities_tables') if r['key'] == template)
+    special = next(r for r in table(db, 'unit_special_abilities_tables') if r['key'] == template)
+    link = next(r for r in table(db, 'special_ability_to_special_ability_phase_junctions_tables') if r['special_ability'] == template)
+    phase = next(r for r in table(db, 'special_ability_phases_tables') if r['id'] == link['phase'])
+    uid = zlib.crc32(key.encode()) & 0x7fffffff
+    while uid in _taken_ids:
+        uid += 1
+    _taken_ids.add(uid)
+    add('unit_abilities_tables', **dict(ability, key=key, requires_effect_enabling=True))
+    add('unit_special_abilities_tables', **dict(special, key=key, unique_id=uid))
+    add('special_ability_phases_tables', **dict(phase, id=key))
+    add('special_ability_to_special_ability_phase_junctions_tables', **dict(link, special_ability=key, phase=key))
+    for stat, value in stats:
+        add('special_ability_phase_stat_effects_tables', phase=key, stat=stat, value=value, how='add')
+    loc[f'unit_abilities_onscreen_name_{key}'] = name
+    loc[f'unit_abilities_tooltip_text_{key}'] = tooltip
+    loc[f'special_ability_phases_onscreen_name_{key}'] = ''
+    effect_row = next(r for r in table(db, 'effects_tables') if r['effect'] == enable_template)
+    add('effects_tables', **dict(effect_row, effect=enable_effect))
+    loc[f'effects_description_{enable_effect}'] = f'Passive ability: "{name}"'
+    add('effect_bonus_value_unit_ability_junctions_tables', effect=enable_effect, bonus_value_id='enable', unit_ability=key)
+    add('ancillary_to_effects_tables', ancillary=ARMOUR, effect=enable_effect, effect_scope=SELF, value=1.0)
+
+
+copy_passive('wh3_dlc23_unit_passive_blazing_body', 'druchii_malekith_passive_burning_king', 'The Burning King',
+             "The Flame of Asuryan rejected Malekith but never left him. It still burns within the Armour of Midnight, "
+             "and whoever strikes the Witch King is seared by it.",
+             [('stat_damage_reflection', 25.0), ('stat_resistance_physical', 20.0)],
+             'druchii_malekith_effect_enable_burning_king', 'wh3_dlc27_effect_ability_enable_blazing_body')
 
 # --------------------------------------------------------------------------
 # Write

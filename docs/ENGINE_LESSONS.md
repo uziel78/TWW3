@@ -237,6 +237,8 @@ included. Card art is `unit_variants.unit_card`. Rules:
 4. **Check every build** with `tools/techcheck.py <mod folder>`: it scans each tech for repeated cards.
 
 ### Effect recipes
+Catalogue of what can be granted (Dark Elf items, WH3-era attributes, contact effects, abilities, with CA template
+effects): `docs/REFERENCE_ITEMS_AND_EFFECTS.md`.
 - **Unit stat or recruit rank** (`effect_bonus_value_ids_unit_sets`): unit stats use scope `faction_to_force_own_unseen`;
   recruit rank uses bonus `unit_xp_mod` with scope `faction_to_character_own_unseen`.
 - **Attribute** (Vanguard = `guerrilla_deploy`, Contempt, Snipe, Stalk, ...): `unit_set_unit_attribute_junctions` +
@@ -266,3 +268,18 @@ included. Card art is `unit_variants.unit_card`. Rules:
 - Track research with a saved flag (`ResearchCompleted`) as a fallback to `faction:has_technology`, wrapped in pcall.
 - Engine gaps found: no acceleration bonus for unit sets; no raiding-slave percentage effect (scripted through a
   pooled-resource factor). An ability with any `enable` junction is off until enabled.
+
+## Items and contact effects (2026-12-01)
+- **New passive ability on an item:** copy a CA ability end to end (`unit_abilities` with `requires_effect_enabling`,
+  `unit_special_abilities` with a new `unique_id`, `special_ability_phases`, `special_ability_to_special_ability_phase_junctions`,
+  phase stats) and enable it with an effect (`effect_bonus_value_unit_ability_junctions`, `enable`) on the item. CA
+  abilities may also carry intensity rows (`special_ability_intensity_settings`) and auto-deactivate flags; leave them
+  out for a flat, always-on version.
+- **Contact effect on one character:** `effect_bonus_value_special_ability_phase_record_junctions` (`active`) from an
+  item or skill effect (CA: Gorduz's poison). Taking a vanilla contact effect away with `deactivate` (CA's DLC29
+  "Replaces Poison attacks") did not seem to work on an item: Destroyer's Discouraged still showed in game.
+- **Effect-granted contact effects don't show on the unit/character profile** (Dreadlord poison from a tech, 2026-12-01);
+  weapon-built ones (`melee_weapons.contact_phase`, e.g. Witch Elves' poison) do. Check them in battle.
+- Vanilla item rows are keyed on ancillary + effect: the same effect overrides the value (Armour of Midnight's wound
+  recovery -1 -> +3); rows can't be removed, so shared effects (Discouraged is on ~20 items and skills) can't be taken
+  off one item by data.

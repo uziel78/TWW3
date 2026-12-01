@@ -34,6 +34,9 @@ Last updated: 2026-12-01. Rewrite this file at the end of every session; history
   check builds with `tools/techcheck.py`.
 - **Convent Black Staff (Cult v57 + characters pack):** Morathi can't carry it (whitelist of Sorceress / Supreme
   Sorceress types via `ancillaries_included_agent_subtypes`); the rite gift goes to the Cult's item pool.
+- **Druchii_Malekith_MOD v5:** Destroyer keeps CA's Discouraged and adds "Unmade!" hits (magical attacks removed,
+  ward save -15%, 15 s after the last hit); Armour of Midnight: wound recovery +3 turns (was -1) and the passive "The
+  Burning King" (25% melee damage reflected, physical resistance +20%; a flat copy of CA's Blazing Body).
 - **Druchii_Morathi_MOD v16**, unchanged. **Druchii_Cult-TEST_MOD v2**: any faction, every tech researched; the Cult's Quintex gets the
   Halls of Ravaging (Depraved Noble). Remove it when the author says "remove TEST script" (ask before deleting).
 - **Script rule:** no character reads or changes during turn 1 except the first-tick setup itself. New character
@@ -52,6 +55,7 @@ Last updated: 2026-12-01. Rewrite this file at the end of every session; history
 - Depraved Noble's new backgrounds (Lothern Renegade, Prolific Fiend, Masochist): about 19% of Nobles roll one.
 - Hanil-Khar tribute (turn 4 and every 4 turns, a Dark Elf player with a vassal).
 - Convent Black Staff tooltip (+25% on both lines) on a Supreme Sorceress.
+- Malekith: "Unmade!" on enemies Destroyer hits (magical attacks gone); "The Burning King" icon and damage reflection.
 - Older: Names of Power dilemmas and titles, Cult of Excess start, High Temptress, Offer to the Dark Prince log.
 
 ## Open questions / known gaps

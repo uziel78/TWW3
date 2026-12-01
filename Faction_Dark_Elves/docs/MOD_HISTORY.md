@@ -494,3 +494,12 @@ User mods Total War: Warhammer III with RPFM.
   disjoint sets, split sub-types, and mounted character variants moved to script bundles (hidden effects and caste sets
   both still drew cards); the rules went to ENGINE_LESSONS.md and `tools/techcheck.py`. Lore quotes for every changed
   tech (they are the short description). **TEST script** now researches every tech for the played faction.
+
+- 2026-12-01 (Malekith v5, reference doc): **Destroyer** gets "Unmade!" hits (a new contact phase from CA's Dampen!:
+  magical attacks removed, ward save -15%, 15 s), granted to the wielder through a phase-record junction. A first version
+  also deactivated Discouraged and added leadership -8; the author kept Discouraged and dropped both (Discouraged still
+  showed in game, so the 'deactivate' route looked ineffective on an item). **Armour of Midnight**: wound recovery +3
+  turns and the passive "The Burning King" (flat copy of CA's Blazing Body: damage reflection 25%, physical resistance
+  +20%); a leadership -4 aura was tried and dropped (his innate already gives enemy leadership -8). New repo doc
+  `docs/REFERENCE_ITEMS_AND_EFFECTS.md`: Dark Elf exclusive items/followers and the WH3-era attributes, contact effects
+  and abilities that effects can grant.
