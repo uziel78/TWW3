@@ -476,3 +476,11 @@ User mods Total War: Warhammer III with RPFM.
   effects (unit-set bonuses, unit-set attributes, basic bonuses, display-only text lines), 'set' changes on vanilla techs,
   'replace' with a new tech key and automatic gate remapping. Era 1 reworked with the author (table in TECH_TREE.md);
   Battle as Business needs a script (Black Ark army bundle, +25% raiding slaves through an own factor).
+
+- 2026-12-01 (tech tree v7-v15, Cult v57, characters pack): **Convent Black Staff** whitelist so Morathi can't carry it
+  (CA's `ancillaries_included_agent_subtypes`, as the Staff of Nagash is Arkhan-only); the rite gift goes to the Cult's
+  items. **Tech tree:** Era 1 tweaks (Hushalta moved to Upgrade I at +3%, Northern Watchtower Rotation reworked,
+  Ascension Through Battle speed +10%); Era 2 reworked in all three branches (table in TECH_TREE.md), including Endless
+  Toil (tech-gated building effects) and City Guard on Upgrade II (scripted: settlement defenders only, since battle
+  contexts can't be limited to a unit group). The builder now handles 'set' on copied gates, 'basic' effects with
+  several bonus values and tech-gated building effects.

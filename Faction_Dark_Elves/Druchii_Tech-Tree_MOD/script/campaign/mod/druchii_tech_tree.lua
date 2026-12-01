@@ -60,16 +60,21 @@ local function refresh_black_arks(faction, reason)
 	end
 end
 
+local CITY_GUARD_TECH = "druchii_tech_def_2_0_0"   -- Upgrade II (remapped copy; see City Guard below)
+local TRACKED_TECHS = { [BATTLE_AS_BUSINESS] = "Battle as Business", [CITY_GUARD_TECH] = "Upgrade II (City Guard)" }
+
 core:add_listener("druchii_tech_research_completed", "ResearchCompleted",
 	function(context)
-		return is_dark_elf(context:faction()) and context:technology() == BATTLE_AS_BUSINESS
+		return is_dark_elf(context:faction()) and TRACKED_TECHS[context:technology()] ~= nil
 	end,
 	function(context)
 		local ok, err = pcall(function()
-			local faction = context:faction()
-			cm:set_saved_value("druchii_tech_" .. BATTLE_AS_BUSINESS .. "_" .. faction:name(), true)
-			log(faction:name() .. " researched Battle as Business")
-			refresh_black_arks(faction, "research")
+			local faction, tech = context:faction(), context:technology()
+			cm:set_saved_value("druchii_tech_" .. tech .. "_" .. faction:name(), true)
+			log(faction:name() .. " researched " .. TRACKED_TECHS[tech])
+			if tech == BATTLE_AS_BUSINESS then
+				refresh_black_arks(faction, "research")
+			end
 		end)
 		if not ok then
 			log("ERROR after research: " .. tostring(err))
@@ -106,4 +111,84 @@ core:add_listener("druchii_tech_raiding_slaves", "PooledResourceChanged",
 		if not ok then
 			log("ERROR in raiding slaves bonus: " .. tostring(err))
 		end
+	end, true)
+
+---------------------------------------------------------------------------
+-- City Guard (Upgrade II, author 2026-12-01)
+---------------------------------------------------------------------------
+-- When a Dark Elf faction that has Upgrade II defends a settlement, its defending forces in that battle (the
+-- settlement's garrison and its armies on the defending side) get the force bundle druchii_tech_bundle_city_guard:
+-- Formation Attack for Bleakswords, Darkshards and Dreadspears (+ The Hellebronai, The Bolt-fiends) and ammunition
+-- +20% for Darkshards. Applied at PendingBattle, then cm:update_pending_battle() (as Morathi's sorcery in the Cult
+-- mod and CA's chaos invasion script); removed after the battle, and it expires after 1 turn in any case.
+-- The game's battle contexts can't combine "these units" with "defending a settlement", hence the script.
+-- Not on turn 1 (the turn-1 rule of these mods: no character reads during the first turn).
+local CITY_GUARD_BUNDLE = "druchii_tech_bundle_city_guard"
+local city_guard_forces = {}   -- force cqis given the bundle for the current battle
+
+local function city_guard_add(force, label)
+	if not force or force:is_null_interface() then
+		return
+	end
+	local cqi = force:command_queue_index()
+	if city_guard_forces[cqi] then
+		return
+	end
+	cm:apply_effect_bundle_to_force(CITY_GUARD_BUNDLE, cqi, 1)
+	city_guard_forces[cqi] = true
+	log("City Guard: " .. label .. " (force " .. cqi .. ")")
+end
+
+core:add_listener("druchii_tech_city_guard_battle", "PendingBattle", true,
+	function()
+		if cm:model():turn_number() < 2 then
+			return
+		end
+		local ok, err = pcall(function()
+			local pb = cm:model():pending_battle()
+			if not pb:has_contested_garrison() then
+				return                                   -- not a settlement battle
+			end
+			local garrison = pb:contested_garrison()
+			local faction = garrison:faction()
+			if not is_dark_elf(faction) or not has_tech(faction, CITY_GUARD_TECH) then
+				return
+			end
+			local name = faction:name()
+			log("City Guard: " .. name .. " defends " .. garrison:region():name())
+			local ok_g, err_g = pcall(function() city_guard_add(garrison:army(), "garrison") end)
+			if not ok_g then
+				log("City Guard: garrison army not reachable: " .. tostring(err_g))
+			end
+			local defenders = {}
+			if pb:has_defender() then
+				defenders[#defenders + 1] = pb:defender()
+			end
+			local secondary = pb:secondary_defenders()
+			for i = 0, secondary:num_items() - 1 do
+				defenders[#defenders + 1] = secondary:item_at(i)
+			end
+			for _, character in ipairs(defenders) do
+				if not character:is_null_interface() and character:faction():name() == name and character:has_military_force() then
+					city_guard_add(character:military_force(), "defending army")
+				end
+			end
+			if next(city_guard_forces) then
+				cm:update_pending_battle()
+			end
+		end)
+		if not ok then
+			log("ERROR in City Guard: " .. tostring(err))
+		end
+	end, true)
+
+core:add_listener("druchii_tech_city_guard_cleanup", "BattleCompleted", true,
+	function()
+		for cqi in pairs(city_guard_forces) do
+			pcall(function() cm:remove_effect_bundle_from_force(CITY_GUARD_BUNDLE, cqi) end)
+		end
+		if next(city_guard_forces) then
+			log("City Guard: removed after the battle")
+		end
+		city_guard_forces = {}
 	end, true)

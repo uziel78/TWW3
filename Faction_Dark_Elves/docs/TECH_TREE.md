@@ -137,21 +137,24 @@ Node set `def_mil`, shared by every Dark Elf faction (culture-wide; no faction t
 | Endless Debauchery *(Cult only)* | 1200 | `3_3_2_slaanesh` | Slaanesh corruption: +1<br>Income from Province Capital/Settlement buildings: +15% |
 | Study the Chaos Wastes | 1200 | `3_3_3` | Ward save: +10% for Doomfire Warlocks and Bloodwrack Medusa units<br>Recruit rank: +2 for Doomfire Warlocks and Bloodwrack Medusa units<br>Hero recruit rank: +2 for Sorceresses |
 
-## Druchii_Tech-Tree_MOD: changes so far (Era 1)
+## Druchii_Tech-Tree_MOD: changes so far (Eras 1-2, v15)
 
-Builder `_build_scripts/build_tech_tree.py`; the Battle as Business script parts are in
-`Druchii_Tech-Tree_MOD/script/campaign/mod/druchii_tech_tree.lua`. Changes in **bold**. "Replaced" techs are new
-technologies on the same node (`druchii_tech_def_*`), so test them on a new campaign. The Upgrade I gate was copied
-automatically because it needs the replaced Battle as Business. Regiments of Renown follow their unit type
-(The Hellebronai, The Bolt-fiends, Raven Heralds).
+Builder `_build_scripts/build_tech_tree.py`; script parts (Battle as Business, City Guard) in
+`Druchii_Tech-Tree_MOD/script/campaign/mod/druchii_tech_tree.lua`. Changes in **bold**. Techs marked (replaced) are
+new technologies on the same node (`druchii_tech_def_*`), so test them on a new campaign. Both Upgrade gates are copied
+automatically because they need replaced branch heads, and the builder applies gate changes to those copies.
+Regiments of Renown follow their unit type (The Hellebronai, The Bolt-fiends, Raven Heralds, Blades of the Blood
+Queen, Sisters of the Singing Doom, Crows of Khaine, Chill of Sontar, Knights of the Ebon Claw, Slaanesh's Harvesters).
+
+### Era 1
 
 | Branch | Tech | RP | Effects |
 |---|---|---|---|
-| Gate | Choose or Die! | 400 | Slave income +3%<br>**Hushalta ("Mother's Milk"): casualty replenishment rate +2%** |
+| Gate | Choose or Die! | 400 | Slave income +3% |
 | Military | Driven by Vengeance | 400 | Melee attack +4 (core infantry, Corsairs), recruitment cost -5% (core infantry)<br>**Bleakswords Bonus vs Infantry +8** |
-| | **Northern Watchtower Duty** (replaced Marching to War) | 600 | **Leadership +5 (Bleakswords, Dreadspears, Darkshards, Dark Riders, Reaper Bolt Throwers)**<br>**Bleakswords melee defence +3**<br>**Dreadspears Expert Charge Defence, Bonus vs Large +4**<br>**Darkshards range +10%**<br>**Dark Riders speed +10%; Dark Riders (Repeater Crossbows) reload time -10%** |
+| | **Northern Watchtower Rotation** (replaced Marching to War) | 600 | **Leadership +5 (Bleakswords, Dreadspears, Darkshards, Dark Riders, Reaper Bolt Throwers)**<br>**Bleakswords melee defence +3**<br>**Dreadspears Expert Charge Defence**<br>**Darkshards reload time -10%, ammunition +10%**<br>**Dark Riders charge +15%; Dark Riders (Repeater Crossbows) reload time -10%** |
 | | **Legacy of Nagarythe** (replaced Martial Society) | 600 | **Recruit rank +2, experience gain +20%, vigour loss reduction +15% (Dreadspears, Darkshards, Bleakswords, Black Ark Corsairs)** |
-| | Ascension Through Battle | 600 | Vanilla |
+| | Ascension Through Battle | 600 | Leadership +5 (core infantry, Corsairs, Dark Riders)<br>**Speed +10% (same units)** |
 | Beasts & Plunder | **Battle as Business** (replaced) | 400 | Post-battle loot +10%<br>**Flesh is Coin: casualties captured +10% for Black Ark armies (script bundle)**<br>**Slaves gained from raiding +25% (script; replaces raiding income +15%)** |
 | | Chartered Piracy | 600 | Vanilla + **Corsairs armour-piercing missile damage +10%** |
 | | Naval Training | 600 | Vanilla + **Seasoned Raiders: Corsairs Vanguard Deployment** |
@@ -161,6 +164,39 @@ automatically because it needs the replaced Battle as Business. Regiments of Ren
 | | Continuous Slave Supply | 600 | Vanilla |
 | | **Vigil of the Witch King** (replaced Exploit Feuds) | 600 | **Corruption -1 per turn: Chaos Undivided, Khorne, Nurgle, Tzeentch, Skaven (Slaanesh untouched)** |
 
-Engine notes found on the way: Vanguard is the unit attribute `guerrilla_deploy`; no unit-group bonus for acceleration
-exists; no tech scope reaches only Black Ark armies (`force_to_force_own_black_ark` works only from the Ark's own
-buildings), and no effect changes raiding slaves by a percentage, so those two are scripted.
+### Era 2
+
+| Branch | Tech | RP | Effects |
+|---|---|---|---|
+| Gate | **Upgrade I** (copied gate) | 100 | Black Ark growth +3<br>**Hushalta ("Mother's Milk"): casualty replenishment +3%** |
+| Military | **Shields and Spears!** (replaced Forged to Kill) | 600 | Missile strength +10% (Darkshards, Corsairs), weapon strength +10% (core infantry, Corsairs)<br>**Melee defence +5 (Dreadspears, Bleakswords, Darkshards (Shields))** |
+| | Bolt Cartridges | 800 | Vanilla + **Reaper Bolt Throwers range +10%, recruit rank +2** |
+| | **Shadows of Naggaroth** (replaced Hit & Run) | 800 | **Reload time -10% (Shades only)**; weapon strength +10% (Shades, Dark Riders, Doomfire Warlocks)<br>**Speed +10% (Shades, Doomfire Warlocks)**<br>**Shades Snipe; Doomfire Warlocks Devastating Flanker** |
+| | **Rain of Death** (replaced Reworked Crossbows) | 800 | Crossbow ammo +20%, range +15%<br>**Reload time -10% (Corsairs (Handbows), Shades)** |
+| Beasts & Plunder | **Har Ganeth's Finest Stock** (replaced Broken by the Lash) | 600 | Cold Ones speed +10%<br>**Cold Ones unit mass +10%, charge bonus +15%** |
+| | **Goaded Without Rest** (replaced Sadistic Handlers) | 800 | Harpies, War Hydra, Kharibdyss speed +10%<br>**Casualty replenishment +10% (War Hydra, Kharibdyss)** |
+| | **Arena Trained** (replaced Dominating the Beasts) | 800 | Recruit rank +2 (Harpies, War Hydra, Kharibdyss)<br>**Experience gain +20% (same units)** |
+| | **Endless Toil** (replaced Daylight Denied) | 800 | Slave income +3%, mines +15%<br>**Construction cost -5% per iron mine, marble quarry or timber mill in the province (tech-gated building effect, stacks)** |
+| Society | Tempered in Blood | 600 | Slave income +3%<br>**Diktats cost -5%** |
+| | **Death Night Sacrifices** (replaced Temple Training Grounds) | 800 | Recruit rank +2 (Witch Elves, Sisters)<br>**Executioner for Har Ganeth Executioners** |
+| | **Culling the Unworthy** (replaced Purge the Weak) | 800 | Settlement income +10%<br>**Recruitment cost -5% (core infantry)** |
+| | **Cauldrons of Blood** (replaced Festivals of Khaine) | 800 | Ward save +5% (Witch Elves, Sisters)<br>**Melee attack +4 (Witch Elves, Sisters)**; vanilla corruption -1 removed. The Cult keeps vanilla Festivals of Ruin. |
+| Gate | **Upgrade II** (copied gate) | 100 | Black Ark growth +5<br>**City Guard, when defending a settlement (script bundle): Formation Attack for Bleakswords, Darkshards, Dreadspears; ammunition +20% for Darkshards and Reaper Bolt Throwers** |
+
+Eras 3-4: vanilla.
+
+### Engine notes found on the way
+
+- Vanguard is the unit attribute `guerrilla_deploy`; no unit-group bonus for acceleration exists.
+- No tech scope reaches only Black Ark armies (`force_to_force_own_black_ark` works only from the Ark's own buildings),
+  and no effect changes raiding slaves by a percentage: both scripted (Battle as Business).
+- Building effects can be gated on a researched tech with a `building_effect_context_expressions` row
+  `Owner.IsTechnologyResearched("<tech>")` (CA: HasCHDLogisticsTech). Use an own effect key when the building already
+  has the same effect and scope (marble quarries' vanilla construction cost).
+- Battle contexts (`battle_context_unit_attribute/ability_junctions`) have no unit-group dimension: a context-gated
+  attribute hits every unit of the force. "Defending a settlement" is `fighting_force_status_theirs_besieging`. City
+  Guard is therefore scripted: a force bundle applied at PendingBattle to the defending garrison and armies, then
+  `cm:update_pending_battle()`, removed on BattleCompleted.
+- An ability with any `enable` bonus-value junction is off until enabled (CA's Guardian has none).
+- Table files get a new GUID header on every build, so git shows every rebuilt table as modified even when its rows
+  are unchanged.

@@ -1208,6 +1208,17 @@ for r in cult_sets:
         add('unit_set_to_unit_junctions_tables', **dict(r, unit_record=unit_map[r['unit_record']]))
         joined += 1
 print('Cult unit sets joined by the new units:', joined)
+# Convent Black Staff (Cult pack v57, author 2026-12-01): a whitelist of Sorceress / Supreme Sorceress types so Morathi
+# can't carry it. The Slaanesh copies join the whitelist the same way their vanilla originals are on it.
+_staff_rows = [r for r in table(cult_pack, 'ancillaries_included_agent_subtypes_tables')
+               if r['ancillary'] == 'druchii_cult_anc_arcane_item_convent_black_staff']
+assert _staff_rows, 'install the Cult pack v57 first (no Convent Black Staff whitelist in it)'
+_on_list = {r['agent_subtype'] for r in _staff_rows}
+for _old, _new in ((M_SORC, SORC), (M_SUPREME, SUPREME)):
+    _src = next(k for k, v in _old.items() if v == _new)
+    assert _src in _on_list, _src
+    add('ancillaries_included_agent_subtypes_tables', agent_subtype=_new, ancillary='druchii_cult_anc_arcane_item_convent_black_staff')
+print('Convent Black Staff whitelist: +2 Slaanesh Sorceress types')
 # Slavemaster (2026-11-29): the Mark of Slaanesh like the Cult's other heroes. He was copied from a lord, and the Cult
 # pack gives the Mark to heroes only, so his units join the Master's Mark sets (same attributes and stats).
 _mark_sets = sorted({r['unit_set'] for r in cult_sets

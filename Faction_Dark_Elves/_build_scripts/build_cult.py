@@ -1741,6 +1741,19 @@ _staff = next(r for r in table(db, 'ancillaries_tables') if r['key'] == 'wh2_mai
 add('ancillaries_tables', **dict(_staff, key=CONVENT_STAFF, faction_set=BANNER_SET, randomly_dropped=False,
                                  can_be_stolen=False, can_be_destroyed=False, uniqueness_score=150))
 add('ancillary_info_tables', ancillary=CONVENT_STAFF)
+# v57 (author 2026-12-01): Morathi may not carry it. ancillaries_included_agent_subtypes is CA's whitelist (the Staff of
+# Nagash is Arkhan-only that way): every Sorceress and Supreme Sorceress lore, not Morathi. The Slaanesh copies of the
+# characters pack add their own rows there (build_cult_characters.py). The rite gift goes to the faction's items.
+STAFF_SUBTYPES = ['wh2_main_def_sorceress_dark', 'wh2_main_def_sorceress_fire', 'wh2_main_def_sorceress_shadow',
+                  'wh2_dlc10_def_sorceress_death', 'wh2_dlc10_def_sorceress_beasts',
+                  'wh2_dlc10_def_supreme_sorceress_dark', 'wh2_dlc10_def_supreme_sorceress_fire',
+                  'wh2_dlc10_def_supreme_sorceress_shadow', 'wh2_dlc10_def_supreme_sorceress_death',
+                  'wh2_dlc10_def_supreme_sorceress_beasts']
+_subtypes = {r['key'] for r in table(db, 'agent_subtypes_tables')}
+assert all(s in _subtypes for s in STAFF_SUBTYPES), [s for s in STAFF_SUBTYPES if s not in _subtypes]
+assert 'wh2_main_def_morathi' not in STAFF_SUBTYPES
+for _s in STAFF_SUBTYPES:
+    add('ancillaries_included_agent_subtypes_tables', agent_subtype=_s, ancillary=CONVENT_STAFF)
 # v56 (user 2026-11-30, after CRASH 10 in the scripted check): flat bonuses on the item itself, no script and no
 # Slaanesh corruption scaling. Spell intensity +25 (replaces CA's +10) and spell targeting range +25% (own effect
 # over every lore group incl. Morathi's, as section 30, but with its own plain text). Bound spell and barrier +200 kept.

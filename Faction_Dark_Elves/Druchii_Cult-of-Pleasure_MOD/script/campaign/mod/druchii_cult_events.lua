@@ -98,24 +98,17 @@ local function black_staffs_owned(faction)
 	return count
 end
 
--- The rite's gift: a Black Staff for Morathi (the faction leader if she's gone), while the Cult owns
--- fewer than BLACK_STAFF_MAX. Not forced into her arcane slot: if it's taken, the staff goes to the
--- Cult's items.
+-- The rite's gift: a Convent Black Staff into the Cult's items (unequipped), while the Cult owns fewer than
+-- BLACK_STAFF_MAX. v57 (author 2026-12-01): Morathi may not carry it (DB whitelist of Sorceress / Supreme Sorceress
+-- types), so it no longer goes to her; the player hands it to a Sorceress. Same call as the Hanil-Khar pack.
 local function give_rite_gift(faction)
 	local owned = black_staffs_owned(faction)
 	if owned >= BLACK_STAFF_MAX then
 		log("rite: the Cult owns " .. owned .. "/" .. BLACK_STAFF_MAX .. " Convent Black Staffs, no gift this time")
 		return
 	end
-	local morathi = find_morathi(faction)
-	local receiver = morathi or (faction:has_faction_leader() and faction:faction_leader()) or nil
-	if not receiver or receiver:is_null_interface() then
-		log("rite: no Morathi or faction leader, no gift")
-		return
-	end
-	cm:force_add_ancillary(receiver, BLACK_STAFF, false, false)
-	log("rite: Convent Black Staff for " .. receiver:character_subtype_key() .. " (the Cult owned " .. owned .. "/"
-		.. BLACK_STAFF_MAX .. " before)")
+	cm:add_ancillary_to_faction(faction, BLACK_STAFF, false)
+	log("rite: Convent Black Staff added to the Cult's items (the Cult owned " .. owned .. "/" .. BLACK_STAFF_MAX .. " before)")
 end
 
 -- A small chance per lord to attract one pleasure-themed follower they don't have yet.

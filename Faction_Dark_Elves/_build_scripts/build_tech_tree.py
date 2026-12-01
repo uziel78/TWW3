@@ -48,6 +48,26 @@ S = 'druchii_tech_set_'
 UNIT_SETS = {
     S + 'bleakswords': BLEAKSWORDS, S + 'dreadspears': DREADSPEARS, S + 'darkshards': DARKSHARDS,
     S + 'dark_riders': DARK_RIDERS,
+    S + 'ascension': DREADSPEARS + BLEAKSWORDS + DARKSHARDS + CORSAIRS + DARK_RIDERS,
+    S + 'cold_ones': ['wh2_main_def_cav_cold_one_knights_0', 'wh2_main_def_cav_cold_one_knights_1', 'wh2_main_def_cav_cold_one_chariot',
+                      'wh2_dlc10_def_cav_knights_of_the_ebon_claw_ror_0'],
+    S + 'beasts': ['wh2_main_def_inf_harpies', 'wh2_dlc14_def_inf_harpies_ror_0', 'wh2_main_def_mon_war_hydra',
+                   'wh2_dlc10_def_mon_chill_of_sontar_ror_0', 'wh2_dlc10_def_mon_kharibdyss_0'],
+    S + 'hydra_kharibdyss': ['wh2_main_def_mon_war_hydra', 'wh2_dlc10_def_mon_chill_of_sontar_ror_0', 'wh2_dlc10_def_mon_kharibdyss_0'],
+    S + 'shielded_line': ['wh2_main_def_inf_dreadspears_0', 'wh2_dlc10_def_inf_the_hellebronai_ror_0', 'wh2_main_def_inf_bleakswords_0',
+                          'wh2_main_def_inf_darkshards_1', 'wh2_dlc10_def_inf_the_bolt_fiends_ror_0'],
+    S + 'shades': ['wh2_main_def_inf_shades_0', 'wh2_main_def_inf_shades_1', 'wh2_main_def_inf_shades_2'],
+    S + 'doomfire_warlocks': ['wh2_dlc10_def_cav_doomfire_warlocks_0', 'wh2_dlc10_def_cav_slaanesh_harvesters_ror_0'],
+    S + 'shades_warlocks': ['wh2_main_def_inf_shades_0', 'wh2_main_def_inf_shades_1', 'wh2_main_def_inf_shades_2',
+                            'wh2_dlc10_def_cav_doomfire_warlocks_0', 'wh2_dlc10_def_cav_slaanesh_harvesters_ror_0'],
+    S + 'corsair_handbows_shades': ['wh2_main_def_inf_black_ark_corsairs_1', 'wh2_main_def_inf_shades_0',
+                                    'wh2_main_def_inf_shades_1', 'wh2_main_def_inf_shades_2'],
+    S + 'bolt_throwers': ['wh2_main_def_art_reaper_bolt_thrower'],
+    S + 'executioners': ['wh2_main_def_inf_har_ganeth_executioners_0', 'wh2_dlc10_def_inf_blades_of_the_blood_queen_ror_0'],
+    S + 'witch_elves_sisters': ['wh2_main_def_inf_witch_elves_0', 'wh2_dlc10_def_inf_sisters_of_the_singing_doom_ror_0',
+                                'wh2_dlc10_def_inf_sisters_of_slaughter'],
+    S + 'city_guard': BLEAKSWORDS + DARKSHARDS + DREADSPEARS,
+    S + 'city_guard_ammo': DARKSHARDS + BOLT_THROWERS,      # v14 (author): Reaper Bolt Throwers too
     S + 'dark_riders_crossbows': ['wh2_main_def_cav_dark_riders_2', 'wh2_dlc10_def_cav_raven_heralds_ror_0'],
     S + 'watchtower': BLEAKSWORDS + DREADSPEARS + DARKSHARDS + DARK_RIDERS + BOLT_THROWERS,
     S + 'nagarythe': DREADSPEARS + DARKSHARDS + BLEAKSWORDS + CORSAIRS,
@@ -65,17 +85,21 @@ NEW_EFFECTS = {
     E + 'bleakswords_melee_defence': ('wh2_main_effect_force_stat_melee_defence_def_blackguard', 'set', 'melee_defence_mod',
                                       S + 'bleakswords', 'Melee defence: %+n for Bleakswords units'),
     # v2 (author): the Dreadspears' extra leadership +5 -> Bonus vs Large +4 (v6: physical resistance +5% removed).
-    E + 'dreadspears_bonus_vs_large': ('wh3_main_effect_force_stat_bonus_vs_large_ksl_streltsi', 'set', 'damage_vs_large_entities',
-                                       S + 'dreadspears', 'Bonus vs Large: %+n for Dreadspears units'),
     E + 'dreadspears_charge_defence': ('wh2_dlc16_effect_unit_enable_attribute_expert_charge_defence_eternal_guard', 'attribute',
                                        'charge_defense', S + 'dreadspears', 'Attribute: Expert Charge Defence for Dreadspears units'),
     # v6 (author): Darkshards range +10% (was reload); Dark Riders (Repeater Crossbows) + Raven Heralds reload (was charge +15%).
-    E + 'darkshards_range': ('wh2_main_effect_force_stat_range_def_darkshards_shades_darkrider_corsair', 'set', 'range_mod',
-                             S + 'darkshards', 'Range: %+n% for Darkshards units'),
+    # v7 (author 2026-12-01): Darkshards reload -10% and ammunition +10% (v6 had range +10%); Dark Riders charge +15%
+    # (back) and the crossbow version's reload -10% (speed moved to Ascension Through Battle).
+    E + 'darkshards_reload': ('wh2_main_effect_force_stat_reload_time_reduction_def_darkrider_shade', 'set', 'reload',
+                              S + 'darkshards', 'Reload time reduction: %+n% for Darkshards units'),
+    E + 'darkshards_ammo': ('wh2_main_effect_force_stat_ammunition_def_crossbows_corsair_darkrider_shade', 'set', 'ammo_mod',
+                            S + 'darkshards', 'Ammunition: %+n% for Darkshards units'),
     E + 'dark_riders_crossbows_reload': ('wh2_main_effect_force_stat_reload_time_reduction_def_darkrider_shade', 'set', 'reload',
                                          S + 'dark_riders_crossbows', 'Reload time reduction: %+n% for Dark Riders (Repeater Crossbows) units'),
-    E + 'dark_riders_speed': ('wh2_main_effect_force_stat_speed_def_shades_darkriders', 'set', 'mod_land_movement_battle',
-                              S + 'dark_riders', 'Speed: %+n% for Dark Riders units'),
+    E + 'dark_riders_charge': ('wh2_dlc12_effect_force_stat_charge_bonus_pct_skv_war_machines', 'set', 'charge_bonus',
+                               S + 'dark_riders', 'Charge bonus: %+n% for Dark Riders units'),
+    E + 'ascension_speed': ('wh2_main_effect_force_stat_speed_def_shades_darkriders', 'set', 'mod_land_movement_battle',
+                            S + 'ascension', 'Speed: %+n% for Dreadspears, Bleakswords, Darkshards, Black Ark Corsairs and Dark Riders units'),
     # Legacy of Nagarythe (v3; was Martial Society + missile block in v1/v2).
     E + 'nagarythe_recruit_rank': ('wh2_main_effect_tech_unit_xp_levels_def_militia', 'set', 'unit_xp_mod', S + 'nagarythe',
                                    'Recruit rank: %+n for Dreadspears, Darkshards, Bleakswords and Black Ark Corsairs units'),
@@ -93,23 +117,198 @@ NEW_EFFECTS = {
                                        'Casualties captured post-battle: %+n% for Black Ark armies'),
     E + 'raiding_slaves_display': ('wh2_main_effect_economy_gdp_mod_slaves_def', 'text', None, None,
                                    'Slaves gained from raiding: %+n%'),
+    # City Guard (v13, author 2026-12-01): in the script-applied bundle below, plus display lines on Upgrade II.
+    E + 'city_guard_formed_attack': ('wh3_main_effect_enable_attribute_formed_attack_tomb_guard', 'attribute', 'formed_attack',
+                                     S + 'city_guard', 'Attribute: Formation Attack for Bleakswords, Darkshards and Dreadspears units'),
+    E + 'city_guard_darkshards_ammo': ('wh2_main_effect_force_stat_ammunition_def_crossbows_corsair_darkrider_shade', 'set', 'ammo_mod',
+                                       S + 'city_guard_ammo', 'Ammunition: %+n% for Darkshards and Reaper Bolt Thrower units'),
+    E + 'city_guard_display': ('wh3_main_effect_enable_attribute_formed_attack_tomb_guard', 'text', None, None,
+                               'City Guard: Formation Attack for Bleakswords, Darkshards and Dreadspears when defending a settlement'),
+    E + 'city_guard_ammo_display': ('wh2_main_effect_force_stat_ammunition_def_crossbows_corsair_darkrider_shade', 'text', None, None,
+                                    'City Guard: ammunition %+n% for Darkshards and Reaper Bolt Throwers when defending a settlement'),
+    # Era 2 Society (v12, author 2026-12-01).
+    E + 'executioners_executor': ('wh3_dlc29_effect_attribute_executor_vlad', 'attribute', 'executor', S + 'executioners',
+                                  'Attribute: Executioner for Har Ganeth Executioners units'),
+    E + 'witch_elves_sisters_melee_attack': ('wh2_main_effect_force_stat_melee_attack_witchelf_blackguard_executioner', 'set',
+                                             'melee_attack_mod', S + 'witch_elves_sisters',
+                                             'Melee attack: %+n for Witch Elves and Sisters of Slaughter units'),
+    # Era 2 Military (v10, author 2026-12-01).
+    E + 'shielded_line_melee_defence': ('wh2_main_effect_force_stat_melee_defence_def_blackguard', 'set', 'melee_defence_mod',
+                                        S + 'shielded_line', 'Melee defence: %+n for Dreadspears, Bleakswords and Darkshards (Shields) units'),
+    E + 'bolt_throwers_range': ('wh2_main_effect_force_stat_range_def_darkshards_shades_darkrider_corsair', 'set', 'range_mod',
+                                S + 'bolt_throwers', 'Range: %+n% for Reaper Bolt Thrower units'),
+    E + 'bolt_throwers_recruit_rank': ('wh2_main_effect_tech_unit_xp_levels_def_militia', 'set', 'unit_xp_mod', S + 'bolt_throwers',
+                                       'Recruit rank: %+n for Reaper Bolt Thrower units'),
+    E + 'shades_reload': ('wh2_main_effect_force_stat_reload_time_reduction_def_darkrider_shade', 'set', 'reload',
+                          S + 'shades', 'Reload time reduction: %+n% for Shades units'),     # v11: Shades only
+    E + 'shades_warlocks_speed': ('wh2_main_effect_force_stat_speed_def_shades_darkriders', 'set', 'mod_land_movement_battle',
+                                  S + 'shades_warlocks', 'Speed: %+n% for Shades and Doomfire Warlock units'),
+    E + 'shades_snipe': ('wh2_dlc17_effect_enable_attribute_snipe_rangers', 'attribute', 'snipe',
+                         S + 'shades', 'Attribute: Snipe for Shades units'),
+    E + 'warlocks_devastating_flanker': ('wh3_dlc25_effect_force_ability_devastating_flanker_emp_reiksguard', 'attribute',
+                                         'devastating_flanker', S + 'doomfire_warlocks',
+                                         'Attribute: Devastating Flanker for Doomfire Warlocks units'),
+    E + 'corsairs_shades_reload': ('wh2_main_effect_force_stat_reload_time_reduction_def_darkrider_shade', 'set', 'reload',
+                                   S + 'corsair_handbows_shades', 'Reload time reduction: %+n% for Black Ark Corsairs (Handbows) and Shades units'),
+    # Era 2 Beasts & Plunder (v8, author 2026-12-01).
+    E + 'cold_ones_mass': ('wh3_dlc25_effect_force_stat_mass_nur_cavalry_chariot_warbeast_ground', 'set', 'unit_mass_percentage_mod',
+                           S + 'cold_ones', 'Unit mass: %+n% for Cold One Knights, Cold One Dread Knights and Cold One Chariot units'),
+    E + 'cold_ones_charge': ('wh2_dlc12_effect_force_stat_charge_bonus_pct_skv_war_machines', 'set', 'charge_bonus',
+                             S + 'cold_ones', 'Charge bonus: %+n% for Cold One Knights, Cold One Dread Knights and Cold One Chariot units'),
+    E + 'hydra_kharibdyss_replenishment': ('wh2_dlc09_effect_replenishment_tmb_tomb_guard', 'set', 'replenishment_percentage_bonus',
+                                           S + 'hydra_kharibdyss', 'Casualty replenishment rate: %+n% for War Hydra and Kharibdyss units'),
+    E + 'beasts_xp_gain': ('wh3_dlc20_effect_xp_gain_all_units', 'set', 'xp_gain_rate_mod', S + 'beasts',
+                           'Unit experience gain: %+n% for Harpies, War Hydra and Kharibdyss units'),
+    E + 'endless_toil_display': ('wh_main_effect_building_construction_cost_mod', 'text', None, None,
+                                 'Construction cost: %+n% per iron mine, marble quarry or timber mill in the province'),
+    # Endless Toil's real effect: a copy of CA's construction cost effect (own key, so the marble quarries' own vanilla
+    # construction cost row isn't overridden), on the Dark Elf resource buildings, active once the tech is researched.
+    E + 'endless_toil_construction': ('wh_main_effect_building_construction_cost_mod', 'basic', ('building_cost_mod', 'building_conversion_cost_mod'),
+                                      None, 'Construction cost: %+n% for all buildings (Endless Toil)'),
     # Choose or Die! (v6, author): Hushalta, CA's army casualty replenishment under its own name.
     E + 'hushalta_replenishment': ('wh_main_effect_force_all_campaign_replenishment_rate', 'basic', 'replenishment_percentage_bonus',
-                                   None, "Hushalta (\"Mother's Milk\"): casualty replenishment rate %+n%"),
+                                   None, "Hushalta (\"Mother's Milk\"): casualty replenishment rate %+n%"),   # v7: on Upgrade I
 }
 
 # Bundles and slave factor for the script (Battle as Business). The Black Ark bundle is applied by the script to each
 # Black Ark army (force type SEA_LOCKED_HORDE, as Naggarond's Glorious Torment) and refreshed every turn.
 BLACK_ARK_CAPTIVES_BUNDLE = 'druchii_tech_bundle_black_ark_captives'
+
+# Building effects that switch on with a tech: (building, effect, scope, value, tech). Each tech gets a context
+# expression druchii_tech_has_<tech>. Several such buildings in one province stack (one row per building).
+TECH_BUILDING_EFFECTS = [
+    (f'wh2_main_def_resource_{res}_{lvl}', E + 'endless_toil_construction', 'province_to_region_own', -5.0, 'druchii_tech_def_1_2_3')   # v9 (author): -5% each, stacking
+    for res in ('iron', 'marble', 'wood') for lvl in (1, 2, 3)
+]
 RAIDING_FACTOR = 'druchii_tech_battle_as_business_raiding'
+# City Guard (Upgrade II): applied by the script to a Dark Elf faction's defending forces in a settlement battle.
+CITY_GUARD_BUNDLE = 'druchii_tech_bundle_city_guard'
 
 # --------------------------------------------------------------------------
 # The author's changes
 # --------------------------------------------------------------------------
 FORCE = 'faction_to_force_own_unseen'   # CA's scope for every unit effect in this tree
 CHANGES = {
-    'wh2_main_tech_def_0_0_0': {                        # Choose or Die!: vanilla slave income +3% + Hushalta
-        'set': {(E + 'hushalta_replenishment', 'faction_to_character_own_unseen'): 2.0},   # CA's tech scope for it
+    'wh2_main_tech_def_1_0_0': {                        # Upgrade I (v7): vanilla Black Ark growth +3 + Hushalta +3%
+        # Upgrade I is a remapped gate (it needs the replaced Battle as Business): 'set' goes onto its copy.
+        'set': {(E + 'hushalta_replenishment', 'faction_to_character_own_unseen'): 3.0},   # CA's tech scope for it
+    },
+    'wh2_main_tech_def_0_1_3': {                        # Ascension Through Battle (v7): vanilla + speed +10%
+        'set': {(E + 'ascension_speed', FORCE): 10.0},
+    },
+    'wh2_main_tech_def_2_0_0': {                        # Upgrade II (v13): vanilla Black Ark growth +5 + City Guard lines
+        # Upgrade II is a remapped gate (needs replaced branch heads): 'set' goes onto its copy. The real effect is the
+        # script-applied bundle druchii_tech_bundle_city_guard (druchii_tech_tree.lua).
+        'set': {(E + 'city_guard_display', 'faction_to_faction_own'): 1.0,
+                (E + 'city_guard_ammo_display', 'faction_to_faction_own'): 20.0},
+    },
+    # Era 2 Society (v12, author 2026-12-01)
+    'wh2_main_tech_def_1_3_0': {                        # Tempered in Blood: vanilla slaves +3% + diktats cost -5% (option B)
+        'set': {('wh3_main_pooled_resource_slave_action_cost_mod', 'faction_to_region_own_unseen'): -5.0},
+    },
+    'wh2_main_tech_def_1_3_1': {                        # Temple Training Grounds -> Death Night Sacrifices
+        'replace': [
+            ('wh2_main_effect_building_unit_xp_levels_def_resource_medicine', 'faction_to_character_own_unseen', 2.0),   # vanilla
+            (E + 'executioners_executor', FORCE, 1.0),
+        ],
+        'name': 'Death Night Sacrifices',
+        'description': ("On Death Night the temples of Khaine run red. The Executioners of Har Ganeth lead the rites, and "
+                        "what they learn at the altar they bring to the battlefield: no wounded foe is left to crawl away."),
+    },
+    'wh2_main_tech_def_1_3_2': {                        # Purge the Weak -> Culling the Unworthy
+        'replace': [
+            ('wh_main_effect_technology_economy_gdp_mod_subsistence_dwarfs', 'faction_to_region_own_unseen', 10.0),   # vanilla
+            ('wh2_main_effect_tech_recruitment_cost_reduction_def_militia', FORCE, -5.0),
+        ],
+        'name': 'Culling the Unworthy',
+        'description': ("The weak are culled from the cities, sold or sacrificed. Only the strong are drafted, and the "
+                        "regiments of Naggaroth cost the Witch King less for it."),
+    },
+    'wh2_main_tech_def_1_3_3': {                        # Festivals of Khaine -> Cauldrons of Blood (vanilla corruption -1 dropped)
+        # The Cult's own node (Festivals of Ruin, ..._1_3_3_slaanesh) is a separate node and stays vanilla.
+        'replace': [
+            ('wh2_main_effect_force_stat_ward_save_witch_elves', FORCE, 5.0),                                       # vanilla
+            (E + 'witch_elves_sisters_melee_attack', FORCE, 4.0),
+        ],
+        'name': 'Cauldrons of Blood',
+        'description': ("Before battle the Brides of Khaine bathe in the Cauldrons of Blood, and rise from them faster, "
+                        "fiercer and harder to kill than any mortal warrior."),
+    },
+    # Era 2 Military (v10, author 2026-12-01)
+    'wh2_main_tech_def_1_1_0': {                        # Forged to Kill -> Shields and Spears! (branch head; gate remapped)
+        'replace': [
+            ('wh2_main_effect_force_stat_missile_damage_def_darkshard_corsairs', FORCE, 10.0),      # vanilla
+            ('wh2_main_effect_force_stat_weapon_strength_def_militia_corsairs', FORCE, 10.0),       # vanilla
+            (E + 'shielded_line_melee_defence', FORCE, 5.0),
+        ],
+        'name': 'Shields and Spears!',
+        'description': ("Shield to shield and spear over shoulder, the city regiments of Naggaroth form a wall of black "
+                        "iron that no charge can break and no sword can pass."),
+    },
+    'wh2_main_tech_def_1_1_1': {                        # Bolt Cartridges: vanilla + Reaper range +10%, recruit rank +2
+        'set': {(E + 'bolt_throwers_range', FORCE): 10.0,
+                (E + 'bolt_throwers_recruit_rank', 'faction_to_character_own_unseen'): 2.0},
+    },
+    'wh2_main_tech_def_1_1_2': {                        # Hit & Run -> Shadows of Naggaroth
+        'replace': [
+            (E + 'shades_reload', FORCE, 10.0),                                     # v11 (author): Shades only, no Dark Riders
+            ('wh2_main_effect_force_stat_weapon_strength_def_shades_darkriders', FORCE, 10.0),      # vanilla
+            (E + 'shades_warlocks_speed', FORCE, 10.0),                             # vanilla speed minus Dark Riders
+            (E + 'shades_snipe', FORCE, 1.0),
+            (E + 'warlocks_devastating_flanker', FORCE, 1.0),
+        ],
+        'name': 'Shadows of Naggaroth',
+        'description': ("Shades stalk the enemy unseen, loosing bolts from the dark and never revealing where they hide, "
+                        "while the Doomfire Warlocks fall on exposed flanks with blade and hellfire."),
+    },
+    'wh2_main_tech_def_1_1_3': {                        # Reworked Crossbows -> Rain of Death
+        'replace': [
+            ('wh2_main_effect_force_stat_ammunition_def_crossbows_corsair_darkrider_shade', FORCE, 20.0),   # vanilla
+            ('wh2_main_effect_force_stat_range_def_darkshards_shades_darkrider_corsair', FORCE, 15.0),      # vanilla
+            (E + 'corsairs_shades_reload', FORCE, 10.0),
+        ],
+        'name': 'Rain of Death',
+        'description': ("Reworked mechanisms let the repeater crossbows of the Druchii spit bolts faster than any enemy "
+                        "can raise a shield. The sky darkens, and the dying begins."),
+    },
+    # Era 2 Beasts & Plunder (v8, author 2026-12-01)
+    'wh2_main_tech_def_1_2_0': {                        # Broken by the Lash -> Har Ganeth's Finest Stock (gate Upgrade II remapped)
+        'replace': [
+            ('wh2_main_effect_force_stat_speed_def_coldones', FORCE, 10.0),         # vanilla
+            (E + 'cold_ones_mass', FORCE, 10.0),
+            (E + 'cold_ones_charge', FORCE, 15.0),
+        ],
+        'name': "Har Ganeth's Finest Stock",
+        'description': ("The beast-breeders of Har Ganeth raise the heaviest and most vicious Cold Ones in Naggaroth. "
+                        "Sold only to the Witch King's favoured, they hit the enemy line like a falling tower."),
+    },
+    'wh2_main_tech_def_1_2_1': {                        # Sadistic Handlers -> Goaded Without Rest
+        'replace': [
+            ('wh2_main_effect_force_stat_speed_hydra_harpy', FORCE, 10.0),          # vanilla
+            (E + 'hydra_kharibdyss_replenishment', FORCE, 10.0),                    # "Fed in the Pens"
+        ],
+        'name': 'Goaded Without Rest',
+        'description': ("Handlers with hooks and brands drive the beasts on without pause, and between battles the "
+                        "Hydras and the Kharibdyss are fed on slave flesh until their wounds close."),
+    },
+    'wh2_main_tech_def_1_2_2': {                        # Dominating the Beasts -> Arena Trained
+        'replace': [
+            ('wh2_main_effect_tech_unit_xp_levels_def_harpy_hydra', 'faction_to_character_own_unseen', 2.0),   # vanilla
+            (E + 'beasts_xp_gain', FORCE, 20.0),
+        ],
+        'name': 'Arena Trained',
+        'description': ("Before they ever see a battlefield, the beasts of the Druchii are blooded in the arenas of the "
+                        "cities, fighting slaves and each other for the crowd's delight."),
+    },
+    'wh2_main_tech_def_1_2_3': {                        # Daylight Denied -> Endless Toil
+        'replace': [
+            ('wh3_main_effect_economy_gdp_mod_slaves', 'faction_to_region_own_unseen', 3.0),                    # vanilla
+            ('wh_main_effect_technology_economy_gdp_mod_mining_dwarfs', 'faction_to_region_own_unseen', 15.0),  # vanilla
+            (E + 'endless_toil_display', 'faction_to_faction_own', -5.0),          # the building effects below
+        ],
+        'name': 'Endless Toil',
+        'description': ("In the mines, quarries and timber camps of Naggaroth the slaves work in shifts that never end. "
+                        "Stone, iron and wood pour out, and the Druchii build faster for it."),
     },
     # Era 1 Military (author 2026-11-30)
     'wh2_main_tech_def_0_1_0': {                        # Driven by Vengeance: vanilla + Bleakswords Bonus vs Infantry +8
@@ -120,12 +319,12 @@ CHANGES = {
             (E + 'watchtower_leadership', FORCE, 5.0),
             (E + 'bleakswords_melee_defence', FORCE, 3.0),
             (E + 'dreadspears_charge_defence', FORCE, 1.0),
-            (E + 'dreadspears_bonus_vs_large', FORCE, 4.0),
-            (E + 'darkshards_range', FORCE, 10.0),
-            (E + 'dark_riders_speed', FORCE, 10.0),
+            (E + 'darkshards_reload', FORCE, 10.0),
+            (E + 'darkshards_ammo', FORCE, 10.0),
+            (E + 'dark_riders_charge', FORCE, 15.0),
             (E + 'dark_riders_crossbows_reload', FORCE, 10.0),
         ],
-        'name': 'Northern Watchtower Duty',
+        'name': 'Northern Watchtower Rotation',     # v15 (author): was Northern Watchtower Duty
         'description': ("By decree of the Witch King, every regiment of Naggaroth serves its rotation in the watchtowers of "
                         "the north, holding the frozen frontier against the hordes of Chaos. Those who return have learned to "
                         "hold a line, loose without pause and ride down raiders in the snow; those who do not are not missed."),
@@ -220,7 +419,8 @@ for effect, (template, kind, bonus, unit_set, text) in NEW_EFFECTS.items():
     if kind == 'text':
         continue
     if kind == 'basic':
-        add('effect_bonus_value_basic_junction_tables', effect=effect, bonus_value_id=bonus)
+        for b in ((bonus,) if isinstance(bonus, str) else bonus):
+            add('effect_bonus_value_basic_junction_tables', effect=effect, bonus_value_id=b)
         continue
     if kind == 'set':
         add('effect_bonus_value_ids_unit_sets_tables', bonus_value_id=bonus, effect=effect, unit_set=unit_set)
@@ -239,12 +439,30 @@ loc[f'effect_bundles_localised_description_{BLACK_ARK_CAPTIVES_BUNDLE}'] = 'The 
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BLACK_ARK_CAPTIVES_BUNDLE,
     effect_key='wh_main_effect_force_all_campaign_captives', effect_scope='force_to_force_own', value=10.0,
     advancement_stage='start_turn_completed')
+add('effect_bundles_tables', **dict(bundle_template, key=CITY_GUARD_BUNDLE, localised_title='City Guard',
+                                    localised_description='', ui_icon='formed_attack.png', bundle_target='force', owner_only=True))
+loc[f'effect_bundles_localised_title_{CITY_GUARD_BUNDLE}'] = 'City Guard'
+loc[f'effect_bundles_localised_description_{CITY_GUARD_BUNDLE}'] = 'The regiments of the city hold the walls in close order.'
+for _eff, _val in ((E + 'city_guard_formed_attack', 1.0), (E + 'city_guard_darkshards_ammo', 20.0)):
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=CITY_GUARD_BUNDLE, effect_key=_eff,
+        effect_scope='force_to_force_own', value=_val, advancement_stage='start_turn_completed')
 add('pooled_resource_factors_tables', key=RAIDING_FACTOR, is_hidden=False)
 add('pooled_resource_factor_junctions_tables', unique_id=f'def_slaves_{RAIDING_FACTOR}', factor=RAIDING_FACTOR,
     resource='def_slaves', minimum=0, maximum=2147483647, specific_faction_set='', sort_order=0)
 for sign in ('positive', 'negative'):
     loc[f'pooled_resource_factors_display_name_{sign}_{RAIDING_FACTOR}'] = 'Raiding (Battle as Business)'
 assert 'force_to_force_own' in {r['key'] for r in table(db, 'campaign_effect_scopes_tables')}
+
+_buildings = {r['level_name'] for r in table(db, 'building_levels_tables')}
+_contexts = {}
+for building, effect, scope, value, tech_key in TECH_BUILDING_EFFECTS:
+    assert building in _buildings, building
+    ctx = _contexts.setdefault(tech_key, 'druchii_tech_has_' + tech_key.replace('druchii_tech_', ''))
+    add('building_effects_junction_tables', building=building, effect=effect, effect_scope=scope, value=value,
+        value_damaged=0.0, value_ruined=0.0, context_requirement=ctx)
+for tech_key, ctx in _contexts.items():
+    add('building_effect_context_expressions_tables', expression=f'Owner.IsTechnologyResearched("{tech_key}")', key=ctx,
+        display_only_active_effects=True, always_show_display_text=False)
 known_scopes = {r['key'] for r in table(db, 'campaign_effect_scopes_tables')}
 taken_index = {r['unique_index'] for r in techs.values()}
 
@@ -296,6 +514,8 @@ for tech, change in CHANGES.items():
         for effect, scope, value in change['replace']:
             add('technology_effects_junction_tables', technology=new, effect=effect, effect_scope=scope, value=float(value))
         node_row(tech, technology_key=new, **({'research_points_required': cost} if cost else {}))
+    elif tech in gates:
+        pass                                            # a remapped gate: its 'set' is applied to the copy below
     else:
         for (effect, scope), value in change.get('set', {}).items():
             add('technology_effects_junction_tables', technology=tech, effect=effect, effect_scope=scope, value=float(value))
@@ -306,8 +526,12 @@ for tech, change in CHANGES.items():
 
 for gate, new in gates.items():
     copy_tech(gate, new)
+    gate_set = dict(CHANGES.get(gate, {}).get('set', {}))
     for e in effects.get(gate, []):
-        add('technology_effects_junction_tables', **dict(e, technology=new))
+        value = gate_set.pop((e['effect'], e['effect_scope']), e['value'])
+        add('technology_effects_junction_tables', **dict(e, technology=new, value=float(value)))
+    for (effect, scope), value in gate_set.items():
+        add('technology_effects_junction_tables', technology=new, effect=effect, effect_scope=scope, value=float(value))
     for req in requires[gate]:
         add('technology_required_technology_junctions_tables', technology=new, required_technology=replaced.get(req, req))
     node_row(gate, technology_key=new)

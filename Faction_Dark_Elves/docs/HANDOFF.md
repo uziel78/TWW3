@@ -1,6 +1,6 @@
 # Handoff: Faction_Dark_Elves
 
-Last updated: 2026-11-30. Rewrite this file at the end of every session; history goes in
+Last updated: 2026-12-01. Rewrite this file at the end of every session; history goes in
 [MOD_HISTORY.md](MOD_HISTORY.md).
 
 ## State
@@ -24,10 +24,13 @@ Last updated: 2026-11-30. Rewrite this file at the end of every session; history
   at tier 2. Every step confirmed in the log on a new campaign; in-game values not yet looked at.
 - **Druchii_Hanil-Khar_MOD v1** (new): vassal tribute for human Dark Elf players; untested (a human Naggarond now has
   a vassal from turn 1, so it pays out).
-- **Druchii_Tech-Tree_MOD v6** (new): the Dark Elf tech tree, one culture-wide tree, so it also reaches the Cult
-  until the Cult gets its own. Era 1 reworked (see `docs/TECH_TREE.md`); Eras 2-4 still vanilla. Builder
-  `build_tech_tree.py` (`CHANGES` per vanilla tech: 'set' adds or changes effects on the vanilla tech, 'replace' puts a
-  new tech on the node and remaps gates that need it); the script `druchii_tech_tree.lua` does Battle as Business.
+- **Druchii_Tech-Tree_MOD v15:** the Dark Elf tech tree (one culture-wide tree, so it also reaches the Cult until
+  the Cult gets its own). Eras 1 and 2 reworked (see `docs/TECH_TREE.md`); Eras 3-4 still vanilla. Builder
+  `build_tech_tree.py` (`CHANGES`: 'set' adds or changes effects on the vanilla tech, 'replace' puts a new tech on the
+  node and remaps gates that need it; 'set' on a remapped gate goes onto its copy; `TECH_BUILDING_EFFECTS` for
+  tech-gated building effects). The script `druchii_tech_tree.lua` does Battle as Business and City Guard.
+- **Convent Black Staff (Cult v57 + characters pack):** Morathi can't carry it (whitelist of Sorceress / Supreme
+  Sorceress types via `ancillaries_included_agent_subtypes`); the rite gift goes to the Cult's item pool.
 - **Druchii_Morathi_MOD v16**, unchanged. **Druchii_Cult-TEST_MOD v2**: any faction; the Cult's Quintex gets the Halls
   of Ravaging (Depraved Noble). Remove it when the author says "remove TEST script" (ask before deleting).
 - **Script rule:** no character reads or changes during turn 1 except the first-tick setup itself. New character
@@ -37,13 +40,14 @@ Last updated: 2026-11-30. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
-- Tech tree Era 1 (new campaign): Upgrade I unlocks; Battle as Business raiding slaves line and the Black Ark
-  "Flesh is Coin" bundle (`druchii_tech_tree_log.txt`); Corsairs Vanguard; diktats cost -5% (region scope from a tech
-  is untested); Vigil of the Witch King corruption lines; Hushalta replenishment.
-
+- Tech tree Eras 1-2 (new campaign): Upgrade I and II unlock; Battle as Business raiding slaves line and the Black
+  Ark "Flesh is Coin" bundle; City Guard when defending a settlement (log lines in `druchii_tech_tree_log.txt`;
+  the garrison-army interface calls are untested); Endless Toil construction cost; Corsairs Vanguard; Shades
+  Snipe; Executioner on Har Ganeth Executioners; diktats cost; Hushalta.
+- Convent Black Staff: not equippable on Morathi; rite gift appears in the Cult's items.
 - Depraved Noble's new backgrounds (Lothern Renegade, Prolific Fiend, Masochist): about 19% of Nobles roll one.
 - Hanil-Khar tribute (turn 4 and every 4 turns, a Dark Elf player with a vassal).
-- Convent Black Staff tooltip (+25% on both lines) on a Supreme Sorceress and on Morathi.
+- Convent Black Staff tooltip (+25% on both lines) on a Supreme Sorceress.
 - Older: Names of Power dilemmas and titles, Cult of Excess start, High Temptress, Offer to the Dark Prince log.
 
 ## Open questions / known gaps
