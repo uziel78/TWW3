@@ -24,15 +24,18 @@ Last updated: 2026-12-01. Rewrite this file at the end of every session; history
   at tier 2. Every step confirmed in the log on a new campaign; in-game values not yet looked at.
 - **Druchii_Hanil-Khar_MOD v1** (new): vassal tribute for human Dark Elf players; untested (a human Naggarond now has
   a vassal from turn 1, so it pays out).
-- **Druchii_Tech-Tree_MOD v15:** the Dark Elf tech tree (one culture-wide tree, so it also reaches the Cult until
-  the Cult gets its own). Eras 1 and 2 reworked (see `docs/TECH_TREE.md`); Eras 3-4 still vanilla. Builder
-  `build_tech_tree.py` (`CHANGES`: 'set' adds or changes effects on the vanilla tech, 'replace' puts a new tech on the
-  node and remaps gates that need it; 'set' on a remapped gate goes onto its copy; `TECH_BUILDING_EFFECTS` for
-  tech-gated building effects). The script `druchii_tech_tree.lua` does Battle as Business and City Guard.
+- **Druchii_Tech-Tree_MOD v34:** the Dark Elf tech tree (one culture-wide tree, so it also reaches the Cult until
+  the Cult gets its own). Eras 1-3 reworked and many techs renamed (see `docs/TECH_TREE.md`); Era 4 still vanilla.
+  Builder `build_tech_tree.py`: unit GROUPS of small disjoint per-type sets (one portrait per unit in the tooltip),
+  effect kinds set / attribute / phase (poison) / ability_disable / agent / context / basic / text, `LORE` quotes
+  (short descriptions), `MOUNT_BUNDLES` for mounted characters. Script `druchii_tech_tree.lua`: Druchii Slave Raids,
+  City Guard, Supremacy & Treachery (Black Ark sight), Frontier Punishment Duty (Dreadlord armies' upkeep,
+  watchtower sight), mounted characters. Rules for any future tech tree: `docs/ENGINE_LESSONS.md` "Tech trees";
+  check builds with `tools/techcheck.py`.
 - **Convent Black Staff (Cult v57 + characters pack):** Morathi can't carry it (whitelist of Sorceress / Supreme
   Sorceress types via `ancillaries_included_agent_subtypes`); the rite gift goes to the Cult's item pool.
-- **Druchii_Morathi_MOD v16**, unchanged. **Druchii_Cult-TEST_MOD v2**: any faction; the Cult's Quintex gets the Halls
-  of Ravaging (Depraved Noble). Remove it when the author says "remove TEST script" (ask before deleting).
+- **Druchii_Morathi_MOD v16**, unchanged. **Druchii_Cult-TEST_MOD v2**: any faction, every tech researched; the Cult's Quintex gets the
+  Halls of Ravaging (Depraved Noble). Remove it when the author says "remove TEST script" (ask before deleting).
 - **Script rule:** no character reads or changes during turn 1 except the first-tick setup itself. New character
   features start on turn 2 (or at PendingBattle).
 - Tools: `tools/refcheck.py` on every pack. Builders need `tools/pylib` and `tools/schemas` (run from the masters with
@@ -40,10 +43,11 @@ Last updated: 2026-12-01. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
-- Tech tree Eras 1-2 (new campaign): Upgrade I and II unlock; Battle as Business raiding slaves line and the Black
-  Ark "Flesh is Coin" bundle; City Guard when defending a settlement (log lines in `druchii_tech_tree_log.txt`;
-  the garrison-army interface calls are untested); Endless Toil construction cost; Corsairs Vanguard; Shades
-  Snipe; Executioner on Har Ganeth Executioners; diktats cost; Hushalta.
+- Tech tree (new campaign with the TEST script, which now researches every tech): confirmed so far: all techs
+  researched, mounted-character bundles applied, tooltip portraits once each. Open: Dreadlord Poisoned Attacks didn't
+  show on the campaign unit card (same data pattern as CA's Aspiring Champions poison; check in battle); City Guard
+  when defending a settlement; Endless Toil construction cost; Frontier Punishment Duty upkeep and watchtower sight
+  (from turn 2); Black Ark sight; Warlocks without Frenzy; physical resistance vs Chaos; renamed techs' names.
 - Convent Black Staff: not equippable on Morathi; rite gift appears in the Cult's items.
 - Depraved Noble's new backgrounds (Lothern Renegade, Prolific Fiend, Masochist): about 19% of Nobles roll one.
 - Hanil-Khar tribute (turn 4 and every 4 turns, a Dark Elf player with a vassal).

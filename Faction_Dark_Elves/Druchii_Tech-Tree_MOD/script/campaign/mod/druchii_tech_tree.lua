@@ -45,23 +45,34 @@ local function is_dark_elf(faction)
 	return faction and not faction:is_null_interface() and faction:subculture() == DARK_ELF_SUBCULTURE
 end
 
-local function refresh_black_arks(faction, reason)
+-- Puts a force bundle on every Black Ark army of the faction for 2 turns (refreshed each turn start).
+-- Used by Flesh is Coin (Battle as Business) and, since v27, the Black Ark sight of Supremacy & Treachery.
+local function refresh_black_arks(faction, reason, bundle, label)
+	bundle, label = bundle or BLACK_ARK_BUNDLE, label or "Flesh is Coin"
 	local forces = faction:military_force_list()
 	local count = 0
 	for i = 0, forces:num_items() - 1 do
 		local force = forces:item_at(i)
 		if force:force_type():key() == BLACK_ARK_FORCE_TYPE then
-			cm:apply_effect_bundle_to_force(BLACK_ARK_BUNDLE, force:command_queue_index(), 2)
+			cm:apply_effect_bundle_to_force(bundle, force:command_queue_index(), 2)
 			count = count + 1
 		end
 	end
 	if count > 0 then
-		log("Flesh is Coin (" .. reason .. "): " .. faction:name() .. ", " .. count .. " Black Ark(s)")
+		log(label .. " (" .. reason .. "): " .. faction:name() .. ", " .. count .. " Black Ark(s)")
 	end
 end
 
+-- Supremacy & Treachery (Era 3 Beasts & Plunder, v27, author 2026-12-01): Black Ark armies get campaign line of
+-- sight +25% (force bundle druchii_tech_bundle_black_ark_sight, effect on the Black Ark's lord).
+local SUPREMACY = "druchii_tech_def_2_2_1"
+local BLACK_ARK_SIGHT_BUNDLE = "druchii_tech_bundle_black_ark_sight"
+
 local CITY_GUARD_TECH = "druchii_tech_def_2_0_0"   -- Upgrade II (remapped copy; see City Guard below)
-local TRACKED_TECHS = { [BATTLE_AS_BUSINESS] = "Battle as Business", [CITY_GUARD_TECH] = "Upgrade II (City Guard)" }
+local CAMPAIGN_VETERANS = "druchii_tech_def_2_3_1"   -- Era 3 Society (see Frontier Punishment Duty below)
+local TRACKED_TECHS = { [BATTLE_AS_BUSINESS] = "Druchii Slave Raids", [CITY_GUARD_TECH] = "The Six Cities Rise (City Guard)",
+	[CAMPAIGN_VETERANS] = "Frontier Punishment Duty", [SUPREMACY] = "Supremacy & Treachery" }
+local update_campaign_veterans   -- defined below
 
 core:add_listener("druchii_tech_research_completed", "ResearchCompleted",
 	function(context)
@@ -74,6 +85,10 @@ core:add_listener("druchii_tech_research_completed", "ResearchCompleted",
 			log(faction:name() .. " researched " .. TRACKED_TECHS[tech])
 			if tech == BATTLE_AS_BUSINESS then
 				refresh_black_arks(faction, "research")
+			elseif tech == CAMPAIGN_VETERANS then
+				update_campaign_veterans(faction, "research")
+			elseif tech == SUPREMACY then
+				refresh_black_arks(faction, "research", BLACK_ARK_SIGHT_BUNDLE, "Black Ark sight")
 			end
 		end)
 		if not ok then
@@ -92,6 +107,17 @@ core:add_listener("druchii_tech_black_arks_turn", "FactionTurnStart",
 		end
 	end, true)
 
+core:add_listener("druchii_tech_black_ark_sight_turn", "FactionTurnStart",
+	function(context)
+		return is_dark_elf(context:faction()) and has_tech(context:faction(), SUPREMACY)
+	end,
+	function(context)
+		local ok, err = pcall(refresh_black_arks, context:faction(), "turn start", BLACK_ARK_SIGHT_BUNDLE, "Black Ark sight")
+		if not ok then
+			log("ERROR refreshing Black Ark sight: " .. tostring(err))
+		end
+	end, true)
+
 core:add_listener("druchii_tech_raiding_slaves", "PooledResourceChanged",
 	function(context)
 		if context:amount() <= 0 or not context:has_faction() or not is_dark_elf(context:faction()) then
@@ -106,7 +132,7 @@ core:add_listener("druchii_tech_raiding_slaves", "PooledResourceChanged",
 		local ok, err = pcall(function()
 			local bonus = math.ceil(context:amount() * RAIDING_RATE)
 			cm:pooled_resource_factor_transaction(context:resource(), RAIDING_FACTOR, bonus)
-			log("Battle as Business: " .. context:faction():name() .. " raided " .. context:amount() .. " slaves -> +" .. bonus)
+			log("Druchii Slave Raids: " .. context:faction():name() .. " raided " .. context:amount() .. " slaves -> +" .. bonus)
 		end)
 		if not ok then
 			log("ERROR in raiding slaves bonus: " .. tostring(err))
@@ -191,4 +217,158 @@ core:add_listener("druchii_tech_city_guard_cleanup", "BattleCompleted", true,
 			log("City Guard: removed after the battle")
 		end
 		city_guard_forces = {}
+	end, true)
+
+---------------------------------------------------------------------------
+-- Frontier Punishment Duty (Era 3 Society, druchii_tech_def_2_3_1, author 2026-12-01)
+---------------------------------------------------------------------------
+-- 1. Upkeep -5% for the units of every army led by a generic Dreadlord (male or female): the force bundle
+--    druchii_tech_bundle_dreadlord_upkeep, refreshed at the faction's turn start for 2 turns and taken off armies
+--    whose general is no longer a Dreadlord. All Dark Elf factions with the tech.
+-- 2. The northern watchtowers of Naggaroth (Dargoth, Kauark, Nagrar, Shagrath; Ghrond excluded) get +50% campaign
+--    line of sight (region bundle druchii_tech_bundle_watchtower_sight) while held by a HUMAN Dark Elf player with
+--    the tech, or by one of that player's vassals. Checked at the player's turn start; removed when no longer held.
+-- Characters are only read from turn 2 (the turn-1 rule of these mods).
+local DREADLORD_UPKEEP_BUNDLE = "druchii_tech_bundle_dreadlord_upkeep"
+local DREADLORD_SUBTYPES = { wh2_main_def_dreadlord = true, wh2_main_def_dreadlord_fem = true }
+local WATCHTOWER_SIGHT_BUNDLE = "druchii_tech_bundle_watchtower_sight"
+local WATCHTOWER_REGIONS = {
+	"wh3_main_combi_region_dargoth", "wh3_main_combi_region_kauark",
+	"wh3_main_combi_region_nagrar", "wh3_main_combi_region_shagrath",
+}
+
+local function refresh_dreadlord_upkeep(faction, reason)
+	local forces = faction:military_force_list()
+	local given = 0
+	for i = 0, forces:num_items() - 1 do
+		local force = forces:item_at(i)
+		if not force:is_armed_citizenry() then
+			local led = force:has_general() and DREADLORD_SUBTYPES[force:general_character():character_subtype_key()]
+			if led then
+				cm:apply_effect_bundle_to_force(DREADLORD_UPKEEP_BUNDLE, force:command_queue_index(), 2)
+				given = given + 1
+			elseif force:has_effect_bundle(DREADLORD_UPKEEP_BUNDLE) then
+				cm:remove_effect_bundle_from_force(DREADLORD_UPKEEP_BUNDLE, force:command_queue_index())
+			end
+		end
+	end
+	log("Frontier Punishment Duty (" .. reason .. "): " .. faction:name() .. ", " .. given .. " Dreadlord army(ies) upkeep -5%")
+end
+
+local function held_by(region, player)
+	if region:is_null_interface() or region:is_abandoned() then
+		return false
+	end
+	local owner = region:owning_faction()
+	if owner:is_null_interface() then
+		return false
+	end
+	if owner:name() == player:name() then
+		return true
+	end
+	local ok, vassal = pcall(function() return owner:is_vassal_of(player) end)
+	return ok and vassal == true
+end
+
+local function refresh_watchtowers(player, reason)
+	for _, key in ipairs(WATCHTOWER_REGIONS) do
+		local region = cm:get_region(key)
+		if region and not region:is_null_interface() then
+			local held = held_by(region, player)
+			local has = region:has_effect_bundle(WATCHTOWER_SIGHT_BUNDLE)
+			if held and not has then
+				cm:apply_effect_bundle_to_region(WATCHTOWER_SIGHT_BUNDLE, key, 0)
+				log("Frontier Punishment Duty (" .. reason .. "): watchtower sight on " .. key)
+			elseif not held and has then
+				cm:remove_effect_bundle_from_region(WATCHTOWER_SIGHT_BUNDLE, key)
+				log("Frontier Punishment Duty (" .. reason .. "): watchtower sight off " .. key)
+			end
+		end
+	end
+end
+
+update_campaign_veterans = function(faction, reason)
+	if cm:model():turn_number() < 2 then
+		return
+	end
+	local ok, err = pcall(refresh_dreadlord_upkeep, faction, reason)
+	if not ok then
+		log("ERROR in Frontier Punishment Duty upkeep: " .. tostring(err))
+	end
+	if faction:is_human() then
+		ok, err = pcall(refresh_watchtowers, faction, reason)
+		if not ok then
+			log("ERROR in Frontier Punishment Duty watchtowers: " .. tostring(err))
+		end
+	end
+end
+
+core:add_listener("druchii_tech_campaign_veterans_turn", "FactionTurnStart",
+	function(context)
+		return is_dark_elf(context:faction()) and has_tech(context:faction(), CAMPAIGN_VETERANS)
+	end,
+	function(context)
+		update_campaign_veterans(context:faction(), "turn start")
+	end, true)
+
+---------------------------------------------------------------------------
+-- Mounted characters (v32, author 2026-12-01)
+---------------------------------------------------------------------------
+-- A character shares one unit card across all his mounts, and a tech's tooltip draws a card for every unit its
+-- effects name. So the tech effects name only the first variant (Dreadlord, female Dreadlord, Master, Death Hag on
+-- foot), and the other mounts get the same bonus from a force bundle: druchii_tech_bundle_mounts_<tech>, put on
+-- every army of a Dark Elf faction that has the tech, at its turn start for 2 turns and right after the research.
+-- Army work only (no characters read), so it is safe on any turn.
+local MOUNT_TECHS = {
+	druchii_tech_def_2_3_0 = "druchii_tech_bundle_mounts_def_2_3_0",    -- Ruthless Ambitions: Dreadlord poison
+	druchii_tech_def_2_3_1 = "druchii_tech_bundle_mounts_def_2_3_1",    -- Frontier Punishment Duty: leadership
+	druchii_tech_def_2_3_2 = "druchii_tech_bundle_mounts_def_2_3_2",    -- Khainite Fervour: Death Hag speed
+	wh2_main_tech_def_2_1_1 = "druchii_tech_bundle_mounts_def_2_1_1",   -- Black Iron Armour: armour
+}
+
+local function refresh_mounts(faction, tech, reason)
+	local bundle = MOUNT_TECHS[tech]
+	local forces = faction:military_force_list()
+	local count = 0
+	for i = 0, forces:num_items() - 1 do
+		local force = forces:item_at(i)
+		if not force:is_armed_citizenry() then
+			cm:apply_effect_bundle_to_force(bundle, force:command_queue_index(), 2)
+			count = count + 1
+		end
+	end
+	log("Mounted characters (" .. reason .. "): " .. faction:name() .. ", " .. tech .. " on " .. count .. " army(ies)")
+end
+
+core:add_listener("druchii_tech_mounts_research", "ResearchCompleted",
+	function(context)
+		return is_dark_elf(context:faction()) and MOUNT_TECHS[context:technology()] ~= nil
+	end,
+	function(context)
+		local ok, err = pcall(function()
+			local faction, tech = context:faction(), context:technology()
+			cm:set_saved_value("druchii_tech_" .. tech .. "_" .. faction:name(), true)
+			refresh_mounts(faction, tech, "research")
+		end)
+		if not ok then
+			log("ERROR in mounted characters (research): " .. tostring(err))
+		end
+	end, true)
+
+core:add_listener("druchii_tech_mounts_turn", "FactionTurnStart",
+	function(context)
+		return is_dark_elf(context:faction())
+	end,
+	function(context)
+		local faction = context:faction()
+		for tech in pairs(MOUNT_TECHS) do
+			local ok, err = pcall(function()
+				if has_tech(faction, tech) then
+					refresh_mounts(faction, tech, "turn start")
+				end
+			end)
+			if not ok then
+				log("ERROR in mounted characters (" .. tech .. "): " .. tostring(err))
+			end
+		end
 	end, true)

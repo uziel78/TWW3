@@ -196,3 +196,73 @@ study of its pack; nothing copied). Patterns below are CA-style and reusable for
   unit card (the vanilla Cultist's is literally `placeholder`; a card name with no image shows "?").
   A copied hero/lord unit needs a row; faction = the mod's own campaign faction keeps it out of
   custom battles (2026-11-26).
+
+## Tech trees (learned on Druchii_Tech-Tree_MOD, 2026-11-30 to 2026-12-01)
+Reference build: `Faction_Dark_Elves/_build_scripts/build_tech_tree.py` (data) + `druchii_tech_tree.lua` (script parts).
+
+### Structure
+- **One node set per culture** (`technology_node_sets`, e.g. `def_mil`): a change reaches every faction of the
+  culture. Faction-only techs are faction-keyed nodes in the same set (CA: the Cult's `..._slaanesh` nodes).
+- **Era gates** ("Upgrade I-III") need the first tech of each branch of the era before
+  (`technology_required_technology_junctions`).
+- **Two ways to change a tech:**
+  - Add or override effect rows on the vanilla tech (same key: saves, AI and gates untouched). Vanilla rows can't
+    be deleted; a zeroed row still shows "+0".
+  - Put a NEW tech key on the node (a copied `technologies` row with its own effects, plus a `technology_nodes`
+    row). Every gate that requires the old key needs a copy with remapped requirements, or the next era never
+    unlocks. New keys need a new campaign.
+
+### Tooltip text
+- **The lore quote is `technologies_short_description_<key>`.** CA's long description is empty and never shows.
+- **Overriding a vanilla tech's text** works from a loc file whose name sorts before `technologies__.loc`
+  (`Druchii_...` < `technologies__`); see the loc override lesson above.
+
+### Unit portraits in the tooltip
+The tooltip draws a **unit card for every unit record** in the unit sets of all the tech's effects, vanilla effects
+included. Card art is `unit_variants.unit_card`. Rules:
+1. **Disjoint per-type sets.** Use CA's own sets where they fit (`def_spearmen`, `def_crossbowmen`, `def_shades`,
+   ...: the ones the vanilla effects on the same tech use). One effect row per set (CA's pattern). No unit in two
+   sets within one tech.
+2. **Sub-type bonuses** (Darkshards with shields only, Dark Riders with crossbows only): split the type into two own
+   sets, and replace the vanilla effects on that tech with own copies on the split pair. Copy every bonus value of
+   the vanilla effect: some have two (`missile_damage_mod_mult` + `missile_damage_ap_mod_mult`).
+3. **Characters share one card across all their mounts.** A Dreadlord set of 10 mount variants showed 10 identical
+   cards. What failed (2026-12-01): a hidden twin effect on the tech (text `[HIDDEN]` showed as a line; with CA's
+   empty text the line went but its cards still showed); **caste sets** (a `lord`/`hero` caste row plus excludes) drew
+   a card for every matching unit, other mods' copies included. **What to do:** the tech effect names only one
+   variant per card (e.g. the Dreadlord on foot), and the other mounts get the same bonus from a **force bundle** that a
+   script puts on every army of a faction with the tech (turn start, 2 turns, and right after `ResearchCompleted`).
+   The bundle holds twin effects on the other mounts' set, with scope `force_to_force_own`. Reference: v32,
+   `MOUNT_BUNDLES` in build_tech_tree.py and "Mounted characters" in druchii_tech_tree.lua.
+4. **Check every build** with `tools/techcheck.py <mod folder>`: it scans each tech for repeated cards.
+
+### Effect recipes
+- **Unit stat or recruit rank** (`effect_bonus_value_ids_unit_sets`): unit stats use scope `faction_to_force_own_unseen`;
+  recruit rank uses bonus `unit_xp_mod` with scope `faction_to_character_own_unseen`.
+- **Attribute** (Vanguard = `guerrilla_deploy`, Contempt, Snipe, Stalk, ...): `unit_set_unit_attribute_junctions` +
+  `effect_bonus_value_unit_set_unit_attribute_junctions` (`enable`).
+- **Poison and other contact phases:** `unit_set_special_ability_phase_junctions` (`wh_main_unit_contact_poison`) +
+  `effect_bonus_value_unit_set_special_ability_phase_junctions` (`active`). CA: Gnoblars.
+- **Remove an ability from some units only:** `unit_set_unit_ability_junctions` +
+  `effect_bonus_value_unit_set_unit_ability_junctions` (`disable`). CA: Tz'arkan.
+- **Hero recruit rank by agent type:** `effect_bonus_value_agent_junction` (`recruitment_level`, agent `champion` /
+  `spy` / `engineer` / ...), scope `faction_to_province_own_unseen`.
+- **Bonus against certain cultures:** `effect_bonus_value_battle_context_junctions` with a CA context such as
+  `fighting_culture_daemons_chaos_norsca`.
+- **Building effects that switch on with a tech:** `building_effects_junction.context_requirement` +
+  `building_effect_context_expressions` `Owner.IsTechnologyResearched("<tech>")`.
+- Copy a CA template effect's `effects_tables` row (icon, priority, category) for every new effect.
+
+### Needs a script
+- **No scope reaches a force type** (e.g. Black Arks = `SEA_LOCKED_HORDE`): apply a force bundle at each turn start for
+  2 turns, and right after `ResearchCompleted`.
+- **Battle contexts have no unit-set dimension:** "these units, only when defending a settlement" needs a force bundle
+  applied at `PendingBattle` + `cm:update_pending_battle()`, removed at `BattleCompleted`.
+- **Armies led by a given lord, or specific regions:** turn-start bundles (force / region), removed again when they
+  no longer apply.
+- Show script-applied parts on the tech as display-only effects (an `effects` row and text, no bonus junction).
+- **Testing:** the TEST script researches every tech for the played faction (`cm:instantly_research_all_technologies`,
+  CA's crisis scripts), on the first tick and at each turn start.
+- Track research with a saved flag (`ResearchCompleted`) as a fallback to `faction:has_technology`, wrapped in pcall.
+- Engine gaps found: no acceleration bonus for unit sets; no raiding-slave percentage effect (scripted through a
+  pooled-resource factor). An ability with any `enable` junction is off until enabled.

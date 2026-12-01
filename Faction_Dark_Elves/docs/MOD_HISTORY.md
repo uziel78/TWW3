@@ -484,3 +484,13 @@ User mods Total War: Warhammer III with RPFM.
   Toil (tech-gated building effects) and City Guard on Upgrade II (scripted: settlement defenders only, since battle
   contexts can't be limited to a unit group). The builder now handles 'set' on copied gates, 'basic' effects with
   several bonus values and tech-gated building effects.
+
+- 2026-12-01 (tech tree v16-v34, TEST script): **Era 3** reworked in all three branches (table in TECH_TREE.md), and
+  Eras 1-3 partly renamed by the author (Nagarythe Reborn!, For Nagarythe!, Druchii Slave Raids, Hakseer Cruise, The
+  Land of Chill, The Six Cities Rise, Empire of Chains, ...). New effect kinds: poison by unit set (special ability
+  phase), Frenzy removed by unit set (ability disable), hero recruit rank by agent type, bonus vs cultures (battle
+  context). New scripts: Frontier Punishment Duty (Dreadlord armies' upkeep, watchtower sight), Supremacy & Treachery
+  (Black Ark sight), mounted characters. **Tooltip portraits:** four rounds (v27-v32) to get one card per unit: per-type
+  disjoint sets, split sub-types, and mounted character variants moved to script bundles (hidden effects and caste sets
+  both still drew cards); the rules went to ENGINE_LESSONS.md and `tools/techcheck.py`. Lore quotes for every changed
+  tech (they are the short description). **TEST script** now researches every tech for the played faction.

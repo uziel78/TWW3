@@ -14,6 +14,9 @@
 --   2. +100000 gold; Dark Elves also +5000 slaves.
 --   3. Every character of the faction is raised to level 30: the starting ones a moment after the first
 --      tick, recruits at the start of each of its turns from turn 2 (no character work during turn 1).
+--   4. (2026-12-01) The faction has EVERY technology researched: on the first tick and again at the start of
+--      each of its turns from turn 2 (CA's cm:instantly_research_all_technologies, as in its crisis scripts),
+--      so techs added by a mod later, or a save from before, are covered too. For testing tech trees.
 -- Results: druchii_TEST_log.txt in the game folder.
 --
 -- Features in progress (2026-11-30):
@@ -181,6 +184,12 @@ local function raise_characters(faction, when)
 	end
 end
 
+-- Step 4: every technology researched (tech tree testing).
+local function research_all(key, when)
+	cm:instantly_research_all_technologies(key)
+	log(when .. ": all technologies researched for " .. key)
+end
+
 local function step(name, fn, ...)
 	local ok, err = pcall(fn, ...)
 	if not ok then
@@ -205,6 +214,7 @@ cm:add_first_tick_callback_new(function()
 			log("+" .. GOLD .. " gold")
 		end
 	end)
+	step("all technologies", research_all, key, "first tick")
 	step("settlement tier", settlement_top, faction)
 	-- After the faction scripts' own first-tick building work and the new slots of the top tier.
 	cm:callback(function() step("buildings", settlement_buildings, cm:get_faction(key)) end, 0.5)
@@ -217,6 +227,9 @@ core:add_listener(
 	"druchii_TEST_levels",
 	"FactionTurnStart",
 	function(context) return cm:model():turn_number() >= 2 and context:faction():is_human() end,
-	function(context) step("levels, turn start", raise_characters, context:faction(), "turn start") end,
+	function(context)
+		step("all technologies, turn start", research_all, context:faction():name(), "turn start")
+		step("levels, turn start", raise_characters, context:faction(), "turn start")
+	end,
 	true
 )
