@@ -11,7 +11,7 @@ setfenv(1, druchii_cult_env)
 -- The rite's payload applies druchii_cult_rite_slaanesh_bundle (DB) for 6 turns: upkeep, character
 -- corruption and relations (+10 Slaanesh, +5 Elves/Chaos/Norsca) are all data. This script adds:
 --   - each rite performed (no allied cap since v19):
---     a Convent Black Staff for Morathi (or whoever leads the Cult if she's gone), while the Cult owns fewer
+--     a Black Staff for the Cult's items, while the Cult owns fewer
 --     than 6 (equipped or not; v42, author 2026-11-29: was a random high-quality item); at 6 this
 --     gift is skipped until the Cult has fewer again;
 --   - each Cult turn start while the rite lasts: every lord has a small chance to attract a
@@ -36,9 +36,10 @@ local RITE_FOLLOWERS = {
 	"wh2_main_anc_follower_def_musician_drum",         -- Degenerate Kettle Drummer
 	"wh2_main_anc_follower_def_musician_flute",        -- Deviant Flautist
 }
--- The rite's gift (v42, author 2026-11-29; the Cult's Convent Black Staff since v50): a Black Staff (arcane item: bound spell Black Staff, spell
--- intensity +10%), up to 6 owned by the Cult. Until v41: a random legendary / rare item.
-local BLACK_STAFF = "druchii_cult_anc_arcane_item_convent_black_staff"   -- the Cult's Convent Black Staff (DB 36b; was CA's Black Staff)
+-- The rite's gift (v42, author 2026-11-29): a Black Staff, up to 6 owned by the Cult. Until v41: a random legendary /
+-- rare item. v50-v57: the Cult's own "Convent Black Staff" copy. v58 (author 2026-12-02): CA's Black Staff again, which
+-- Druchii_Magic-Items_MOD upgrades (spell intensity +25%, range +25%, barrier +200; Sorceresses only, not Morathi).
+local BLACK_STAFF = "wh2_main_anc_arcane_item_black_staff"
 local BLACK_STAFF_MAX = 6
 local CHANNELLING_STANCE = "MILITARY_FORCE_ACTIVE_STANCE_TYPE_CHANNELING"
 local SACRIFICE_DILEMMA = "druchii_cult_dilemma_channelling_sacrifice"
@@ -87,7 +88,7 @@ local function black_staffs_owned(faction)
 	if ok and type(n) == "number" then
 		return n
 	end
-	log("WARNING: num_ancillaries_owned failed (" .. tostring(n) .. "), counting equipped Convent Black Staffs only")
+	log("WARNING: num_ancillaries_owned failed (" .. tostring(n) .. "), counting equipped Black Staffs only")
 	local count = 0
 	local characters = faction:character_list()
 	for i = 0, characters:num_items() - 1 do
@@ -98,17 +99,17 @@ local function black_staffs_owned(faction)
 	return count
 end
 
--- The rite's gift: a Convent Black Staff into the Cult's items (unequipped), while the Cult owns fewer than
+-- The rite's gift: a Black Staff into the Cult's items (unequipped), while the Cult owns fewer than
 -- BLACK_STAFF_MAX. v57 (author 2026-12-01): Morathi may not carry it (DB whitelist of Sorceress / Supreme Sorceress
 -- types), so it no longer goes to her; the player hands it to a Sorceress. Same call as the Hanil-Khar pack.
 local function give_rite_gift(faction)
 	local owned = black_staffs_owned(faction)
 	if owned >= BLACK_STAFF_MAX then
-		log("rite: the Cult owns " .. owned .. "/" .. BLACK_STAFF_MAX .. " Convent Black Staffs, no gift this time")
+		log("rite: the Cult owns " .. owned .. "/" .. BLACK_STAFF_MAX .. " Black Staffs, no gift this time")
 		return
 	end
 	cm:add_ancillary_to_faction(faction, BLACK_STAFF, false)
-	log("rite: Convent Black Staff added to the Cult's items (the Cult owned " .. owned .. "/" .. BLACK_STAFF_MAX .. " before)")
+	log("rite: Black Staff added to the Cult's items (the Cult owned " .. owned .. "/" .. BLACK_STAFF_MAX .. " before)")
 end
 
 -- A small chance per lord to attract one pleasure-themed follower they don't have yet.

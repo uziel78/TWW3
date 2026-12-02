@@ -70,7 +70,7 @@ local BLACK_ARK_SIGHT_BUNDLE = "druchii_tech_bundle_black_ark_sight"
 
 local CITY_GUARD_TECH = "druchii_tech_def_2_0_0"   -- Upgrade II (remapped copy; see City Guard below)
 local CAMPAIGN_VETERANS = "druchii_tech_def_2_3_1"   -- Era 3 Society (see Frontier Punishment Duty below)
-local TRACKED_TECHS = { [BATTLE_AS_BUSINESS] = "Druchii Slave Raids", [CITY_GUARD_TECH] = "The Six Cities Rise (City Guard)",
+local TRACKED_TECHS = { [BATTLE_AS_BUSINESS] = "Druchii Slave Raids", [CITY_GUARD_TECH] = "Dread Citadels (City Guard)",
 	[CAMPAIGN_VETERANS] = "Frontier Punishment Duty", [SUPREMACY] = "Supremacy & Treachery" }
 local update_campaign_veterans   -- defined below
 

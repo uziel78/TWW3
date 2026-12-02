@@ -10,14 +10,15 @@ step: [docs/HANDOFF.md](docs/HANDOFF.md). Full dated design/test log: [docs/MOD_
 ## Mods
 | Mod | What it changes | Builder(s) | Status |
 |---|---|---|---|
-| `Druchii_Units_MOD` | Dark Elf unit attributes (all factions); the vanilla Slavemaster hero (every Dark Elf faction but the Cult) and his followers | `build_units.py` + `slavemaster_vanilla.py`, `slavemaster_followers.py` | Attributes confirmed; Slavemaster untested |
+| `Druchii_Units_MOD` | Dark Elf unit attributes and base-unit changes (all factions: e.g. Doomfire Warlocks Stalk, Bleakswords 65% shields); the vanilla Slavemaster hero (every Dark Elf faction but the Cult) and his followers | `build_units.py` + `slavemaster_vanilla.py`, `slavemaster_followers.py` | Attributes confirmed; Slavemaster untested |
 | `Druchii_Naggarond_MOD` | Malekith's faction: starting army, slave tribute, faction effects, Decrees of the Witch King (Ages), the Scourge of Khaine as starting vassal (relations, trade, Allegiance, Nocrusith's army, Phoenix Gate tier 2) | `build_naggarond_data.py`, `build_black_council.py`, `build_naggarond_vassals.py` + Lua | Tribute, decrees and Scourge start confirmed (log) |
-| `Druchii_Malekith_MOD` | Malekith's lord effects (innate skill), Malekith's Legion, Circlet of Iron, Destroyer ("Unmade!" hits), Armour of Midnight ("The Burning King") | `build_malekith.py` + `malekith_scripts/` | Untested (v5) |
+| `Druchii_Malekith_MOD` | Malekith's lord effects (innate skill), Malekith's Legion, Circlet of Iron, Destroyer ("Unmade!" hits), Armour of Midnight (physical resistance 35%, "The Burning King"), Hotek's Armoury (his own Sea Dragon Cloak) | `build_malekith.py` + `malekith_scripts/` | Partly tested (v8) |
 | `!!Druchii_Malekith_MOD_faction_screen` | Mixu's `campaign_select_new.twui.xml` copy that hides Malekith's "+0%" lord-effect row. **`<MASTERS>` only, not in this repo** (Mixu's file) | hand-edited XML | Untested; re-make when Mixu updates (`malekith_ui_mixu_source.txt`) |
 | `Druchii_Cult-of-Pleasure_MOD` | Morathi's faction: army, buildings, Mark of Slaanesh, Cult unit copies with game caps, own roster, rite, pacts, garrisons, stance, items | `build_cult.py` (needs `loc_en.pkl`) + `cult_unit_copies.py` + Lua (4 files) | Mostly confirmed; see HANDOFF for pending tests |
 | `Druchii_Cult-Characters_MOD` | Cult heroes and lords: Slaanesh Sorceresses, Cultist, the Cult's Slavemaster, the Depraved Noble (the Cult's Master), Cult skill trees, Names of Power | `build_cult_characters.py` + `cult_gates.py`, `cult_army_skills.py`, `cult_names_of_power.py`, `slavemaster_followers.py` | Partly confirmed (Depraved Noble confirmed); see HANDOFF |
 | `Druchii_Morathi_MOD` | Morathi's lord effects only: hero upkeep -50% in her army, growth +20 in her province | `build_morathi.py` | Untested (v2) |
-| `Druchii_Tech-Tree_MOD` | The Dark Elf tech tree (`def_mil`, every Dark Elf faction incl. the Cult for now); Eras 1-3 reworked, overview in `docs/TECH_TREE.md` | `build_tech_tree.py` + Lua (`druchii_tech_tree.lua`, in the mod folder) | Partly tested (v34) |
+| `Druchii_Tech-Tree_MOD` | The Dark Elf tech tree (`def_mil`, every Dark Elf faction incl. the Cult for now); Eras 1-3 reworked, Era 4 started (placeholders), overview in `docs/TECH_TREE.md` | `build_tech_tree.py` + Lua (`druchii_tech_tree.lua`, in the mod folder) | Partly tested (v40) |
+| `Druchii_Magic-Items_MOD` | Magic items of non-named Dark Elves: new items and overrides of CA's (the upgraded Black Staff, Sorceresses only, the Cult rite's gift) | `build_magic_items.py` | Untested (v1) |
 | `Druchii_Hanil-Khar_MOD` | Vassal tribute for human Dark Elf players (slaves, items, a paltry-tribute dilemma); Black Ark tribute for Malekith | `build_hanil_khar.py` + `hanil_khar.lua` | Untested (v1) |
 | `Druchii_Cult-TEST_MOD` | Temporary test setup for a new campaign (tier 5 settlement, buildings, gold, level 30 characters); remove on request | `build_test.py` + `test_template.lua` | Test tool |
 
@@ -29,7 +30,8 @@ for reference; replaced by Druchii_Units_MOD).
 From `_build_scripts/` (run `bash ../../tools/setup.sh` once). For each mod: delete `../<Mod>/db`
 and `../<Mod>/text/db`, run the builder(s), then pack:
 ```
-python -I build_cult_characters.py ../Druchii_Cult-Characters_MOD   # needs the Cult pack installed (reads its sets)
+python -I build_magic_items.py ../Druchii_Magic-Items_MOD          # before the characters pack (it reads this pack's Black Staff whitelist)
+python -I build_cult_characters.py ../Druchii_Cult-Characters_MOD   # needs the Cult pack AND Druchii_Magic-Items_MOD installed
 python -I build_units.py ../Druchii_Units_MOD                        # AFTER the characters pack is packed (reads its master pack)
 python -I build_naggarond_data.py ../Druchii_Naggarond_MOD && python -I build_black_council.py ../Druchii_Naggarond_MOD && python -I build_naggarond_vassals.py ../Druchii_Naggarond_MOD
 python -I build_malekith.py ../Druchii_Malekith_MOD && cp -r malekith_scripts/script ../Druchii_Malekith_MOD/

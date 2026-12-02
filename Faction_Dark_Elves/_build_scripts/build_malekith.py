@@ -164,8 +164,8 @@ add('ancillary_to_effects_tables', ancillary=DESTROYER, effect=UNMADE_EFFECT, ef
 # --------------------------------------------------------------------------
 # Armour of Midnight (2026-12-01, author): the burned king inside the armour.
 #   Vanilla armour +12, melee defence +6, physical resistance 20% kept; wound recovery -1 turn -> +3 turns.
-#   + passive "The Burning King" (template: CA's Blazing Body, Chaos Dwarfs): 25% of melee damage reflected and
-#     physical resistance +20%, flat and always on (CA's version grows with time in melee and switches off out of
+#   + passive "The Burning King" (template: CA's Blazing Body, Chaos Dwarfs): 15% of melee damage reflected and
+#     physical resistance +30% (v6; was 25% / +20%), flat and always on (CA's version grows with time in melee and switches off out of
 #     melee; those two rows are not copied).
 #   (v2: the "Dread Majesty" leadership -4 aura was dropped by the author: Malekith's innate already gives enemy
 #   leadership -8 in his region.)
@@ -175,6 +175,10 @@ ARMOUR = 'wh2_main_anc_armour_armour_of_midnight'
 SELF = 'character_to_character_own'
 add('ancillary_to_effects_tables', ancillary=ARMOUR, effect='wh_main_effect_character_wound_recovery_time_mod',
     effect_scope=SELF, value=3.0)                       # was -1 (rows keyed on ancillary + effect: overrides vanilla)
+# v8 (author 2026-12-02): physical resistance 35% on the armour itself, so the item tooltip shows it (v7 split it 5% item
+# + 30% on The Burning King, and the tooltip only showed the 5%). The Burning King now only reflects damage.
+add('ancillary_to_effects_tables', ancillary=ARMOUR, effect='wh_main_effect_character_stat_physical_resistance',
+    effect_scope=SELF, value=35.0)
 
 _taken_ids = {r['unique_id'] for r in table(db, 'unit_special_abilities_tables')}
 
@@ -208,8 +212,32 @@ def copy_passive(template, key, name, tooltip, stats, enable_effect, enable_temp
 copy_passive('wh3_dlc23_unit_passive_blazing_body', 'druchii_malekith_passive_burning_king', 'The Burning King',
              "The Flame of Asuryan rejected Malekith but never left him. It still burns within the Armour of Midnight, "
              "and whoever strikes the Witch King is seared by it.",
-             [('stat_damage_reflection', 25.0), ('stat_resistance_physical', 20.0)],
+             [('stat_damage_reflection', 15.0)],   # v8: physical resistance moved to the armour (v6: 15 / 30, v5: 25 / 20)
              'druchii_malekith_effect_enable_burning_king', 'wh3_dlc27_effect_ability_enable_blazing_body')
+
+# --------------------------------------------------------------------------
+# Hotek's Armoury (2026-12-02, author): Malekith's first combat skill was CA's shared "Sea Dragon Cloak" (armour +5).
+# He gets his own copy under Hotek's name (the renegade priest of Vaul who forged for the Witch King), same bonus.
+# The node row of his tree (vanilla key) points at the copy; every other lord keeps the Sea Dragon Cloak.
+# --------------------------------------------------------------------------
+SEA_DRAGON = 'wh2_main_skill_def_combat_sea_dragon_cloak'
+HOTEK = 'druchii_malekith_skill_hoteks_armoury'
+MAL_NODE = 'wh2_main_skill_node_def_malekith_combat_0'
+_node = next(r for r in table(db, 'character_skill_nodes_tables') if r['key'] == MAL_NODE)
+assert _node['character_skill_key'] == SEA_DRAGON, _node
+add('character_skills_tables', **dict(next(r for r in table(db, 'character_skills_tables') if r['key'] == SEA_DRAGON),
+                                      key=HOTEK, localised_name="Hotek's Armoury", localised_description=''))
+for r in table(db, 'character_skill_level_to_effects_junctions_tables'):
+    if r['character_skill_key'] == SEA_DRAGON:
+        add('character_skill_level_to_effects_junctions_tables', **dict(r, character_skill_key=HOTEK))
+for r in table(db, 'character_skill_level_details_tables'):
+    if r['skill_key'] == SEA_DRAGON:
+        add('character_skill_level_details_tables', **dict(r, skill_key=HOTEK))
+add('character_skill_nodes_tables', **dict(_node, character_skill_key=HOTEK))
+loc[f'character_skills_localised_name_{HOTEK}'] = "Hotek's Armoury"
+loc[f'character_skills_localised_description_{HOTEK}'] = (
+    "Hotek, the renegade priest of Vaul, forged for the Witch King what no Asur smith ever would. His black iron turns "
+    "aside every blow.")
 
 # --------------------------------------------------------------------------
 # Write

@@ -1519,11 +1519,11 @@ print("Morathi's corruption sorcery:", len(range_groups), 'lore groups for the r
 #      turn-start check crashed the game); the staff now has flat effects (section 36b) and nothing applies this
 #      bundle. The row stays so saves that already hold the bundle still load.
 STAFF_BUNDLE = 'druchii_cult_black_staff_sorcery'
-add('effect_bundles_tables', **dict(char_bundle_template, key=STAFF_BUNDLE, localised_title='Convent Black Staff',
+add('effect_bundles_tables', **dict(char_bundle_template, key=STAFF_BUNDLE, localised_title='Black Staff',
                                      localised_description='', ui_icon='slaanesh_points.png'))
-loc[f'effect_bundles_localised_title_{STAFF_BUNDLE}'] = 'Convent Black Staff'
+loc[f'effect_bundles_localised_title_{STAFF_BUNDLE}'] = 'Black Staff'
 loc[f'effect_bundles_localised_description_{STAFF_BUNDLE}'] = (
-    "In the hands of the Cult's Sorceresses, the Convent Black Staff drinks from the land's surrender to the Dark Prince.")
+    "In the hands of the Cult's Sorceresses, the Black Staff drinks from the land's surrender to the Dark Prince.")
 for effect in (M_RANGE, M_INTENSITY, M_BARRIER):
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=STAFF_BUNDLE, effect_key=effect,
         effect_scope='character_to_character_own', value=0.0, advancement_stage='start_turn_completed')
@@ -1730,10 +1730,10 @@ loc[f'ancillaries_colour_text_{BANNER}'] = (
 loc[f'ancillaries_explanation_text_{BANNER}'] = ''
 
 # --------------------------------------------------------------------------
-# 36b. Convent Black Staff (user 2026-11-29): the Cult's own copy of CA's Black Staff (same effects: bound spell
-#      Black Staff), Cult and its rebels only, never dropped at random: it's the item the Sacrifice to Slaanesh
-#      rite gives (up to 6 owned; druchii_cult_events.lua section 12). Flat bonuses since v56 (see below).
-#      CA's Black Staff is unchanged.
+# 36b. LEGACY (v58, 2026-12-02, author): the Cult's former "Convent Black Staff" copy. Its stats and the Morathi
+#      whitelist now live on CA's own Black Staff in Druchii_Magic-Items_MOD (build_magic_items.py), and the Sacrifice
+#      to Slaanesh rite gives CA's Black Staff. This copy stays in the data only so saves that own one still load; it
+#      is named "Black Staff" too. (History: user 2026-11-29, Cult-only and never dropped; flat bonuses since v56.)
 # --------------------------------------------------------------------------
 CONVENT_STAFF = 'druchii_cult_anc_arcane_item_convent_black_staff'
 _staff = next(r for r in table(db, 'ancillaries_tables') if r['key'] == 'wh2_main_anc_arcane_item_black_staff')
@@ -1775,7 +1775,7 @@ add('ancillary_to_effects_tables', ancillary=CONVENT_STAFF, effect=CONVENT_STAFF
     effect_scope='character_to_character_own', value=STAFF_RANGE)
 assert any(r['effect'] == 'wh3_main_effect_spell_mastery' and r['value'] == STAFF_INTENSITY
            for r in out_tables['ancillary_to_effects_tables'] if r['ancillary'] == CONVENT_STAFF)
-loc[f'ancillaries_onscreen_name_{CONVENT_STAFF}'] = 'Convent Black Staff'
+loc[f'ancillaries_onscreen_name_{CONVENT_STAFF}'] = 'Black Staff'          # v58: was "Convent Black Staff"
 loc[f'ancillaries_colour_text_{CONVENT_STAFF}'] = (
     "Black Staves cut for the Convent of Sorceresses, given by the Cult to those who please the Dark Prince.")
 loc[f'ancillaries_explanation_text_{CONVENT_STAFF}'] = ''

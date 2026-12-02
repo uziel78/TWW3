@@ -503,3 +503,13 @@ User mods Total War: Warhammer III with RPFM.
   +20%); a leadership -4 aura was tried and dropped (his innate already gives enemy leadership -8). New repo doc
   `docs/REFERENCE_ITEMS_AND_EFFECTS.md`: Dark Elf exclusive items/followers and the WH3-era attributes, contact effects
   and abilities that effects can grant.
+
+- 2026-12-02 (tech tree v35-v40, Malekith v6-v8, new Druchii_Magic-Items_MOD, Cult v58, characters pack, Units pack):
+  **Slavemaster** Hunter's Trap replaces Slaver's Net and gains Feasting on Fear (line 3, tier 10), both versions.
+  **Black Staff:** the Cult's Convent Black Staff folded into CA's own Black Staff in the new magic items pack
+  (Sorceresses only), and the rite gives it again. **Malekith:** The Burning King 25/20 -> 15% reflection, the armour's
+  physical resistance put on the item (35% total, shown in its tooltip); Hotek's Armoury replaces his Sea Dragon Cloak.
+  **Units:** Bleakswords 65% shields (land unit override, reaches the Cult copy), Doomfire Warlocks Stalk. **Tech tree:**
+  Soul Harvesters gives Soul Hunters (Frenzy kept, no poison), Northern Watchtower Rotation gives the Dreadspears
+  Defensive Stance (no Expert Charge Defence, no Bleakswords melee defence), renames Har Ganeth's Finest and Dread
+  Citadels, Empire of Chains takes Blood & Death's income, and the three Era 4 Society techs are empty placeholders.

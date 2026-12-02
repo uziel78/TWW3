@@ -49,6 +49,9 @@ ATTRIBUTES = [
     ('strider', 'wh2_main_def_inf_shades_0'),
     ('strider', 'wh2_main_def_inf_shades_1'),
     ('strider', 'wh2_main_def_inf_shades_2'),
+    # 2026-12-02 (author): Doomfire Warlocks, and their Regiment of Renown Slaanesh's Harvesters, get Stalk.
+    ('stalk', 'wh2_dlc10_def_cav_doomfire_warlocks_0'),
+    ('stalk', 'wh2_dlc10_def_cav_slaanesh_harvesters_ror_0'),
 ]
 for attribute, group in ATTRIBUTES:
     add('unit_attributes_to_groups_junctions_tables', attribute=attribute, attribute_group=group)
@@ -57,9 +60,19 @@ for attribute, group in ATTRIBUTES:
 # Removed 2026-11-29 (author): the Bleakswords' Bonus vs Infantry +8 (own sword copy
 # druchii_units_def_sword_bleakswords, land unit override, "Anti-Infantry" line; the author will do that kind
 # of change in the tech tree instead) and the Dark Riders (Repeater Crossbows)' +50% acceleration,
-# deceleration and turn speed (own Dark Steed entity / mount copy, land unit override). This pack now only
-# adds attributes; it overrides no vanilla row.
+# deceleration and turn speed (own Dark Steed entity / mount copy, land unit override).
 # --------------------------------------------------------------------------
+
+# --------------------------------------------------------------------------
+# Bleakswords' shields (author 2026-12-02): missile block 55% -> 65% (CA's wh_missile_block_65_metal; shield types in
+# WH3 only set the missile block chance). A land unit override, so it shows on the unit card and reaches every
+# faction; the Cult's Bleakswords copy picks it up (cult_unit_copies reads this pack's land units). Their Bonus vs
+# Infantry +8 is on the tech tree (For Nagarythe!).
+# --------------------------------------------------------------------------
+_bleak = next(r for r in table(db, 'land_units_tables') if r['key'] == 'wh2_main_def_inf_bleakswords_0')
+assert _bleak['shield'] == 'wh_missile_block_55_metal', _bleak['shield']
+assert 'wh_missile_block_65_metal' in {r['key'] for r in table(db, 'unit_shield_types_tables')}
+add('land_units_tables', **dict(_bleak, shield='wh_missile_block_65_metal'))
 
 # --------------------------------------------------------------------------
 # The Slavemaster hero for every Dark Elf faction except the Cult (user 2026-11-29): a vanilla version of the Cult's

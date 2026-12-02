@@ -660,9 +660,11 @@ _out = {n['key'] for n in slaver_nodes if n['indent'] in (1, 2) or n['character_
 assert len(_out) == 3 + 5 + 3, len(_out)       # Names of Power x3, beast line x5, Manticore, Beast Tamer, Beastslaver
 remove_nodes(SLAVER_SET, _out)
 
-# Battle: Slaver's Net (Aranessa's Spearfisher's Net, 12 s instead of 18; same 3 uses, 90 s recharge, 100 m range,
-# melee defence -24 on the netted target), at the start of the line.
-NET_SRC = 'wh2_dlc11_lord_abilities_spearfishers_net'
+# Battle: Hunter's Trap (2026-12-02, author; was Slaver's Net, a copy of Aranessa's Spearfisher's Net). A copy of
+# Markus Wulfhart's Hunter's Trap: ground-targeted, every enemy within 35 m is held in place for 22 s (CA's values),
+# 90 s recharge, 100 m range. Uses as before: 1, the skill's levels 2 and 3 add one each. Keys keep "slavers_net"
+# so saves and the vanilla Slavemaster copy (slavemaster_vanilla.py) stay valid.
+NET_SRC = 'wh2_dlc13_lord_abilities_hunters_trap'
 NET = 'druchii_cult_character_abilities_slavers_net'
 NET_PHASE = 'druchii_cult_slavers_net'
 NET_ENABLE = 'druchii_cult_effect_ability_enable_slavers_net'
@@ -676,10 +678,10 @@ for r in T('unit_abilities_tables'):
 for r in T('unit_special_abilities_tables'):
     if r['key'] == NET_SRC:
         # v32 (user): 1 use; the skill's levels 2 and 3 add one each (CA's uses_mod, as on Sand Storm).
-        add('unit_special_abilities_tables', **dict(r, key=NET, unique_id=_uid, active_time=12.0, num_uses=1))
+        add('unit_special_abilities_tables', **dict(r, key=NET, unique_id=_uid, num_uses=1))
 for r in T('special_ability_phases_tables'):
     if r['id'] == NET_SRC:
-        add('special_ability_phases_tables', **dict(r, id=NET_PHASE, duration=12.0))
+        add('special_ability_phases_tables', **dict(r, id=NET_PHASE))
 for r in T('special_ability_phase_stat_effects_tables'):
     if r['phase'] == NET_SRC:
         add('special_ability_phase_stat_effects_tables', **dict(r, phase=NET_PHASE))
@@ -692,18 +694,19 @@ for t in ('special_ability_to_invalid_target_flags_tables', 'special_ability_to_
             add(t, **dict(r, special_ability=NET))
 add('effects_tables', **dict(_fx['wh_main_effect_ability_enable_foe-seeker'], effect=NET_ENABLE))
 add('effect_bonus_value_unit_ability_junctions_tables', effect=NET_ENABLE, bonus_value_id='enable', unit_ability=NET)
-loc[f'unit_abilities_onscreen_name_{NET}'] = "Slaver's Net"
-loc[f'unit_abilities_tooltip_text_{NET}'] = 'A weighted, barbed net brings the quarry down, ready for the whip or the Sorceress.'
-loc[f'effects_description_{NET_ENABLE}'] = 'Ability: "Slaver\'s Net"'
+loc[f'unit_abilities_onscreen_name_{NET}'] = "Hunter's Trap"
+loc[f'unit_abilities_tooltip_text_{NET}'] = ('Snares, nets and barbed chains spring up around the quarry. Whatever is caught stays '
+                                             'where it is, ready for the whip or the Sorceress.')
+loc[f'effects_description_{NET_ENABLE}'] = 'Ability: "Hunter\'s Trap"'
 NET_USES = 'druchii_cult_effect_ability_uses_slavers_net'
 add('effects_tables', **dict(_fx['wh2_dlc09_effect_ability_uses_sand_storm'], effect=NET_USES))
 add('effect_bonus_value_unit_ability_junctions_tables', effect=NET_USES, bonus_value_id='uses_mod', unit_ability=NET)
-loc[f'effects_description_{NET_USES}'] = "Uses: %+n for \"Slaver's Net\""
-new_skill('wh_main_skill_all_all_self_foe-seeker', OV + 'slavers_net', name="Slaver's Net",
-          description="No quarry escapes a Slavemaster's net for long.", drop={'wh_main_effect_ability_enable_foe-seeker'},
+loc[f'effects_description_{NET_USES}'] = "Uses: %+n for \"Hunter's Trap\""
+new_skill('wh_main_skill_all_all_self_foe-seeker', OV + 'slavers_net', name="Hunter's Trap",
+          description="No quarry escapes a Slavemaster's traps for long.", drop={'wh_main_effect_ability_enable_foe-seeker'},
           extra=[(lv, NET_ENABLE, 'character_to_character_own', 1.0) for lv in (1, 2, 3)]
           + [(2, NET_USES, 'character_to_character_own', 1.0), (3, NET_USES, 'character_to_character_own', 2.0)],
-          image='wh2_dlc11_lord_abilities_spearfishers_net.png')
+          image='wh2_dlc13_skill_hunters_trap.png')
 # From rank 4 (v32, user).
 for _r in out_tables['character_skills_tables']:
     if _r['key'] == OV + 'slavers_net':
@@ -750,6 +753,11 @@ new_skill('wh2_main_skill_def_combat_deadeye', OV + 'drilled_loaders', name='Dri
 add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_slavers_net', OV + 'slavers_net', 1, 0)
 for tier, skill in enumerate(('flaying_lash', 'ammunition_train', 'drilled_loaders')):
     add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_{skill}', OV + skill, 2, tier)
+# Feasting on Fear (2026-12-02, author): CA's Keeper of Secrets passive (heals while enemies nearby waver), as the last
+# skill of the combat line (line 3, tier 10: Beastslaver's empty slot). One level, from rank 5, as CA's.
+new_skill('wh3_main_skill_sla_exalted_keeper_of_secrets_unique_feasting_on_fear', OV + 'feasting_on_fear',
+          name='Feasting on Fear', description="The terror of the pens is meat and drink to the Slavemaster.")
+add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_feasting_on_fear', OV + 'feasting_on_fear', 3, 10)
 
 # Campaign line (the Master's hero line): Train Army -> Taskmaster, Assault Units -> Slave Pens; Master of Works and
 # Labour Gangs added; Boost Income, Damage Walls, Wound and Specialist stay.
@@ -1218,7 +1226,20 @@ for _old, _new in ((M_SORC, SORC), (M_SUPREME, SUPREME)):
     _src = next(k for k, v in _old.items() if v == _new)
     assert _src in _on_list, _src
     add('ancillaries_included_agent_subtypes_tables', agent_subtype=_new, ancillary='druchii_cult_anc_arcane_item_convent_black_staff')
-print('Convent Black Staff whitelist: +2 Slaanesh Sorceress types')
+print('Convent Black Staff (legacy copy) whitelist: +2 Slaanesh Sorceress types')
+# v2026-12-02 (author): the upgraded Black Staff is CA's own item now (Druchii_Magic-Items_MOD), with the same whitelist.
+# The Slaanesh copies join it too. This pack therefore needs Druchii_Magic-Items_MOD: without it, these two rows alone
+# would make CA's Black Staff usable by the two Slaanesh copies only.
+_items_pack = Pack(DATA + r'\Druchii_Magic-Items_MOD.pack')
+_vanilla_staff_rows = [r for r in table(_items_pack, 'ancillaries_included_agent_subtypes_tables')
+                       if r['ancillary'] == 'wh2_main_anc_arcane_item_black_staff']
+assert _vanilla_staff_rows, 'install Druchii_Magic-Items_MOD first (no Black Staff whitelist in it)'
+_on_list = {r['agent_subtype'] for r in _vanilla_staff_rows}
+for _old, _new in ((M_SORC, SORC), (M_SUPREME, SUPREME)):
+    _src = next(k for k, v in _old.items() if v == _new)
+    assert _src in _on_list, _src
+    add('ancillaries_included_agent_subtypes_tables', agent_subtype=_new, ancillary='wh2_main_anc_arcane_item_black_staff')
+print('Black Staff whitelist: +2 Slaanesh Sorceress types')
 # Slavemaster (2026-11-29): the Mark of Slaanesh like the Cult's other heroes. He was copied from a lord, and the Cult
 # pack gives the Mark to heroes only, so his units join the Master's Mark sets (same attributes and stats).
 _mark_sets = sorted({r['unit_set'] for r in cult_sets

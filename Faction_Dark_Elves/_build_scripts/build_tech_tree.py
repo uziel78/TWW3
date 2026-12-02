@@ -118,11 +118,11 @@ NEW_EFFECTS = {
                                           'damage_vs_infantry', S + 'bleakswords', 'Bonus vs Infantry: %+n for Bleakswords units'),
     E + 'watchtower_leadership': ('wh2_main_effect_force_stat_leadership_def_militia_corsair_darkrider', 'set', 'morale',
                                   S + 'watchtower', 'Leadership: %+n for Bleakswords, Dreadspears, Darkshards, Dark Riders and Reaper Bolt Thrower units'),
-    E + 'bleakswords_melee_defence': ('wh2_main_effect_force_stat_melee_defence_def_blackguard', 'set', 'melee_defence_mod',
-                                      S + 'bleakswords', 'Melee defence: %+n for Bleakswords units'),
-    # v2 (author): the Dreadspears' extra leadership +5 -> Bonus vs Large +4 (v6: physical resistance +5% removed).
-    E + 'dreadspears_charge_defence': ('wh2_dlc16_effect_unit_enable_attribute_expert_charge_defence_eternal_guard', 'attribute',
-                                       'charge_defense', S + 'dreadspears', 'Attribute: Expert Charge Defence for Dreadspears units'),
+    # v37 (author 2026-12-02): Bleakswords melee defence +3 removed; the Dreadspears' Expert Charge Defence -> CA's
+    # Defensive Stance passive (Jade Warriors: standing still, bracing x1.1 then x1.25 and armour +10; off when moving).
+    E + 'dreadspears_defensive_stance': ('wh3_main_effect_ability_enable_defensive_stance', 'ability_enable',
+                                         'wh3_main_unit_passive_defensive_stance', S + 'dreadspears',
+                                         'Passive ability: "Defensive Stance" for Dreadspears units'),
     # v6 (author): Darkshards range +10% (was reload); Dark Riders (Repeater Crossbows) + Raven Heralds reload (was charge +15%).
     # v7 (author 2026-12-01): Darkshards reload -10% and ammunition +10% (v6 had range +10%); Dark Riders charge +15%
     # (back) and the crossbow version's reload -10% (speed moved to Ascension Through Battle).
@@ -172,12 +172,11 @@ NEW_EFFECTS = {
     # Era 3 Society (v24, author 2026-12-01).
     E + 'dreadlords_poison': ('wh3_main_effect_contact_phase_poison_gnoblars', 'phase', 'wh_main_unit_contact_poison',
                               S + 'dreadlords_poison', 'Enables poison attacks for Dreadlords'),
-    E + 'warlocks_poison': ('wh3_main_effect_contact_phase_poison_gnoblars', 'phase', 'wh_main_unit_contact_poison',
-                            S + 'doomfire_warlocks', 'Enables poison attacks for Doomfire Warlocks units'),
-    E + 'warlocks_stalk': ('wh2_dlc11_effect_attribute_enable_stalk_corsairs', 'attribute', 'stalk', S + 'doomfire_warlocks',
-                           'Attribute: Stalk for Doomfire Warlocks units'),
-    E + 'warlocks_no_frenzy': ('wh2_dlc14_effect_ability_disable_tzarkan', 'ability_disable', 'wh_main_unit_passive_frenzy',
-                               S + 'doomfire_warlocks', 'Doomfire Warlocks units lose Frenzy'),
+    # v35 (author 2026-12-02): Stalk is now a base attribute of the Warlocks (Druchii_Units_MOD), so the tech gives
+    # CA's Soul Hunters passive instead (Hellstriders: charge, leadership and ward save that grow with kills).
+    E + 'warlocks_soul_hunters': ('wh3_dlc20_effect_ability_soulhunters_seeker_chariots', 'ability_enable',
+                                  'wh3_main_unit_passive_soul_hunters', S + 'doomfire_warlocks',
+                                  'Passive ability: "Soul Hunters" for Doomfire Warlocks units'),
     E + 'khainite_speed': ('wh2_main_effect_force_stat_speed_def_shades_darkriders', 'set', 'mod_land_movement_battle',
                            S + 'khainite_fervour', 'Speed: %+n% for Death Hags, Khainite Assassins and Har Ganeth Executioners units'),
     E + 'dreadlords_masters_leadership': ('wh2_main_effect_force_stat_leadership_def_militia_corsair_darkrider', 'set', 'morale',
@@ -307,10 +306,28 @@ CHANGES = {
         # script-applied bundle druchii_tech_bundle_city_guard (druchii_tech_tree.lua).
         'set': {(E + 'city_guard_display', 'faction_to_faction_own'): 1.0,
                 (E + 'city_guard_ammo_display', 'faction_to_faction_own'): 20.0},
-        'name': 'The Six Cities Rise',                  # v34 (author)
+        'name': 'Dread Citadels',                       # v38 (author); v34 The Six Cities Rise
     },
-    'wh2_main_tech_def_3_0_0': {                        # Upgrade III -> Empire of Chains (v34: name only; a remapped gate)
+    'wh2_main_tech_def_3_0_0': {                        # Upgrade III -> Empire of Chains (a remapped gate: 'set' goes on its copy)
         'name': 'Empire of Chains',
+        # v39 (author): Blood & Death's settlement income +15% moved here (vanilla slaves +10%, Black Ark growth +8 kept).
+        'set': {('wh_main_effect_technology_economy_gdp_mod_subsistence_dwarfs', 'faction_to_region_own_unseen'): 15.0},
+    },
+    # Era 4 (v39, author 2026-12-02): placeholders while the era is reworked.
+    'wh2_main_tech_def_3_3_0': {                        # A Life of Dread -> Placeholder 1 (v40: no effects)
+        'replace': [],
+        'name': 'Placeholder 1',
+        'description': 'Placeholder: to be decided.',
+    },
+    'wh2_main_tech_def_3_3_1': {                        # Deadly Accountability -> Placeholder 2 (v40: no effects)
+        'replace': [],
+        'name': 'Placeholder 2',
+        'description': 'Placeholder: to be decided.',
+    },
+    'wh2_main_tech_def_3_3_2': {                        # Blood & Death -> Placeholder 3 (no effects: income moved to Empire of
+        'replace': [],                                  # Chains, corruption -1 dropped). The Cult's own node (Endless
+        'name': 'Placeholder 3',                        # Debauchery, ..._3_3_2_slaanesh) is separate and stays vanilla.
+        'description': 'Placeholder: to be decided.',
     },
     # Era 2 Society (v12, author 2026-12-01)
     'wh2_main_tech_def_1_3_0': {                        # Tempered in Blood: vanilla slaves +3% + diktats cost -5% (option B)
@@ -423,13 +440,12 @@ CHANGES = {
         'replace': [
             ('wh2_dlc10_effect_force_stat_melee_attack_doomfire_warlocks', FORCE, 5.0),
             ('wh2_dlc10_effect_force_stat_melee_defence_def_doomfire_warlocks', FORCE, 5.0),
-            (E + 'warlocks_no_frenzy', FORCE, 1.0),
-            (E + 'warlocks_poison', FORCE, 1.0),
-            (E + 'warlocks_stalk', FORCE, 1.0),
+            # v36 (author 2026-12-02): Frenzy kept (vanilla) and no Poisoned Attacks; both lines removed.
+            (E + 'warlocks_soul_hunters', FORCE, 1.0),      # v35: was Stalk (now a base attribute)
         ],
         'name': 'Soul Harvesters',
-        'description': ("The Doomfire Warlocks have sold their souls to Slaanesh and hunt others to pay the debt. They no "
-                        "longer rage; they stalk, and their envenomed blades reap souls for the Dark Prince."),
+        'description': ("The Doomfire Warlocks have sold their souls to Slaanesh and hunt others to pay the debt. Every "
+                        "soul their blades reap drives them on to the next."),
     },
     # Era 3 Military (v16, author 2026-12-01)
     'wh2_main_tech_def_2_1_0': {                        # An Instrument of War -> Druchii Warfare (branch head; Upgrade III remapped)
@@ -504,7 +520,7 @@ CHANGES = {
             (E + 'cold_ones_mass', FORCE, 10.0),
             (E + 'cold_ones_charge', FORCE, 15.0),
         ],
-        'name': "Har Ganeth's Finest Stock",
+        'name': "Har Ganeth's Finest",                  # v38 (author): was Har Ganeth's Finest Stock
         'description': ("The beast-breeders of Har Ganeth raise the heaviest and most vicious Cold Ones in Naggaroth. "
                         "Sold only to the Witch King's favoured, they hit the enemy line like a falling tower."),
     },
@@ -548,8 +564,7 @@ CHANGES = {
     'wh2_main_tech_def_0_1_1': {                        # Marching to War -> Northern Watchtower Duty
         'replace': [
             (E + 'watchtower_leadership', FORCE, 5.0),
-            (E + 'bleakswords_melee_defence', FORCE, 3.0),
-            (E + 'dreadspears_charge_defence', FORCE, 1.0),
+            (E + 'dreadspears_defensive_stance', FORCE, 1.0),      # v37: was Expert Charge Defence; Bleakswords MD +3 gone
             (E + 'darkshards_reload', FORCE, 10.0),
             (E + 'darkshards_ammo', FORCE, 10.0),
             (E + 'dark_riders_charge', FORCE, 15.0),
@@ -727,11 +742,11 @@ def emit_set_rows(effect, kind, bonus, sets):
             add('unit_set_special_ability_phase_junctions_tables', key=key, special_ability_phase=bonus, unit_set=s)
             add('effect_bonus_value_unit_set_special_ability_phase_junctions_tables', bonus_value_id='active', effect=effect,
                 unit_set_special_ability_phase_junction=key)
-        elif kind == 'ability_disable':                 # CA: wh2_dlc14_effect_ability_disable_tzarkan
-            assert bonus in _abilities, bonus
+        elif kind in ('ability_disable', 'ability_enable'):   # CA: wh2_dlc14_effect_ability_disable_tzarkan /
+            assert bonus in _abilities, bonus                    # wh3_dlc20_effect_ability_soulhunters_seeker_chariots
             add('unit_set_unit_ability_junctions_tables', key=key, unit_ability=bonus, unit_set=s)
-            add('effect_bonus_value_unit_set_unit_ability_junctions_tables', bonus_value_id='disable', effect=effect,
-                unit_set_ability=key)
+            add('effect_bonus_value_unit_set_unit_ability_junctions_tables',
+                bonus_value_id='disable' if kind == 'ability_disable' else 'enable', effect=effect, unit_set_ability=key)
         else:
             add('unit_set_unit_attribute_junctions_tables', key=key, unit_attribute=bonus, unit_set=s)
             add('effect_bonus_value_unit_set_unit_attribute_junctions_tables', bonus_value_id='enable', effect=effect,

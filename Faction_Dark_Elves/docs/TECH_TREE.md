@@ -137,7 +137,7 @@ Node set `def_mil`, shared by every Dark Elf faction (culture-wide; no faction t
 | Endless Debauchery *(Cult only)* | 1200 | `3_3_2_slaanesh` | Slaanesh corruption: +1<br>Income from Province Capital/Settlement buildings: +15% |
 | Study the Chaos Wastes | 1200 | `3_3_3` | Ward save: +10% for Doomfire Warlocks and Bloodwrack Medusa units<br>Recruit rank: +2 for Doomfire Warlocks and Bloodwrack Medusa units<br>Hero recruit rank: +2 for Sorceresses |
 
-## Druchii_Tech-Tree_MOD: changes so far (Eras 1-3, v34)
+## Druchii_Tech-Tree_MOD: changes so far (Eras 1-3, Era 4 started, v40)
 
 Builder `_build_scripts/build_tech_tree.py`; script parts in `Druchii_Tech-Tree_MOD/script/campaign/mod/druchii_tech_tree.lua`
 (Druchii Slave Raids, City Guard, Supremacy & Treachery, Frontier Punishment Duty, mounted characters). Changes in
@@ -152,7 +152,7 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 |---|---|---|---|
 | Gate | **Nagarythe Reborn!** (was Choose or Die!) | 400 | Slave income +3% |
 | Military | **For Nagarythe!** (was Driven by Vengeance) | 400 | Melee attack +4 (core infantry, Corsairs), recruitment cost -5% (core infantry)<br>**Bleakswords Bonus vs Infantry +8** |
-| | **Northern Watchtower Rotation** (replaced Marching to War) | 600 | **Leadership +5 (Bleakswords, Dreadspears, Darkshards, Dark Riders, Reaper Bolt Throwers)**<br>**Bleakswords melee defence +3**<br>**Dreadspears Expert Charge Defence**<br>**Darkshards reload time -10%, ammunition +10%**<br>**Dark Riders charge +15%; Dark Riders (Repeater Crossbows) reload time -10%** |
+| | **Northern Watchtower Rotation** (replaced Marching to War) | 600 | **Leadership +5 (Bleakswords, Dreadspears, Darkshards, Dark Riders, Reaper Bolt Throwers)**<br>**Dreadspears Defensive Stance** (CA's Jade Warrior passive: standing still, bracing up to x1.25 and armour +10; v37 replaced Expert Charge Defence and dropped the Bleakswords' melee defence +3)<br>**Darkshards reload time -10%, ammunition +10%**<br>**Dark Riders charge +15%; Dark Riders (Repeater Crossbows) reload time -10%** |
 | | **Legacy of Nagarythe** (replaced Martial Society) | 600 | **Recruit rank +2, experience gain +20%, vigour loss reduction +15% (Dreadspears, Darkshards, Bleakswords, Black Ark Corsairs)** |
 | | **Blooded in Battle** (was Ascension Through Battle) | 600 | Leadership +5 (core infantry, Corsairs, Dark Riders)<br>**Speed +10% (same units)** |
 | Beasts & Plunder | **Druchii Slave Raids** (replaced Battle as Business) | 400 | Post-battle loot +10%<br>**Flesh is Coin: casualties captured +10% for Black Ark armies (script bundle)**<br>**Slaves gained from raiding +25% (script; replaces raiding income +15%)** |
@@ -173,7 +173,7 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 | | Bolt Cartridges | 800 | Vanilla + **Reaper Bolt Throwers range +10%, recruit rank +2** |
 | | **Shadows of Naggaroth** (replaced Hit & Run) | 800 | **Reload time -10% (Shades only)**; weapon strength +10% (Shades, Dark Riders, Doomfire Warlocks)<br>**Speed +10% (Shades, Doomfire Warlocks)**<br>**Shades Snipe; Doomfire Warlocks Devastating Flanker** |
 | | **Rain of Death** (replaced Reworked Crossbows) | 800 | Crossbow ammo +20%, range +15%<br>**Reload time -10% (Corsairs (Handbows), Shades)** |
-| Beasts & Plunder | **Har Ganeth's Finest Stock** (replaced Broken by the Lash) | 600 | Cold Ones speed +10%<br>**Cold Ones unit mass +10%, charge bonus +15%** |
+| Beasts & Plunder | **Har Ganeth's Finest** (replaced Broken by the Lash) | 600 | Cold Ones speed +10%<br>**Cold Ones unit mass +10%, charge bonus +15%** |
 | | **Goaded Without Rest** (replaced Sadistic Handlers) | 800 | Harpies, War Hydra, Kharibdyss speed +10%<br>**Casualty replenishment +10% (War Hydra, Kharibdyss)** |
 | | **Arena Trained** (replaced Dominating the Beasts) | 800 | Recruit rank +2 (Harpies, War Hydra, Kharibdyss)<br>**Experience gain +20% (same units)** |
 | | **Endless Toil** (replaced Daylight Denied) | 800 | Slave income +3%, mines +15%<br>**Construction cost -5% per iron mine, marble quarry or timber mill in the province (tech-gated building effect, stacks)** |
@@ -181,7 +181,7 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 | | **Death Night Sacrifices** (replaced Temple Training Grounds) | 800 | Recruit rank +2 (Witch Elves, Sisters)<br>**Executioner for Har Ganeth Executioners** |
 | | **Culling the Unworthy** (replaced Purge the Weak) | 800 | Settlement income +10%<br>**Recruitment cost -5% (core infantry)** |
 | | **Cauldrons of Blood** (replaced Festivals of Khaine) | 800 | Ward save +5% (Witch Elves, Sisters)<br>**Melee attack +4 (Witch Elves, Sisters)**; vanilla corruption -1 removed. The Cult keeps vanilla Festivals of Ruin. |
-| Gate | **The Six Cities Rise** (was Upgrade II; copied gate) | 100 | Black Ark growth +5<br>**City Guard, when defending a settlement (script bundle): Formation Attack for Bleakswords, Darkshards, Dreadspears; ammunition +20% for Darkshards and Reaper Bolt Throwers** |
+| Gate | **Dread Citadels** (was Upgrade II; copied gate) | 100 | Black Ark growth +5<br>**City Guard, when defending a settlement (script bundle): Formation Attack for Bleakswords, Darkshards, Dreadspears; ammunition +20% for Darkshards and Reaper Bolt Throwers** |
 
 ### Era 3
 
@@ -198,10 +198,18 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 | Society | **Ruthless Ambitions** (replaced Consumed by Rivalry) | 800 | **Loyalty +1** (vanilla +2, public order dropped)<br>**Melee attack +5, melee defence +5 for lords and embedded heroes**<br>**Poisoned Attacks for Dreadlords** |
 | | **Frontier Punishment Duty** (replaced Hardship & Cruelty) | 1000 | **Leadership +10 for Dreadlords and embedded Masters**<br>**Physical resistance +5% against Warriors of Chaos, Daemons of Chaos (all four gods) and Norsca**<br>**Upkeep -5% for armies led by a Dreadlord (script bundle)**<br>**Campaign line of sight +50% for the northern watchtowers Dargoth, Kauark, Nagrar and Shagrath while held by the player or a vassal (script, human Dark Elf players only)** |
 | | **Khainite Fervour** (replaced Divide & Conquer) | 1000 | **Recruit rank +2 for Death Hags, Khainite Assassins and Har Ganeth Executioners** (Witch Elves and Sisters already get it in Era 2)<br>**Speed +10% for the same units** |
-| | **Soul Harvesters** (replaced Masters of Murder) | 1000 | **Doomfire Warlocks melee attack +5, melee defence +5**<br>**Frenzy removed (Warlocks only), Poisoned Attacks and Stalk instead** |
-| Gate | **Empire of Chains** (was Upgrade III; copied gate) | 100 | Slave income +10%, Black Ark growth +8 (vanilla) |
+| | **Soul Harvesters** (replaced Masters of Murder) | 1000 | **Doomfire Warlocks melee attack +5, melee defence +5**<br>**Soul Hunters** (CA's Hellstrider passive: grows with kills up to charge +10, leadership +16, ward save +10%). Vanilla Frenzy kept; Stalk is now a base attribute (Druchii_Units_MOD) |
+| Gate | **Empire of Chains** (was Upgrade III; copied gate) | 100 | Slave income +10%, Black Ark growth +8 (vanilla)<br>**Settlement income +15% (moved from Blood & Death)** |
 
-Era 4: vanilla.
+### Era 4 (in progress)
+
+| Branch | Tech | RP | Effects |
+|---|---|---|---|
+| Military | No Signs of Weakness, Bloodforged Platemail, Ceremonial Weapons, Serrated Blades | | Vanilla |
+| Beasts & Plunder | Under the Yoke, Bewitch Dragon Eggs, Harnessed Fury, Bred in Captivity | | Vanilla |
+| Society | **Placeholder 1** (replaced A Life of Dread) | 1000 | **No effects yet** |
+| | **Placeholder 2** (replaced Deadly Accountability) | 1200 | **No effects yet** |
+| | **Placeholder 3** (replaced Blood & Death) | 1200 | **No effects yet** (income moved to Empire of Chains, corruption -1 dropped). The Cult's Endless Debauchery node stays vanilla. |
 
 **Mounted characters:** tech effects on Dreadlords, Masters and Death Hags name only the variant on foot (one card per
 character in the tooltip). The other mounts get the same bonus from a force bundle (`druchii_tech_bundle_mounts_<tech>`)

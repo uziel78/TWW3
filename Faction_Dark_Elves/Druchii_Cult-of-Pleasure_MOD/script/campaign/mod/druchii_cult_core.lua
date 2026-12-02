@@ -35,7 +35,7 @@
 -- 10. Units from allies (outside the Cult roster) are Expendable (bundle applied on load).
 -- 11. Witch Elves have Pleasure Through Pain instead of Frenzy (bundle applied on load).
 -- 12. Sacrifice to Slaanesh (the Cult's rite, locked until a House of Pleasure is built):
---     a Convent Black Staff for Morathi (while the Cult owns fewer than 6) and followers; and the Sacrifice
+--     a Black Staff for the Cult's items (while the Cult owns fewer than 6) and followers; and the Sacrifice
 --     Slaves choice when an army enters Channelling.
 -- 13. Dreadspears have Guardian (bundle applied on load).
 -- 14. The Cult's Flesh Markets diktat: +600 gold when performed and at each of the next 5 turn starts.

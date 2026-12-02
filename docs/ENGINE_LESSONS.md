@@ -283,3 +283,12 @@ effects): `docs/REFERENCE_ITEMS_AND_EFFECTS.md`.
 - Vanilla item rows are keyed on ancillary + effect: the same effect overrides the value (Armour of Midnight's wound
   recovery -1 -> +3); rows can't be removed, so shared effects (Discouraged is on ~20 items and skills) can't be taken
   off one item by data.
+- **A table a builder stops writing keeps its old file** in the mod folder (builders overwrite in place), so its stale
+  rows still go into the pack (the Slavemaster Net's invalid-target rows after the switch to Hunter's Trap). Compare
+  `ls <mod>/db` with a fresh scratch build and overwrite a dropped table with an empty one (`encode_db(t, version, [])`)
+  rather than deleting the folder.
+- **Item tooltips only show the item's own effects:** a stat split between the item and an ability it grants shows only
+  the item's part (Armour of Midnight showed 5% of 35%). Put the headline value on the item.
+- A lord's shared vanilla skill can be swapped for him alone by copying the skill under a new key and overriding his
+  skill tree's node row (same node key, new `character_skill_key`): Malekith's Sea Dragon Cloak -> Hotek's Armoury.
+- Installed packs are locked while the game runs ("Device or resource busy"); build into the masters and copy after.
