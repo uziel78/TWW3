@@ -81,7 +81,14 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
 ## Startpos
 - Starting armies, characters and the faction screen's army preview are baked into
   `startpos.esf` (Mixu ships his own). Change starting armies by script on the first tick of a new
-  campaign; the pre-game army preview stays vanilla.
+  campaign (`cm:remove_unit_from_character` / `cm:grant_unit_to_character`, `add_first_tick_callback_new`).
+- **Faction screen preview:** with Mixu's Unlocker loaded, a frontend script
+  (`script/frontend/mod/<mod>_frontend.lua`) can call `mixer_add_starting_unit_list_for_faction(faction, {units})` in
+  `core:add_ui_created_callback` (one card per unit type). Without Mixu the vanilla preview stays.
+- **Reading a startpos:** `tools/startpos_armies.py <GAME>/data/campaigns/wh3_main_combi/startpos.esf <faction>` lists a
+  faction's starting armies. The file is ESF (ABCB) wrapping an LZMA-compressed inner ESF (outer records
+  COMPRESSED_DATA + COMPRESSED_DATA_INFO: u32 size and 5 LZMA property bytes); records FACTION > MILITARY_FORCE >
+  UNIT > UNIT_RECORD_KEY. WH3 adds string types 0x21/0x25 (ascii index) and 0x23/0x24 (1/2 bytes).
 
 ## Characters, skills, followers and special settlements (studied 2026-11-25)
 Source: a published Workshop mod that gives the Cult of Pleasure Slaanesh lords/heroes (read-only
@@ -255,6 +262,19 @@ effects): `docs/REFERENCE_ITEMS_AND_EFFECTS.md`.
   `building_effect_context_expressions` `Owner.IsTechnologyResearched("<tech>")`.
 - Copy a CA template effect's `effects_tables` row (icon, priority, category) for every new effect.
 
+- **Recruit rank for chosen lord/hero subtypes:** `effect_bonus_value_agent_subtype_junctions` (`recruitment_level`,
+  CA: Wulfhart's recruit trait), scope `faction_to_province_own_unseen`.
+- **Rite cooldowns:** `effect_bonus_value_ritual_junctions` (`cooldown_mod`), scope `faction_to_faction_own_unseen`.
+- **Diplomacy with cultures:** `effect_bonus_value_subculture_junctions` (`diplomatic_mod_tech`, one row per subculture;
+  Chaos = `wh_main_sc_chs_chaos`, `wh3_main_sc_dae_daemons`, the four god subcultures, Norsca `wh_dlc08_sc_nor_norsca`),
+  scope `faction_to_faction_own_unseen`.
+- **A passive that works only near a friendly lord or hero:** copy the ability (all its phases), set
+  `target_intercept_range` and add the auto-deactivate flag `no_commander_class_allies_in_intercept_range` (CA: Temple
+  Guard's Sacred Duty 55 m, Gorbad's Boyz 35 m). Used for the Dreadspears' Defensive Stance (40 m).
+- **New era gate:** a `technology_nodes` row (copy a gate: `cost_per_round` is the gold cost) and
+  `technology_required_technology_junctions` for its requirements; CA's gates have no incoming node links. The TEST
+  script's research-all hides the gold cost (researched techs show none).
+
 ### Needs a script
 - **No scope reaches a force type** (e.g. Black Arks = `SEA_LOCKED_HORDE`): apply a force bundle at each turn start for
   2 turns, and right after `ResearchCompleted`.
@@ -279,7 +299,15 @@ effects): `docs/REFERENCE_ITEMS_AND_EFFECTS.md`.
   item or skill effect (CA: Gorduz's poison). Taking a vanilla contact effect away with `deactivate` (CA's DLC29
   "Replaces Poison attacks") did not seem to work on an item: Destroyer's Discouraged still showed in game.
 - **Effect-granted contact effects don't show on the unit/character profile** (Dreadlord poison from a tech, 2026-12-01);
-  weapon-built ones (`melee_weapons.contact_phase`, e.g. Witch Elves' poison) do. Check them in battle.
+  weapon-built ones (`melee_weapons.contact_phase`, e.g. Witch Elves' poison) do. Check them in battle. A character
+  bundle with the same effect didn't show either (v48); poison for a lord type is now a skill
+  (`wh_main_effect_character_stat_enable_poison_attacks`, `character_to_character_own`), as CA's items and skills do.
+- **Followers:** never set `unique_to_world` (no CA ancillary uses it): Tullaris with it couldn't be put back on a lord
+  once unequipped. CA's story followers (Malus's Hauclir, Arleth Vann, ...) are `general` with an empty subcategory, not
+  randomly dropped, uniqueness 200, handed out by script. Followers can't be equipped from the faction's item pool, so
+  a script gives them with `cm:force_add_ancillary(character, key, true, true)` (equipped).
+- **Per-skill weapon split for a lord type:** male and female generic lords have separate skill trees, so a skill can
+  go to one only (male Dreadlord: sword + repeater crossbow; female: sword only).
 - Vanilla item rows are keyed on ancillary + effect: the same effect overrides the value (Armour of Midnight's wound
   recovery -1 -> +3); rows can't be removed, so shared effects (Discouraged is on ~20 items and skills) can't be taken
   off one item by data.

@@ -89,6 +89,7 @@ GROUPS = {                                              # group -> its sets (CA:
     S + 'cold_ones': ('def_coldoneknights', 'def_coldonechariots'),
     S + 'beasts': (HARPIES, HYDRA, KHARIB),             # Harpies, War Hydra, Kharibdyss (+ RoR)
     S + 'hydra_kharibdyss': (HYDRA, KHARIB),
+    S + 'arenas': (HYDRA, KHARIB, 'wh2_dlc14_def_bloodwrack_medusa', 'def_dragons'),   # v50: Medusas without the Shrine
     S + 'shielded_line': (SPEAR, SWORD, S + 'darkshards_shields'),
     S + 'shades': (SHADES,), S + 'doomfire_warlocks': (WARLOCKS,), S + 'shades_warlocks': (SHADES, WARLOCKS),
     S + 'corsair_handbows_shades': (S + 'corsairs_handbows', SHADES),
@@ -107,9 +108,36 @@ GROUPS = {                                              # group -> its sets (CA:
     S + 'nagarythe': (SPEAR, XBOW, SWORD, CORS),
     S + 'corsairs': (CORS,), S + 'harpies_kharibdyss': (HARPIES, KHARIB),
     S + 'dreadlords': DL, S + 'dreadlords_masters': DL + MS,
-    S + 'dreadlords_poison': DL,
     S + 'khainite_fervour': HAGS + (S + 'khainite_assassins', 'def_executioners'),
+    S + 'shades_black_guard': (SHADES, 'def_blackguard'),                                        # v41: Era 4
+    S + 'dread_majesty': (SHADES, 'def_blackguard', 'def_coldoneknights', 'def_coldonechariots'),  # v47: Era 4
+    S + 'khainite_elite': ('def_executioners', 'def_witchelves_and_sisters_of_slaughter'),        # v41: Era 4
 }
+# New abilities (v42, author 2026-12-03): key -> (CA template ability, name, tooltip, [(stat, value, how)], phase whose
+# battle display to use). Written before the effects, so 'ability_enable' effects can switch them on.
+NEW_ABILITIES = {
+    # The Black Guard fight with the Witch King's malice while their general stands (CA's Weapons of Malice timing:
+    # switched off when the friendly general is killed or routs); weapon damage +10% instead of its ward save.
+    'druchii_tech_passive_black_guard_malice': (
+        'wh3_dlc25_unit_passive_weapons_of_malice', "The Witch King's Malice",
+        "While their general stands, the Black Guard strike with the Witch King's own malice. Should he fall, they "
+        "will simply die where they stand.",
+        [('stat_melee_attack', 8.0, 'add')],                        # v44 (author): was weapon damage x1.1
+        'wh3_dlc29_unit_passive_crush_the_weak'),
+}
+
+# Ability copies (v49, author 2026-12-03): key -> (CA ability, name, tooltip, intercept range, extra auto-deactivate flags).
+# The copy uses CA's own phases (all of them, e.g. Defensive Stance's buffer + stance) and keeps CA's deactivate flags.
+# 'no_commander_class_allies_in_intercept_range' (CA: Temple Guard's Sacred Duty 55 m, Gorbad's Boyz 35 m) switches the
+# passive off while no friendly lord or hero is within the intercept range.
+ABILITY_COPIES = {
+    'druchii_tech_passive_dreadspears_defensive_stance': (
+        'wh3_main_unit_passive_defensive_stance', 'Defensive Stance',
+        "Become like the mountain: immovable, stronger over time, and nigh-on impossible to assail. Only while a friendly "
+        "lord or hero is within 40m: the Dreadspears hold their ground for their commander, not for themselves.",
+        40.0, ['no_commander_class_allies_in_intercept_range']),
+}
+
 # New effects: key -> (CA template effect (icon, priority, category), kind, bonus value or attribute, unit set, text).
 # kind 'set' = effect_bonus_value_ids_unit_sets; 'attribute' = unit_set_unit_attribute_junctions + enable.
 E = 'druchii_tech_effect_'
@@ -120,9 +148,11 @@ NEW_EFFECTS = {
                                   S + 'watchtower', 'Leadership: %+n for Bleakswords, Dreadspears, Darkshards, Dark Riders and Reaper Bolt Thrower units'),
     # v37 (author 2026-12-02): Bleakswords melee defence +3 removed; the Dreadspears' Expert Charge Defence -> CA's
     # Defensive Stance passive (Jade Warriors: standing still, bracing x1.1 then x1.25 and armour +10; off when moving).
+    # v49 (author): own copy of the passive, only while a friendly lord or hero is near (ABILITY_COPIES).
     E + 'dreadspears_defensive_stance': ('wh3_main_effect_ability_enable_defensive_stance', 'ability_enable',
-                                         'wh3_main_unit_passive_defensive_stance', S + 'dreadspears',
-                                         'Passive ability: "Defensive Stance" for Dreadspears units'),
+                                         'druchii_tech_passive_dreadspears_defensive_stance', S + 'dreadspears',
+                                         'Passive ability: "Defensive Stance" for Dreadspears units (only near a friendly '
+                                         'lord or hero)'),
     # v6 (author): Darkshards range +10% (was reload); Dark Riders (Repeater Crossbows) + Raven Heralds reload (was charge +15%).
     # v7 (author 2026-12-01): Darkshards reload -10% and ammunition +10% (v6 had range +10%); Dark Riders charge +15%
     # (back) and the crossbow version's reload -10% (speed moved to Ascension Through Battle).
@@ -170,8 +200,12 @@ NEW_EFFECTS = {
                                           'set', 'unit_damage_resistance_missile_mod', S + 'beast_hide',
                                           'Missile resistance: %+n% for Black Ark Corsairs, Shades, Dark Riders, Doomfire Warlocks and Scourgerunner Chariot units'),
     # Era 3 Society (v24, author 2026-12-01).
-    E + 'dreadlords_poison': ('wh3_main_effect_contact_phase_poison_gnoblars', 'phase', 'wh_main_unit_contact_poison',
-                              S + 'dreadlords_poison', 'Enables poison attacks for Dreadlords'),
+    # v49 (author): Dreadlord poison left the tech tree; it is a Dreadlord skill now (Druchii_Cult-Characters_MOD).
+    # v50 (author): Arenas of Naggaroth's melee lines, Harnessed Fury's Hydra/Kharibdyss effects + Medusas and Dragons.
+    E + 'arenas_melee_attack': ('wh2_main_effect_force_stat_melee_attack_hydra', 'set', 'melee_attack_mod', S + 'arenas',
+                                'Melee attack: %+n for War Hydra, Kharibdyss, Bloodwrack Medusa and Black Dragon units'),
+    E + 'arenas_melee_defence': ('wh2_main_effect_force_stat_melee_defence_def_hydra', 'set', 'melee_defence_mod', S + 'arenas',
+                                 'Melee defence: %+n for War Hydra, Kharibdyss, Bloodwrack Medusa and Black Dragon units'),
     # v35 (author 2026-12-02): Stalk is now a base attribute of the Warlocks (Druchii_Units_MOD), so the tech gives
     # CA's Soul Hunters passive instead (Hellstriders: charge, leadership and ward save that grow with kills).
     E + 'warlocks_soul_hunters': ('wh3_dlc20_effect_ability_soulhunters_seeker_chariots', 'ability_enable',
@@ -215,6 +249,41 @@ NEW_EFFECTS = {
     # Supremacy & Treachery: Black Ark sight (script bundle druchii_tech_bundle_black_ark_sight)
     E + 'black_ark_sight_display': ('wh_main_effect_agent_field_line_of_sight_mod', 'text', None, None,
                                     'Campaign line of sight: %+n% for Black Ark armies'),
+    E + 'black_guard_malice': ('wh3_dlc25_effect_ability_enable_weapons_of_malice_army', 'ability_enable',
+                               'druchii_tech_passive_black_guard_malice', S + 'black_guard',
+                               "Passive ability: \"The Witch King's Malice\" for Black Guard of Naggarond units (melee attack "
+                               "+8 while their general stands)"),
+    E + 'executioners_armour': ('wh2_main_effect_force_stat_armour_def_militia', 'set', 'armour_mod', S + 'executioners',
+                                'Armour: %+n for Har Ganeth Executioners units'),       # v45: Bloodforged Platemail
+    E + 'black_guard_armour': ('wh2_main_effect_force_stat_armour_def_militia', 'set', 'armour_mod', S + 'black_guard',
+                               'Armour: %+n for Black Guard of Naggarond units'),
+    # v47 (author): the Masters' +2 joins the Dreadlords' line (same effect, one tooltip line).
+    E + 'dreadlord_recruit_rank': ('wh2_dlc13_faction_trait_wulfhart_recruit', 'agent_subtype',
+                                   ('recruitment_level', ['wh2_main_def_dreadlord', 'wh2_main_def_dreadlord_fem',
+                                                          'wh2_dlc14_def_master']), None,
+                                   'Recruit rank: %+n for Dreadlords and Masters'),
+    E + 'dread_majesty_leadership': ('wh2_main_effect_force_stat_leadership_def_elite_inf', 'set', 'morale', S + 'dread_majesty',
+                                     'Leadership: %+n for Shades, Black Guard of Naggarond and Cold One units'),
+    E + 'cold_ones_upkeep': ('wh2_main_effect_building_upkeep_reduction_def_harpy_hydra', 'set', 'upkeep_mod', S + 'cold_ones',
+                             'Upkeep: %+n% for Cold One Knights, Cold One Dread Knights and Cold One Chariot units'),
+    E + 'chaos_norsca_relations': ('wh2_main_faction_political_diplomacy_mod_technology_dark_elves', 'subculture',
+                                   ('diplomatic_mod_tech', ['wh_main_sc_chs_chaos', 'wh3_main_sc_dae_daemons', 'wh3_main_sc_kho_khorne',
+                                                            'wh3_main_sc_nur_nurgle', 'wh3_main_sc_sla_slaanesh',
+                                                            'wh3_main_sc_tze_tzeentch', 'wh_dlc08_sc_nor_norsca']), None,
+                                   'Diplomatic relations: %+n with Warriors of Chaos, Daemons of Chaos and Norsca'),
+    E + 'khaine_rite_cooldown': ('wh2_twa03_effect_cooldown_mod_ritual_def_hekarti', 'ritual', ('cooldown_mod', ['wh2_main_ritual_def_khaine']),
+                                 None, 'Cooldown: %+n turns for Sacrifice to Khaine'),
+    E + 'other_rites_cooldown': ('wh2_twa03_effect_cooldown_mod_ritual_def_hekarti', 'ritual',
+                                 ('cooldown_mod', ['wh2_main_ritual_def_atharti', 'wh2_main_ritual_def_hekarti',
+                                                   'wh2_main_ritual_def_mathlann', 'wh2_dlc10_ritual_def_drakira',
+                                                   'wh2_dlc11_ritual_def_anath_raema', 'wh2_dlc14_ritual_def_warmaster',
+                                                   'wh2_dlc14_ritual_def_witch_king', 'wh2_twa03_ritual_def_beasthunt']),
+                                 None, 'Cooldown: %+n turns for every other Dark Elf rite'),
+    # Era 4 (v41, author 2026-12-03): CA's elite-infantry leadership +5 split in two (same CA sets).
+    E + 'elite_leadership_shades_black_guard': ('wh2_main_effect_force_stat_leadership_def_elite_inf', 'set', 'morale',
+                                                S + 'shades_black_guard', 'Leadership: %+n for Shades and Black Guard of Naggarond units'),
+    E + 'elite_leadership_khainite': ('wh2_main_effect_force_stat_leadership_def_elite_inf', 'set', 'morale', S + 'khainite_elite',
+                                      'Leadership: %+n for Witch Elves, Har Ganeth Executioners and Sisters of Slaughter units'),
     # City Guard (v13, author 2026-12-01): in the script-applied bundle below, plus display lines on Upgrade II.
     E + 'city_guard_formed_attack': ('wh3_main_effect_enable_attribute_formed_attack_tomb_guard', 'attribute', 'formed_attack',
                                      S + 'city_guard', 'Attribute: Formation Attack for Bleakswords, Darkshards and Dreadspears units'),
@@ -314,18 +383,99 @@ CHANGES = {
         'set': {('wh_main_effect_technology_economy_gdp_mod_subsistence_dwarfs', 'faction_to_region_own_unseen'): 15.0},
     },
     # Era 4 (v39, author 2026-12-02): placeholders while the era is reworked.
-    'wh2_main_tech_def_3_3_0': {                        # A Life of Dread -> Placeholder 1 (v40: no effects)
+    'wh2_main_tech_def_3_1_0': {                        # No Signs of Weakness -> The Witch King's Guard (v42): Shades + Black
+        'replace': [                                    # Guard leadership, Serrated Blades' Black Guard effects (v41), and
+            (E + 'dread_majesty_leadership', FORCE, 5.0),   # v47: Shades + Black Guard + Cold Ones in one line
+            ('wh2_main_effect_tech_unit_xp_levels_def_coldones_chariots_global', 'faction_to_character_own_unseen', 2.0),  # v46: from Bred in Captivity
+            (E + 'cold_ones_upkeep', FORCE, -10.0),         # v47 (author)
+        ],                                              # v44: The Witch King's Malice moved to The Witch King's Guard
+        'name': 'Dread Majesty',                        # v43 (author); v42 The Witch King's Guard
+        'description': ("When the Witch King's banners ride to war, his warriors fear his displeasure far more than any "
+                        "enemy. Shades, Black Guard and the Cold One riders of the noble houses hold where others flee."),
+    },
+    'wh2_main_tech_def_3_1_1': {                        # Bloodforged Platemail's node -> Study the Chaos Wastes (v44: swapped
+        'replace': [                                    # places with Placeholder 2; vanilla Study the Chaos Wastes effects)
+            ('wh2_dlc10_effect_force_stat_ward_save_doomfire_warlocks', FORCE, 10.0),
+            ('wh2_dlc10_effect_tech_unit_xp_levels_def_doomfire_warlocks', 'faction_to_character_own_unseen', 2.0),
+            ('wh2_main_effect_agent_recruitment_xp_def_sorceress', 'faction_to_province_own_unseen', 2.0),
+            ('wh2_main_effect_agent_recruitment_xp_def_sorceress_hidden', FORCE, 2.0),
+            (E + 'chaos_norsca_relations', 'faction_to_faction_own_unseen', 5.0),   # v47 (author)
+        ],
+        'name': 'Eyes of the Dark Convent',             # v46 (author): was Study the Chaos Wastes
+        'description': ("The Sorceresses of the Dark Convent watch the world for the Witch King, and those who serve him "
+                        "best are raised high. Their Doomfire Warlocks ride out protected by the Convent's darkest wards."),
+    },
+    'wh2_main_tech_def_3_3_3': {                        # Study the Chaos Wastes' node -> Placeholder 2 (v44)
         'replace': [],
-        'name': 'Placeholder 1',
+        'name': 'Outlaws 2',                          # v51 (author): was Placeholder 2
         'description': 'Placeholder: to be decided.',
     },
-    'wh2_main_tech_def_3_3_1': {                        # Deadly Accountability -> Placeholder 2 (v40: no effects)
+    'wh2_main_tech_def_3_2_0': {                        # Under the Yoke -> Arenas of Naggaroth (v49, author)
+        'replace': [
+            ('wh2_main_effect_force_stat_leadership_def_beasts', FORCE, 5.0),   # v43: beasts only
+            (E + 'arenas_melee_attack', FORCE, 5.0),        # v49: from Harnessed Fury; v50: + Medusas, Black Dragons
+            (E + 'arenas_melee_defence', FORCE, 5.0),       # v49: from Harnessed Fury; v50: + Medusas, Black Dragons
+        ],
+        'name': 'Arenas of Naggaroth',
+        'description': ("In the blood-soaked arenas of every Druchii city, beasts are pitted against slaves, captives and one "
+                        "another for the delight of the crowds. The Beastmasters take note of what survives, and drive it "
+                        "to war."),
+    },
+    'wh2_main_tech_def_3_2_2': {                        # Harnessed Fury -> Placeholder 4 (v49: its effects moved to Arenas)
         'replace': [],
-        'name': 'Placeholder 2',
+        'name': 'Placeholder 4',
         'description': 'Placeholder: to be decided.',
     },
-    'wh2_main_tech_def_3_3_2': {                        # Blood & Death -> Placeholder 3 (no effects: income moved to Empire of
-        'replace': [],                                  # Chains, corruption -1 dropped). The Cult's own node (Endless
+    'wh2_main_tech_def_3_1_2': {                        # Ceremonial Weapons -> Placeholder 4 (v41: effects moved to Placeholder 1)
+        'replace': [                                    # v44 (author)
+            (E + 'black_guard_malice', FORCE, 1.0),     # melee attack +8 while their general stands
+            (E + 'black_guard_armour', FORCE, 10.0),
+            ('wh2_main_effect_force_stat_melee_defence_def_blackguard', FORCE, 5.0),     # v46: from Dread Majesty
+            ('wh2_main_effect_force_stat_weapon_strength_def_blackguard', FORCE, 5.0),   # v46: from Dread Majesty
+        ],
+        'name': "The Witch King's Guard",               # v43 (author): was Placeholder 4
+        'description': ("The Black Guard of Naggarond answer to Malekith alone. Clad in the finest black iron of the Tower, "
+                        "they fight with all of the Witch King's malice while the general who leads them stands."),
+    },
+    'wh2_main_tech_def_3_1_3': {                        # Serrated Blades (v41): Cold Ones only (Black Guard effects moved)
+        'replace': [
+            ('wh2_main_effect_force_stat_melee_defence_def_coldones', FORCE, 5.0),
+            ('wh2_main_effect_force_stat_weapon_strength_def_coldones', FORCE, 5.0),
+            ('wh2_main_effect_force_stat_armour_coldones', FORCE, 5.0),              # v43: from Bloodforged Platemail
+            (E + 'dreadlord_recruit_rank', 'faction_to_province_own_unseen', 2.0),   # v44 (author): Wulfhart's scope
+        ],
+        'name': 'Dreadlords Harnessing for War',        # v46 (author); v44 Lords of the Cold Ones; vanilla Serrated Blades
+        'description': ("The highborn of Naggaroth ride to war on Cold Ones, and the Dreadlords who lead them are raised in "
+                        "the saddle from childhood. Barbed harness and serrated blades make the charge of the noble houses "
+                        "a thing of terror."),
+    },
+    'wh2_main_tech_def_3_3_0': {                        # A Life of Dread -> Cult of Khaine Ascends (v46; v40 Placeholder 1)
+        'name': 'Cult of Khaine Ascends',               # v46 (author): was Placeholder 1
+        'replace': [                                    # v41 (author): Ceremonial Weapons' effects + the Khainite share of
+            ('wh2_main_effect_force_stat_melee_attack_executioners', FORCE, 5.0),          # No Signs of Weakness
+            ('wh2_main_effect_force_stat_weapon_strength_def_executioners', FORCE, 5.0),
+            (E + 'khaine_rite_cooldown', 'faction_to_faction_own_unseen', -5.0),      # v44 (author)
+            (E + 'other_rites_cooldown', 'faction_to_faction_own_unseen', 5.0),       # v44 (author)
+        ],
+        'description': ("The temples of Khaine grow mighty across Naggaroth. Their Brides and Executioners march to war "
+                        "in ever greater numbers, and the sacrifices on Khaine's altars come ever faster."),
+    },
+    'wh2_main_tech_def_3_2_3': {                        # Bred in Captivity -> Placeholder 1 (v46: its effect moved to Dread Majesty)
+        'replace': [],
+        'name': 'Black Arks',                         # v51 (author): was Placeholder 1
+        'description': 'Placeholder: to be decided.',
+    },
+    'wh2_main_tech_def_3_3_1': {                        # Deadly Accountability's node -> Bloodforged Platemail (v43: swapped
+        'replace': [                                    # places with Placeholder 2; Cold Ones armour moved to Serrated Blades)
+            (E + 'executioners_armour', FORCE, 10.0),       # v45 (author): Executioners only (was CA's Executioners + Black Guard)
+        ],
+        'name': 'Bloodforged Platemail',
+        'description': ("Black steel, mixed with sacrificial blood and etched with powerful runes, makes the best armour "
+                        "produced in Naggarond."),
+    },
+    'wh2_main_tech_def_3_3_2': {                        # Blood & Death -> Placeholder 3 (income moved to Empire of Chains,
+        'replace': [(E + 'elite_leadership_khainite', FORCE, 5.0)],   # corruption -1 dropped; v47: the Khainite leadership
+                                                        # from Cult of Khaine Ascends). The Cult's own node (Endless
         'name': 'Placeholder 3',                        # Debauchery, ..._3_3_2_slaanesh) is separate and stays vanilla.
         'description': 'Placeholder: to be decided.',
     },
@@ -404,12 +554,10 @@ CHANGES = {
             ('wh2_main_effect_character_mod_loyalty_all', 'faction_to_faction_own_unseen', 1.0),   # vanilla 2 -> 1 (v25)
             ('wh2_main_effect_force_stat_melee_attack_lords_heroes', FORCE, 5.0),
             ('wh2_main_effect_force_stat_melee_defence_lords_heroes', FORCE, 5.0),
-            (E + 'dreadlords_poison', FORCE, 1.0),
         ],
         'name': 'Ruthless Ambitions',
         'description': ("Every Druchii noble schemes against every other, and only the most ruthless survive to command. "
-                        "Those who rise are deadly blade-masters, and the Dreadlords coat their blades with venom, for "
-                        "honour is a weakness of the Asur."),
+                        "Those who rise are deadly blade-masters, for honour is a weakness of the Asur."),
     },
     'wh2_main_tech_def_2_3_1': {                        # Hardship & Cruelty -> Frontier Punishment Duty
         'replace': [
@@ -673,6 +821,16 @@ LORE = {
     'wh2_main_tech_def_1_3_3': "She steps into the Cauldron a maiden and climbs out a Bride of Khaine. Pity whoever touches her next.",
     'wh2_main_tech_def_2_0_0': "Let them storm the walls. The city's own sons have stood on them since birth, and know where every corpse will fall.",
     'wh2_main_tech_def_3_0_0': "Every chain forged in Naggaroth binds a slave, and every slave binds a kingdom. In time the whole world will wear our iron.",
+    'wh2_main_tech_def_3_1_0': "Fear the enemy if you must. Fear the Witch King more.",
+    'wh2_main_tech_def_3_1_2': "Kill the general and the Black Guard will not break. They will only stop caring whether they live.",
+    'wh2_main_tech_def_3_1_3': "A Cold One knows its rider by the smell of blood. A Dreadlord makes sure it never forgets.",
+    'wh2_main_tech_def_3_3_3': "Placeholder: to be decided.",
+    'wh2_main_tech_def_3_1_1': "Nothing stirs in the Chaos Wastes that the Convent does not see. Nothing stirs in Naggaroth that it does not report.",
+    'wh2_main_tech_def_3_3_0': "Khaine's altars are never dry. The temples see to that, and the Witch King lets them.",
+    'wh2_main_tech_def_3_2_3': "Placeholder: to be decided.",
+    'wh2_main_tech_def_3_2_0': "The crowd cheers for the Hydra. The Beastmaster cheers for whatever is left standing.",
+    'wh2_main_tech_def_3_2_2': "Placeholder: to be decided.",
+    'wh2_main_tech_def_3_3_1': "Black steel, mixed with sacrificial blood and etched with powerful runes, makes the best armour produced in Naggarond.",
     # Era 3
     'wh2_main_tech_def_2_1_0': "We march by night, kill by night, and are gone by dawn. The Asur call it cowardice. The dead call it nothing at all.",
     'wh2_main_tech_def_2_1_1': "Forged in Har Ganeth, quenched in slave blood. The blood is not strictly necessary, but the smiths insist.",
@@ -729,8 +887,53 @@ for set_key, members in UNIT_SETS.items():
         add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
             unit_record=u, unit_set=set_key)
 ca_sets = {r['key'] for r in table(db, 'unit_sets_tables')}
+_subtypes = {r['key'] for r in table(db, 'agent_subtypes_tables')}
+_rituals = {r['key'] for r in table(db, 'rituals_tables')}
 _phases = {r['id'] for r in table(db, 'special_ability_phases_tables')}
 _abilities = {r['key'] for r in table(db, 'unit_abilities_tables')}
+
+# New abilities (v42): a copy of a CA ability (same auto-deactivate flags, display and timing) with its own stats.
+_ua = {r['key']: r for r in table(db, 'unit_abilities_tables')}
+_usa = {r['key']: r for r in table(db, 'unit_special_abilities_tables')}
+_uids = {r['unique_id'] for r in _usa.values()}
+for new_key, (template, name, tooltip, stats, display_from) in NEW_ABILITIES.items():
+    uid = zlib.crc32(new_key.encode()) & 0x7fffffff
+    while uid in _uids:
+        uid += 1
+    _uids.add(uid)
+    add('unit_abilities_tables', **dict(_ua[template], key=new_key, requires_effect_enabling=True))
+    add('unit_special_abilities_tables', **dict(_usa[template], key=new_key, unique_id=uid))
+    link = next(r for r in table(db, 'special_ability_to_special_ability_phase_junctions_tables') if r['special_ability'] == template)
+    phase = next(r for r in table(db, 'special_ability_phases_tables') if r['id'] == link['phase'])
+    display = next(r for r in table(db, 'special_ability_phases_tables') if r['id'] == display_from)['phase_display']
+    add('special_ability_phases_tables', **dict(phase, id=new_key, phase_display=display))
+    add('special_ability_to_special_ability_phase_junctions_tables', **dict(link, special_ability=new_key, phase=new_key))
+    for r in table(db, 'special_ability_to_auto_deactivate_flags_tables'):
+        if r['special_ability'] == template:
+            add('special_ability_to_auto_deactivate_flags_tables', **dict(r, special_ability=new_key))
+    for stat, value, how in stats:
+        add('special_ability_phase_stat_effects_tables', phase=new_key, stat=stat, value=value, how=how)
+    loc[f'unit_abilities_onscreen_name_{new_key}'] = name
+    loc[f'unit_abilities_tooltip_text_{new_key}'] = tooltip
+    loc[f'special_ability_phases_onscreen_name_{new_key}'] = name + '!'
+    _abilities.add(new_key)
+for new_key, (template, name, tooltip, intercept, flags) in ABILITY_COPIES.items():   # v49
+    uid = zlib.crc32(new_key.encode()) & 0x7fffffff
+    while uid in _uids:
+        uid += 1
+    _uids.add(uid)
+    add('unit_abilities_tables', **dict(_ua[template], key=new_key, requires_effect_enabling=True))
+    add('unit_special_abilities_tables', **dict(_usa[template], key=new_key, unique_id=uid, target_intercept_range=intercept))
+    for r in table(db, 'special_ability_to_special_ability_phase_junctions_tables'):
+        if r['special_ability'] == template:
+            add('special_ability_to_special_ability_phase_junctions_tables', **dict(r, special_ability=new_key))
+    _flags = [r['deactivate_flag'] for r in table(db, 'special_ability_to_auto_deactivate_flags_tables')
+              if r['special_ability'] == template]
+    for f in _flags + [f for f in flags if f not in _flags]:
+        add('special_ability_to_auto_deactivate_flags_tables', deactivate_flag=f, special_ability=new_key)
+    loc[f'unit_abilities_onscreen_name_{new_key}'] = name
+    loc[f'unit_abilities_tooltip_text_{new_key}'] = tooltip
+    _abilities.add(new_key)
 def emit_set_rows(effect, kind, bonus, sets):
     keys = [effect if len(sets) == 1 else f'{effect}_{i}' for i in range(len(sets))]   # junction keys, one per set
     for key, s in zip(keys, sets):
@@ -756,7 +959,7 @@ def emit_set_rows(effect, kind, bonus, sets):
 TWINS = {}                                              # effect -> its hidden twin (same value on the same rows)
 for effect, (template, kind, bonus, unit_set, text) in NEW_EFFECTS.items():
     sets = GROUPS.get(unit_set, (unit_set,)) if unit_set else ()
-    assert kind in ('text', 'basic', 'context', 'agent') or (sets and all(s in UNIT_SETS or s in ca_sets for s in sets)), (effect, unit_set)
+    assert kind in ('text', 'basic', 'context', 'agent', 'agent_subtype', 'ritual', 'subculture') or (sets and all(s in UNIT_SETS or s in ca_sets for s in sets)), (effect, unit_set)
     add('effects_tables', **dict(fx[template], effect=effect))
     loc[f'effects_description_{effect}'] = text
     if kind == 'text':
@@ -771,6 +974,20 @@ for effect, (template, kind, bonus, unit_set, text) in NEW_EFFECTS.items():
         continue
     if kind == 'agent':                                 # CA: wh2_dlc14_effect_agent_recruitment_xp_def_master
         add('effect_bonus_value_agent_junction_tables', effect=effect, bonus_value_id=bonus[0], agent=bonus[1])
+        continue
+    if kind == 'agent_subtype':                         # CA: wh2_dlc13_faction_trait_wulfhart_recruit (bonus, [subtypes])
+        for s in bonus[1]:
+            assert s in _subtypes, s
+            add('effect_bonus_value_agent_subtype_junctions_tables', bonus_value_id=bonus[0], effect=effect, subtype=s)
+        continue
+    if kind == 'subculture':                            # CA: wh2_main_faction_political_diplomacy_mod_technology_dark_elves
+        for s in bonus[1]:                              # (bonus, [subcultures])
+            add('effect_bonus_value_subculture_junctions_tables', bonus_value_id=bonus[0], effect=effect, subculture=s)
+        continue
+    if kind == 'ritual':                                # CA: wh2_twa03_effect_cooldown_mod_ritual_def_hekarti (bonus, [rites])
+        for r in bonus[1]:
+            assert r in _rituals, r
+            add('effect_bonus_value_ritual_junctions_tables', bonus_value_id=bonus[0], effect=effect, ritual=r)
         continue
     shown = [s for s in sets if s not in HIDDEN_SETS]
     hidden = [s for s in sets if s in HIDDEN_SETS]
@@ -916,6 +1133,24 @@ for gate, new in gates.items():
     for req in requires[gate]:
         add('technology_required_technology_junctions_tables', technology=new, required_technology=replaced.get(req, req))
     node_row(gate, technology_key=new)
+# Upgrade IV (v50, author 2026-12-03): a fourth era gate below Era 4 (tier 12, the gates' column), like CA's three: a
+# copy of Upgrade III's row (icon), 100 RP and a gold cost (CA: 2,000 / 5,000 / 12,500), no arrows in (CA's gates have
+# none either: requirements only). Needs Dread Majesty, Arenas of Naggaroth and Cult of Khaine Ascends. Effect for now:
+# the gates' own Black Ark growth (CA: +3 / +5 / +8).
+UPGRADE_IV = 'druchii_tech_def_4_0_0'
+UPGRADE_IV_REQUIRES = ('wh2_main_tech_def_3_1_0', 'wh2_main_tech_def_3_2_0', 'wh2_main_tech_def_3_3_0')
+copy_tech('wh2_main_tech_def_3_0_0', UPGRADE_IV, 'Upgrade IV',
+          "The empire of the Witch King stands complete, and the Druchii look beyond Naggaroth for what to take next.")
+loc[f'technologies_short_description_{UPGRADE_IV}'] = "Placeholder: to be decided."
+add('technology_effects_junction_tables', technology=UPGRADE_IV, effect='wh_main_effect_blackark_growth_tech',
+    effect_scope=FORCE, value=10.0)
+for req in UPGRADE_IV_REQUIRES:
+    assert req in replaced, req
+    add('technology_required_technology_junctions_tables', technology=UPGRADE_IV, required_technology=replaced[req])
+assert not any(n['tier'] == 12 for n in nodes.values() if n['technology_node_set'] == NODE_SET)
+add('technology_nodes_tables', **dict(nodes['wh2_main_tech_def_3_0_0'], key='druchii_tech_node_def_4_0_0',
+                                      technology_key=UPGRADE_IV, tier=12, research_points_required=100,
+                                      cost_per_round=25000))
 # A replaced tech that is itself a gate keeps its requirements (remapped).
 for tech, new in replaced.items():
     for req in requires.get(tech, []):
@@ -939,7 +1174,7 @@ for r in list(out_tables.get('technology_effects_junction_tables', [])):
     MOUNT_BUNDLES[tech] = bundle
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=bundle, effect_key=TWINS[r['effect']],
         effect_scope='force_to_force_own', value=r['value'], advancement_stage='start_turn_completed')
-EXPECTED_MOUNT_TECHS = {'druchii_tech_def_2_3_0', 'druchii_tech_def_2_3_1', 'druchii_tech_def_2_3_2', 'wh2_main_tech_def_2_1_1'}
+EXPECTED_MOUNT_TECHS = {'druchii_tech_def_2_3_1', 'druchii_tech_def_2_3_2', 'wh2_main_tech_def_2_1_1'}
 assert set(MOUNT_BUNDLES) == EXPECTED_MOUNT_TECHS, ('update MOUNT_TECHS in druchii_tech_tree.lua', sorted(MOUNT_BUNDLES))
 print('mount bundles:', MOUNT_BUNDLES)
 

@@ -513,3 +513,20 @@ User mods Total War: Warhammer III with RPFM.
   Soul Harvesters gives Soul Hunters (Frenzy kept, no poison), Northern Watchtower Rotation gives the Dreadspears
   Defensive Stance (no Expert Charge Defence, no Bleakswords melee defence), renames Har Ganeth's Finest and Dread
   Citadels, Empire of Chains takes Blood & Death's income, and the three Era 4 Society techs are empty placeholders.
+
+- 2026-12-03 (tech tree v41-v51, new Druchii_Hag-Graef_MOD and Druchii_Har-Ganeth_MOD, magic items v2, characters,
+  Naggarond, Malekith, TEST): **Era 4** reworked (Dread Majesty, Eyes of the Dark Convent, The Witch King's Guard,
+  Dreadlords Harnessing for War, Arenas of Naggaroth, Cult of Khaine Ascends, Bloodforged Platemail, placeholders,
+  new gate **Upgrade IV**); new effect kinds agent_subtype, ritual, subculture and ability copies (Dreadspears'
+  Defensive Stance only near a lord or hero). **Dreadlord poison** left the tech tree: a unit-set phase and then a
+  character bundle never showed on the character; it is now the female Dreadlord's skill **Envenomed Blades** (rank 8),
+  and the male Dreadlord gets **Watchtower Veteran** (CA's Wall Veteran) in the same slot. **Hag Graef:** the Malus rite
+  can call a Slavemaster. **Har Ganeth:** Tullaris Dreadbringer, a lords-only follower (Frenzy and Terror for the
+  Executioners), given to Hellebron after two conquered provinces; set up like Malus's followers after the
+  unique_to_world flag stopped him being re-equipped. Hellebron's starting army: 3 Dreadspears and the Sisters out, 2
+  Witch Elves and The Hellebronai in, with the faction-screen preview through Mixu. **Magic items:** Black Staff
+  intensity only for the Dark Magic and Slaanesh lores; The First Draich. The Cult's legacy Convent Black Staff now
+  mirrors the modded Black Staff. **Naggarond:** Doomfire Warlocks in Malekith's army, the starting Sorceress becomes a
+  Slavemaster; Cult and Naggarond start-of-campaign diplomacy deferred for AI factions. **Malekith:** Eternal Hatred
+  free (`cm:character_details_add_skill_point`). **TEST:** no fog of war; modded items into the pool, followers onto a
+  character who can take them, legendary lords' quest items equipped. New repo tool `tools/startpos_armies.py`.

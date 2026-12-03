@@ -20,6 +20,7 @@ local STARTING_UNITS = {
 	"wh2_main_def_inf_dreadspears_0",
 	"wh2_main_def_inf_black_guard_0",  -- Black Guard of Naggarond x2
 	"wh2_main_def_inf_black_guard_0",
+	"wh2_dlc10_def_cav_doomfire_warlocks_0",   -- Doomfire Warlocks (2026-12-03, author)
 }
 
 core:add_ui_created_callback(function()

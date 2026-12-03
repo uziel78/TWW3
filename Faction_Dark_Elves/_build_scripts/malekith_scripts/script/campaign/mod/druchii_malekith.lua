@@ -7,15 +7,30 @@
 -- wh3_campaign_innate_trait_reset.lua. It's checked on the first tick (covers new campaigns and
 -- existing saves) and at the start of every Dark Elf faction's turn (covers a Malekith who
 -- respawns or joins another faction).
+--
+-- Eternal Hatred (2026-12-03, author): Malekith also gets the skill wh2_main_skill_def_generic_eternal_hatred for free
+-- with CA's cm:character_details_add_skill_point (as CA's victory objectives give the Immortality skill, and as the
+-- innate swap above), once, in the same checks. v1 used cm:force_add_skill (not a CA function); v2 used cm:add_skill,
+-- which ran but left him without the skill (log: "has it now: false").
 
 local MALEKITH_SUBTYPE = "wh2_main_def_malekith"
 local VANILLA_INNATE = "wh2_main_skill_innate_def_malekith"
 local NEW_INNATE = "druchii_malekith_skill_innate"
 local DARK_ELF_SUBCULTURE = "wh2_main_sc_def_dark_elves"
+local ETERNAL_HATRED = "wh2_main_skill_def_generic_eternal_hatred"
+
+local LOG_FILE = "druchii_malekith_log.txt"           -- 2026-12-03: a log file, to see what happens in game
 
 local function log(msg)
 	if out then
 		out("[Druchii_Malekith_MOD] " .. msg)
+	end
+	local ok, file = pcall(io.open, LOG_FILE, "a")
+	if ok and file then
+		local turn = "?"
+		pcall(function() turn = tostring(cm:model():turn_number()) end)
+		file:write("[turn " .. turn .. "] " .. msg .. "\n")
+		file:close()
 	end
 end
 
@@ -33,10 +48,42 @@ local function swap_innate(character)
 	log("innate skill swapped for " .. character:faction():name() .. " (cqi " .. character:cqi() .. ")")
 end
 
-local function check_faction(faction)
+local function give_eternal_hatred(character)
+	if character:is_null_interface() or not character:character_subtype(MALEKITH_SUBTYPE) or character:has_skill(ETERNAL_HATRED) then
+		return
+	end
+	cm:character_details_add_skill_point(character:character_details(), ETERNAL_HATRED)
+	log("Eternal Hatred given to Malekith (" .. character:faction():name() .. "); has it now: "
+		.. tostring(character:has_skill(ETERNAL_HATRED)))
+end
+
+local function check_faction(faction, with_hatred)
 	local characters = faction:character_list()
 	for i = 0, characters:num_items() - 1 do
-		swap_innate(characters:item_at(i))
+		local character = characters:item_at(i)
+		swap_innate(character)
+		if with_hatred then
+			local ok, err = pcall(give_eternal_hatred, character)
+			if not ok then
+				log("ERROR giving Eternal Hatred: " .. tostring(err))
+			end
+		end
+	end
+end
+
+local function hatred_pass()
+	local factions = cm:model():world():faction_list()
+	for i = 0, factions:num_items() - 1 do
+		local faction = factions:item_at(i)
+		if faction:subculture() == DARK_ELF_SUBCULTURE then
+			local characters = faction:character_list()
+			for j = 0, characters:num_items() - 1 do
+				local ok, err = pcall(give_eternal_hatred, characters:item_at(j))
+				if not ok then
+					log("ERROR giving Eternal Hatred: " .. tostring(err))
+				end
+			end
+		end
 	end
 end
 
@@ -46,13 +93,21 @@ cm:add_first_tick_callback(function()
 		for i = 0, factions:num_items() - 1 do
 			local faction = factions:item_at(i)
 			if faction:subculture() == DARK_ELF_SUBCULTURE then
-				check_faction(faction)
+				check_faction(faction, false)
 			end
 		end
 	end)
 	if not ok then
 		log("ERROR on first tick: " .. tostring(err))
 	end
+	-- Eternal Hatred a moment after the first tick: CA adds skills to starting characters in a 0.2 s callback too
+	-- (wh_dlc06_karak_eight_peaks.lua); on the first tick itself nothing showed.
+	cm:callback(function()
+		local ok3, err3 = pcall(hatred_pass)
+		if not ok3 then
+			log("ERROR in the Eternal Hatred pass: " .. tostring(err3))
+		end
+	end, 0.5)
 
 	core:add_listener(
 		"druchii_malekith_innate_swap",
@@ -61,7 +116,7 @@ cm:add_first_tick_callback(function()
 			return context:faction():subculture() == DARK_ELF_SUBCULTURE
 		end,
 		function(context)
-			local ok2, err2 = pcall(check_faction, context:faction())
+			local ok2, err2 = pcall(check_faction, context:faction(), true)
 			if not ok2 then
 				log("ERROR on turn start: " .. tostring(err2))
 			end

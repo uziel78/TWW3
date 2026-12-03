@@ -1754,30 +1754,20 @@ assert all(s in _subtypes for s in STAFF_SUBTYPES), [s for s in STAFF_SUBTYPES i
 assert 'wh2_main_def_morathi' not in STAFF_SUBTYPES
 for _s in STAFF_SUBTYPES:
     add('ancillaries_included_agent_subtypes_tables', agent_subtype=_s, ancillary=CONVENT_STAFF)
-# v56 (user 2026-11-30, after CRASH 10 in the scripted check): flat bonuses on the item itself, no script and no
-# Slaanesh corruption scaling. Spell intensity +25 (replaces CA's +10) and spell targeting range +25% (own effect
-# over every lore group incl. Morathi's, as section 30, but with its own plain text). Bound spell and barrier +200 kept.
-STAFF_INTENSITY = 25.0
-STAFF_RANGE = 25.0
-CONVENT_STAFF_RANGE = 'druchii_cult_effect_convent_staff_spell_range'
-for r in table(db, 'ancillary_to_effects_tables'):
-    if r['ancillary'] == 'wh2_main_anc_arcane_item_black_staff':
-        value = STAFF_INTENSITY if r['effect'] == 'wh3_main_effect_spell_mastery' else r['value']
-        add('ancillary_to_effects_tables', **dict(r, ancillary=CONVENT_STAFF, value=value))
-add('ancillary_to_effects_tables', ancillary=CONVENT_STAFF, effect='wh3_main_effect_battle_barrier_health_add',
-    effect_scope='character_to_character_own', value=200.0)
-add('effects_tables', **dict(effects_by_key['wh3_main_effect_spell_targeting_range_all'], effect=CONVENT_STAFF_RANGE))
-for group in sorted(range_groups):
-    add('effect_bonus_value_special_ability_group_junctions_tables', bonus_value_id='target_intercept_range_mod',
-        effect=CONVENT_STAFF_RANGE, special_ability_group=group)
-loc[f'effects_description_{CONVENT_STAFF_RANGE}'] = 'Targeting range: %+n% for spells'
-add('ancillary_to_effects_tables', ancillary=CONVENT_STAFF, effect=CONVENT_STAFF_RANGE,
-    effect_scope='character_to_character_own', value=STAFF_RANGE)
-assert any(r['effect'] == 'wh3_main_effect_spell_mastery' and r['value'] == STAFF_INTENSITY
-           for r in out_tables['ancillary_to_effects_tables'] if r['ancillary'] == CONVENT_STAFF)
+# 2026-12-03 (author): the legacy copy IS the modded Black Staff now: exactly the effects CA's Black Staff has with
+# Druchii_Magic-Items_MOD (CA's rows, with that pack's overrides, plus its own rows: per-spell intensity +25% for the
+# Dark Magic and Slaanesh lores, spell range +25%, barrier +200), and CA's text. Read from the installed pack, so
+# build Druchii_Magic-Items_MOD first. (v56's flat intensity +25 and its own range effect are gone.)
+_items_pack = Pack(os.path.join(DATA, 'Druchii_Magic-Items_MOD.pack'))
+_STAFF = 'wh2_main_anc_arcane_item_black_staff'
+_mod_rows = [r for r in table(_items_pack, 'ancillary_to_effects_tables') if r['ancillary'] == _STAFF]
+assert _mod_rows, 'install Druchii_Magic-Items_MOD first (no Black Staff effects in it)'
+_staff_effects = {(r['effect'], r['effect_scope']): r for r in table(db, 'ancillary_to_effects_tables') if r['ancillary'] == _STAFF}
+_staff_effects.update({(r['effect'], r['effect_scope']): r for r in _mod_rows})
+for r in _staff_effects.values():
+    add('ancillary_to_effects_tables', **dict(r, ancillary=CONVENT_STAFF))
 loc[f'ancillaries_onscreen_name_{CONVENT_STAFF}'] = 'Black Staff'          # v58: was "Convent Black Staff"
-loc[f'ancillaries_colour_text_{CONVENT_STAFF}'] = (
-    "Black Staves cut for the Convent of Sorceresses, given by the Cult to those who please the Dark Prince.")
+loc[f'ancillaries_colour_text_{CONVENT_STAFF}'] = loc_vanilla.get(f'ancillaries_colour_text_{_STAFF}', '')
 loc[f'ancillaries_explanation_text_{CONVENT_STAFF}'] = ''
 
 # --------------------------------------------------------------------------

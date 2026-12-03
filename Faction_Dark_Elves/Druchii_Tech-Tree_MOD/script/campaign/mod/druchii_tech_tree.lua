@@ -320,7 +320,6 @@ core:add_listener("druchii_tech_campaign_veterans_turn", "FactionTurnStart",
 -- every army of a Dark Elf faction that has the tech, at its turn start for 2 turns and right after the research.
 -- Army work only (no characters read), so it is safe on any turn.
 local MOUNT_TECHS = {
-	druchii_tech_def_2_3_0 = "druchii_tech_bundle_mounts_def_2_3_0",    -- Ruthless Ambitions: Dreadlord poison
 	druchii_tech_def_2_3_1 = "druchii_tech_bundle_mounts_def_2_3_1",    -- Frontier Punishment Duty: leadership
 	druchii_tech_def_2_3_2 = "druchii_tech_bundle_mounts_def_2_3_2",    -- Khainite Fervour: Death Hag speed
 	wh2_main_tech_def_2_1_1 = "druchii_tech_bundle_mounts_def_2_1_1",   -- Black Iron Armour: armour
@@ -370,5 +369,27 @@ core:add_listener("druchii_tech_mounts_turn", "FactionTurnStart",
 			if not ok then
 				log("ERROR in mounted characters (" .. tech .. "): " .. tostring(err))
 			end
+		end
+	end, true)
+
+-- v48: an army raised during the turn (a newly recruited lord) gets the mount bundles at once, not next turn.
+core:add_listener("druchii_tech_mounts_new_army", "MilitaryForceCreated",
+	function(context)
+		local force = context:military_force_created()
+		return not force:is_null_interface() and is_dark_elf(force:faction()) and not force:is_armed_citizenry()
+	end,
+	function(context)
+		local ok, err = pcall(function()
+			local force = context:military_force_created()
+			local faction = force:faction()
+			for tech, bundle in pairs(MOUNT_TECHS) do
+				if has_tech(faction, tech) then
+					cm:apply_effect_bundle_to_force(bundle, force:command_queue_index(), 2)
+				end
+			end
+			log("Mounted characters (new army): " .. faction:name() .. ", force " .. force:command_queue_index())
+		end)
+		if not ok then
+			log("ERROR in mounted characters (new army): " .. tostring(err))
 		end
 	end, true)

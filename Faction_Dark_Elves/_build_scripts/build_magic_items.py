@@ -56,9 +56,28 @@ for s in STAFF_SUBTYPES:
     add('ancillaries_included_agent_subtypes_tables', agent_subtype=s, ancillary=BLACK_STAFF)
 vanilla_rows = [r for r in table(db, 'ancillary_to_effects_tables') if r['ancillary'] == BLACK_STAFF]
 assert any(r['effect'] == 'wh3_main_effect_spell_mastery' for r in vanilla_rows), vanilla_rows
+# v2 (author 2026-12-03): spell intensity only for Lore of Dark Magic and Lore of Slaanesh spells. CA's general row
+# (+10% for every spell) can't be deleted, so it is set to 0; the intensity comes from an own per-spell effect (bonus
+# spell_mastery_percentage_mod on each spell of the two lores, upgraded versions included: CA's pattern for "Spell
+# intensity +n% for Lore of Undeath spells").
+STAFF_LORE_INTENSITY = 'druchii_items_effect_black_staff_intensity_dark_slaanesh'
+STAFF_LORES = ('wh2_main_lore_dark_magic', 'wh2_main_lore_dark_magic_upgraded', 'wh3_main_lore_slaanesh',
+               'wh3_main_lore_slaanesh_upgraded')
 for r in vanilla_rows:
     if r['effect'] == 'wh3_main_effect_spell_mastery':
-        add('ancillary_to_effects_tables', **dict(r, value=STAFF_INTENSITY))   # same key: overrides CA's +10
+        add('ancillary_to_effects_tables', **dict(r, value=0.0))     # same key: overrides CA's +10 (v1: +25 for all)
+lore_spells = sorted({r['unit_special_abilities'] for r in table(db, 'special_ability_groups_to_unit_abilities_junctions_tables')
+                      if r['special_ability_groups'] in STAFF_LORES})
+abilities = {r['key'] for r in table(db, 'unit_abilities_tables')}
+assert lore_spells and all(s in abilities for s in lore_spells), lore_spells
+add('effects_tables', **dict(effects_by_key['wh3_dlc29_spell_intensity_undeath'], effect=STAFF_LORE_INTENSITY))
+for s in lore_spells:
+    add('effect_bonus_value_unit_ability_junctions_tables', effect=STAFF_LORE_INTENSITY,
+        bonus_value_id='spell_mastery_percentage_mod', unit_ability=s)
+loc[f'effects_description_{STAFF_LORE_INTENSITY}'] = 'Spell intensity: %+n% for Lore of Dark Magic and Lore of Slaanesh spells'
+add('ancillary_to_effects_tables', ancillary=BLACK_STAFF, effect=STAFF_LORE_INTENSITY,
+    effect_scope='character_to_character_own', value=STAFF_INTENSITY)
+print('Black Staff intensity: %d spells of' % len(lore_spells), STAFF_LORES)
 add('ancillary_to_effects_tables', ancillary=BLACK_STAFF, effect='wh3_main_effect_battle_barrier_health_add',
     effect_scope='character_to_character_own', value=STAFF_BARRIER)
 # Spell targeting range over every lore group (as CA's wh3_main_effect_spell_targeting_range_all), own key and text.
@@ -71,6 +90,28 @@ for group in sorted(range_groups):
 loc[f'effects_description_{STAFF_RANGE_EFFECT}'] = 'Targeting range: %+n% for spells'
 add('ancillary_to_effects_tables', ancillary=BLACK_STAFF, effect=STAFF_RANGE_EFFECT,
     effect_scope='character_to_character_own', value=STAFF_RANGE)
+
+# --------------------------------------------------------------------------
+# The First Draich (2026-12-03, author): rare Dark Elf magic weapon. Melee attack +10, armour-piercing damage +30 and
+# the Executioner attribute (CA's own item effect wh3_dlc24_effect_attribute_enable_executor: executes enemies below
+# 20% hit points). A copy of CA's Crimson Death row (Dark Elves only, drops normally), rare.
+# --------------------------------------------------------------------------
+DRAICH = 'druchii_items_anc_weapon_the_first_draich'
+_crimson = next(r for r in table(db, 'ancillaries_tables') if r['key'] == 'wh2_main_anc_weapon_crimson_death')
+add('ancillaries_tables', **dict(_crimson, key=DRAICH, uniqueness_score=150))
+add('ancillary_info_tables', ancillary=DRAICH)
+for r in table(db, 'ancillary_to_included_agents_tables'):
+    if r['ancillary'] == 'wh2_main_anc_weapon_crimson_death':
+        add('ancillary_to_included_agents_tables', **dict(r, ancillary=DRAICH))
+for effect, value in (('wh_main_effect_character_stat_melee_attack', 10.0), ('wh_main_effect_character_stat_ap_damage', 30.0),
+                      ('wh3_dlc24_effect_attribute_enable_executor', 1.0)):
+    assert effect in effects_by_key, effect
+    add('ancillary_to_effects_tables', ancillary=DRAICH, effect=effect, effect_scope='character_to_character_own', value=value)
+loc[f'ancillaries_onscreen_name_{DRAICH}'] = 'The First Draich'
+loc[f'ancillaries_colour_text_{DRAICH}'] = (
+    'This weapon claimed the first victim during the great sacrifice which led to the creation of the Executioners, '
+    'and it has thirsted for blood ever since.')
+loc[f'ancillaries_explanation_text_{DRAICH}'] = ''
 
 # --------------------------------------------------------------------------
 # Write

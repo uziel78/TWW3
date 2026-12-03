@@ -758,9 +758,15 @@ for tier, skill in enumerate(('flaying_lash', 'ammunition_train', 'drilled_loade
 new_skill('wh3_main_skill_sla_exalted_keeper_of_secrets_unique_feasting_on_fear', OV + 'feasting_on_fear',
           name='Feasting on Fear', description="The terror of the pens is meat and drink to the Slavemaster.")
 add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_feasting_on_fear', OV + 'feasting_on_fear', 3, 10)
+# 2026-12-03 (author): the arrow from the tier-9 skill (a REQUIRED link, a copy of the line's own tier 8 -> 9 link;
+# Beastslaver's link went with its node).
+_l3 = sorted((n['tier'], n['key']) for n in set_nodes(SLAVER_SET) if n['indent'] == 3)
+_t9 = next(k for t, k in _l3 if t == 9)
+_link = next(r for r in out_tables['character_skill_node_links_tables'] if r['child_key'] == _t9)
+add('character_skill_node_links_tables', **dict(_link, parent_key=_t9, child_key=f'{SLAVER_SET}__overseer_feasting_on_fear'))
 
 # Campaign line (the Master's hero line): Train Army -> Taskmaster, Assault Units -> Slave Pens; Master of Works and
-# Labour Gangs added; Boost Income, Damage Walls, Wound and Specialist stay.
+# (Labour Gangs, added 2026-11-29, removed 2026-12-03 by the author); Boost Income, Damage Walls, Wound and Specialist stay.
 SLAVES_PER_TURN = 'wh3_main_effect_agent_action_passive_def_slaves_effect'     # "Slaves: n per turn" (as the Assassin's)
 SLAVE_INCOME = 'wh3_main_effect_economy_gdp_mod_slaves'
 PROVINCE = 'character_to_region_own_provincewide'
@@ -780,15 +786,11 @@ new_skill('wh2_dlc09_skill_tmb_necrotect_master_constructor', OV + 'master_of_wo
           drop=_all_effects('wh2_dlc09_skill_tmb_necrotect_master_constructor'),
           extra=[(1, 'wh_main_effect_building_construction_cost_mod', PROVINCE, -10.0),
                  (2, 'wh_main_effect_building_construction_cost_mod', PROVINCE, -20.0)])
-new_skill('wh2_dlc12_skill_skv_engineer_unique_4', OV + 'labour_gangs', name='Labour Gangs',
-          description='Gangs in chains work through the night under the lash.',
-          drop=_all_effects('wh2_dlc12_skill_skv_engineer_unique_4'),
-          extra=[(1, 'wh2_main_effect_building_construction_time_mod_all', PROVINCE, -15.0)])
+# Labour Gangs removed (2026-12-03, author).
 _line5 = {n['character_skill_key']: n for n in set_nodes(SLAVER_SET) if n['indent'] == 5}
 _line5['wh2_main_skill_all_hero_assist_army_training']['character_skill_key'] = OV + 'taskmaster'
 _line5['wh2_main_skill_all_hero_hinder_army_assault_units']['character_skill_key'] = OV + 'slave_pens'
 add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_master_of_works', OV + 'master_of_works', 5, 6)
-add_node(SLAVER_SET, f'{SLAVER_SET}__overseer_labour_gangs', OV + 'labour_gangs', 5, 7)
 
 # Followers (user 2026-11-29; slavemaster_followers.py, shared with Druchii_Units_MOD): five Dark Elf followers may go to
 # engineers, and three captives of his own come with his skills (the vanilla version copies these grants too).
@@ -1266,6 +1268,28 @@ for M in CHARACTER_MAPS:
             src.sort(key=lambda r: not r['faction'].startswith(('wh2_main_def', 'wh3_main_sla')))
             add('units_custom_battle_permissions_tables', **dict(src[0], unit=new, faction=FACTION))
 print('custom-battle portrait rows:', len(out_tables.get('units_custom_battle_permissions_tables', [])))
+# Slavemaster unit card (2026-12-03, author: the building browser's card was the High Beastmaster's): he was copied
+# from a LORD, so his custom-battle rows said general_unit (a lord) and his land units used the Beastmaster's texts.
+# Hero rows (general_unit False, as the other hero copies) and his own short / long description texts.
+SLAVER_SHORT = 'druchii_cult_unit_short_text_def_cha_slaver'
+SLAVER_LONG = 'druchii_cult_unit_long_text_def_cha_slaver'
+_slaver_units = set(M_SLAVER.values())
+for r in out_tables['units_custom_battle_permissions_tables']:
+    if r['unit'] in _slaver_units:
+        r['general_unit'] = False
+for r in out_tables['land_units_tables']:
+    if r['key'] in _slaver_units:
+        r['short_description_text'], r['historical_description_text'] = SLAVER_SHORT, SLAVER_LONG
+add('unit_description_short_texts_tables', key=SLAVER_SHORT)
+add('unit_description_historical_texts_tables', key=SLAVER_LONG)
+loc[f'unit_description_short_texts_text_{SLAVER_SHORT}'] = (
+    'With net, lash and spear the Slavemaster drives the chained masses that feed the cities of Naggaroth.')
+loc[f'unit_description_historical_texts_text_{SLAVER_LONG}'] = (
+    "Every Druchii city rests on the backs of its slaves, and the Slavemasters see that those backs never straighten. "
+    "Part overseer, part slaver, they run the pens, the quarries and the slave markets, and when they take the field "
+    "they bring the tools of their trade: snares and nets for the quarry, the lash for anyone who falters, and a "
+    "spear for whoever refuses to kneel. Under a Slavemaster, the crossbow companies never run short of bolts, and "
+    "the building works of the cities never stop.")
 
 # Every renamed key that is used must also be defined (an orphan reference can crash the game).
 DEFINING = {'agent_subtypes_tables': 'key', 'main_units_tables': 'unit', 'land_units_tables': 'key',
@@ -1337,6 +1361,46 @@ for building in SLAVE_BUILDINGS:
                               (SLAVER_CAP, 'faction_to_faction_own_unseen', 1.0)):
         add('building_effects_junction_tables', building=building, effect=eff, effect_scope=scope, value=value,
             value_damaged=0.0, value_ruined=0.0, context_requirement='IsFactionMorathi')
+
+# --------------------------------------------------------------------------
+# Dreadlords, every faction (2026-12-03, author): Envenomed Blades, poisoned melee attacks (CA's character effect
+# wh_main_effect_character_stat_enable_poison_attacks, the one items and skills use; melee only, the crossbow
+# keeps its plain bolts). Last skill of the top line of both vanilla Dreadlord trees (tier 8, after Ward of
+# Hekarti), one level, from rank 8. Moved here from the tech tree's Ruthless Ambitions (Druchii_Tech-Tree_MOD v49).
+# --------------------------------------------------------------------------
+ENVENOMED = 'druchii_chars_skill_def_dreadlord_envenomed_blades'
+ENVENOMED_RANK = 8
+new_skill('wh2_main_skill_def_generic_ward_of_khaine', ENVENOMED, name='Envenomed Blades',
+          description='The Dreadlords coat their blades with venom, for honour is a weakness of the Asur.',
+          drop=_all_effects('wh2_main_skill_def_generic_ward_of_khaine'),
+          extra=[(1, 'wh_main_effect_character_stat_enable_poison_attacks', 'character_to_character_own', 1.0)],
+          image='wh2_main_character_abilities_dark_venom.png')
+for _t in ('character_skills_tables', 'character_skill_level_details_tables'):
+    for _r in out_tables[_t]:
+        if _r.get('key', _r.get('skill_key')) == ENVENOMED:
+            _r['unlocked_at_rank'] = ENVENOMED_RANK
+# 2026-12-03 (author): poison only for the sword Dreadlord (the female Dreadlord: sword, no crossbow); the male
+# Dreadlord (sword and repeater crossbow) gets Watchtower Veteran in the same slot instead: CA's Wall Veteran passive
+# (Cathay's Gate Master: after standing still a while, missile range x1.4, armour-piercing missile damage x1.25,
+# missile resistance +15%; reset by moving). Same template (Ward of Khaine: one level, rank row), the Gate Master's
+# icon; CA's own skill also disables one of his abilities, so it isn't copied.
+WALL_VETERAN = 'druchii_chars_skill_def_dreadlord_watchtower_veteran'
+new_skill('wh2_main_skill_def_generic_ward_of_khaine', WALL_VETERAN, name='Watchtower Veteran',
+          description=("Years on the walls of the northern watchtowers, loosing bolt after bolt into the hordes of Chaos, "
+                       "have taught him to hold his ground and pick his mark."),
+          drop=_all_effects('wh2_main_skill_def_generic_ward_of_khaine'),
+          extra=[(1, 'wh3_cp1_effect_ability_enable_defensive_tactician', 'character_to_character_own', 1.0)],
+          image='wh3_cp1_skill_cth_gate_master_unique_defensive_tactician.png')
+for _t in ('character_skills_tables', 'character_skill_level_details_tables'):
+    for _r in out_tables[_t]:
+        if _r.get('key', _r.get('skill_key')) == WALL_VETERAN:
+            _r['unlocked_at_rank'] = ENVENOMED_RANK
+for _set, _skill, _name in (('wh2_main_skill_node_set_def_dreadlord', WALL_VETERAN, 'watchtower_veteran'),
+                            ('wh2_main_skill_node_set_def_dreadlord_fem', ENVENOMED, 'envenomed_blades')):
+    _top = {NODES_V[i['item']]['tier'] for i in T('character_skill_node_set_items_tables')   # vanilla set
+            if i['set'] == _set and not i['mod_disabled'] and NODES_V[i['item']]['indent'] == 0}
+    assert 8 not in _top and 7 in _top, (_set, sorted(_top))
+    add_node(_set, f'{_set}__{_name}', _skill, 0, 8)
 
 # --------------------------------------------------------------------------
 # Portrait settings for the new art sets (v4 format, entries copied from vanilla, ids renamed)

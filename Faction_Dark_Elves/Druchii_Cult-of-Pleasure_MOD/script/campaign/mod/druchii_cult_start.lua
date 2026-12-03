@@ -478,6 +478,69 @@ local function swap_quintex_building()
 	log("no " .. OLD_BUILDING .. " found at Quintex, building unchanged")
 end
 
+local DIPLOMACY_PENDING = "druchii_cult_start_diplomacy_pending"
+
+local function faction_is_human(key)
+	local f = cm:get_faction(key)
+	return f and not f:is_null_interface() and f:is_human()
+end
+
+-- The Cult's starting diplomacy (was inline in the first tick until 2026-12-03).
+local function start_diplomacy(when)
+	log("start diplomacy (" .. when .. ")")
+	local ok, err
+	-- Start allied with N'Kari (Seducers of Slaanesh): peace first, then a military alliance,
+	-- the way CA's Chaos invasion episode allies factions.
+	ok, err = pcall(function()
+		local nkari = cm:get_faction(NKARI_FACTION_KEY)
+		if not nkari or nkari:is_null_interface() or nkari:is_dead() then
+			log("N'Kari's faction not found, no alliance")
+			return
+		end
+		cm:force_make_peace(FACTION_KEY, NKARI_FACTION_KEY)
+		cm:force_alliance(FACTION_KEY, NKARI_FACTION_KEY, true)
+		log("allied with N'Kari (" .. NKARI_FACTION_KEY .. ")")
+		-- Permanent relations bonus both ways (+75 each, DB bundles), so the alliance holds.
+		cm:apply_effect_bundle(PACT_CULT_BUNDLE, FACTION_KEY, 0)
+		cm:apply_effect_bundle(PACT_NKARI_BUNDLE, NKARI_FACTION_KEY, 0)
+		log("pact relations bundles applied")
+	end)
+	if not ok then
+		log("ERROR on first tick (N'Kari pact): " .. tostring(err))
+	end
+	-- The Cult of Excess starts as the Cult's vassal.
+	ok, err = pcall(make_excess_vassal)
+	if not ok then
+		log("ERROR on first tick (Cult of Excess vassal): " .. tostring(err))
+	end
+	-- Trade agreements with N'Kari and the Cult of Excess.
+	ok, err = pcall(make_pact_trade_agreements)
+	if not ok then
+		log("ERROR on first tick (trade agreements): " .. tostring(err))
+	end
+	-- Starting Allegiance both ways with N'Kari and the Cult of Excess: CA grants Allegiance only
+	-- through payloads, so it comes as incidents. A moment after the first tick, once the
+	-- alliance and vassalage are in place.
+	cm:callback(function()
+		local ok2, err2 = pcall(grant_pact_allegiance)
+		if not ok2 then
+			log("ERROR granting Allegiance: " .. tostring(err2))
+		end
+	end, 1)
+	cm:set_saved_value(DIPLOMACY_PENDING, false)
+end
+
+core:add_listener("druchii_cult_start_diplomacy_deferred", "FactionTurnEnd",
+	function(context)
+		return context:faction():is_human() and cm:get_saved_value(DIPLOMACY_PENDING) == true
+	end,
+	function(context)
+		local ok, err = pcall(start_diplomacy, "end of " .. context:faction():name() .. "'s turn")
+		if not ok then
+			log("ERROR in the deferred start diplomacy: " .. tostring(err))
+		end
+	end, true)
+
 cm:add_first_tick_callback_new(function()
 	-- Only Immortal Empires.
 	if cm:get_campaign_name() ~= "main_warhammer" then
@@ -505,29 +568,14 @@ cm:add_first_tick_callback_new(function()
 	if not ok then
 		log("ERROR on first tick: " .. tostring(err))
 	end
-	-- Start allied with N'Kari (Seducers of Slaanesh): peace first, then a military alliance,
-	-- the way CA's Chaos invasion episode allies factions.
-	ok, err = pcall(function()
-		local nkari = cm:get_faction(NKARI_FACTION_KEY)
-		if not nkari or nkari:is_null_interface() or nkari:is_dead() then
-			log("N'Kari's faction not found, no alliance")
-			return
-		end
-		cm:force_make_peace(FACTION_KEY, NKARI_FACTION_KEY)
-		cm:force_alliance(FACTION_KEY, NKARI_FACTION_KEY, true)
-		log("allied with N'Kari (" .. NKARI_FACTION_KEY .. ")")
-		-- Permanent relations bonus both ways (+75 each, DB bundles), so the alliance holds.
-		cm:apply_effect_bundle(PACT_CULT_BUNDLE, FACTION_KEY, 0)
-		cm:apply_effect_bundle(PACT_NKARI_BUNDLE, NKARI_FACTION_KEY, 0)
-		log("pact relations bundles applied")
-	end)
-	if not ok then
-		log("ERROR on first tick (N'Kari pact): " .. tostring(err))
-	end
-	-- The Cult of Excess starts as the Cult's vassal.
-	ok, err = pcall(make_excess_vassal)
-	if not ok then
-		log("ERROR on first tick (Cult of Excess vassal): " .. tostring(err))
+	-- Diplomacy (N'Kari alliance, Cult of Excess vassal, trade, Allegiance): see start_diplomacy below. Now if the Cult
+	-- is a human player's; otherwise when the human player ends turn 1, so its war popups for other players (e.g.
+	-- Eataine asked about the war with the Cult's vassal) no longer come before the intro (2026-12-03, author).
+	if faction_is_human(FACTION_KEY) then
+		start_diplomacy("first tick")
+	else
+		cm:set_saved_value(DIPLOMACY_PENDING, true)
+		log("start diplomacy deferred to the end of the human player's turn 1")
 	end
 	-- Arathar's army: +3 Darkshards (Shields), +2 Reaper Bolt Throwers.
 	ok, err = pcall(reinforce_faction_leader, EXCESS_FACTION_KEY, EXCESS_EXTRA_UNITS, "Cult of Excess leader")
@@ -573,22 +621,8 @@ cm:add_first_tick_callback_new(function()
 	end, 0.5)
 	-- Bael'Sammon and his army are kept again (2026-11-29, author): the removal from v36 is undone, since
 	-- the army outside Lothern may be part of other factions' opening missions (e.g. Eltharion / Tyrion).
-	-- Trade agreements with N'Kari and the Cult of Excess.
-	ok, err = pcall(make_pact_trade_agreements)
-	if not ok then
-		log("ERROR on first tick (trade agreements): " .. tostring(err))
-	end
 	-- Extra starting heroes: a Sorceress (Dark) in Saphery, a Khainite Assassin near Ghrond.
 	spawn_starting_heroes()
-	-- Starting Allegiance both ways with N'Kari and the Cult of Excess: CA grants Allegiance only
-	-- through payloads, so it comes as incidents. A moment after the first tick, once the
-	-- alliance and vassalage are in place.
-	cm:callback(function()
-		local ok2, err2 = pcall(grant_pact_allegiance)
-		if not ok2 then
-			log("ERROR granting Allegiance: " .. tostring(err2))
-		end
-	end, 1)
 end)
 
 -- Cult of Pleasure Minor Cult in Ghrond (author 2026-11-30): on a new campaign, CA's Minor Cult "Cult of Pleasure"

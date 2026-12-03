@@ -1,84 +1,58 @@
 # Handoff: Faction_Dark_Elves
 
-Last updated: 2026-12-02. Rewrite this file at the end of every session; history goes in
+Last updated: 2026-12-03. Rewrite this file at the end of every session; history goes in
 [MOD_HISTORY.md](MOD_HISTORY.md).
 
 ## State
 
-- **Druchii_Cult-of-Pleasure_MOD v56.** The script is four files (`druchii_cult_core/events/recruitment/start.lua`,
-  sharing one environment table; Lua allows only 200 locals per file). Confirmed in game: the Ghrond Minor Cult (v54),
-  the Banner of Ghrond, no crash at turn 3 after v56.
-  - Convent Black Staff (v56): flat item effects (spell intensity +25, spell targeting range +25%, barrier +200, bound
-    Black Staff); the corruption-scaled script bonus is gone (CRASH 10). The rite still gives it (up to 6).
-  - `STEP_LOG = true` in `druchii_cult_events.lua` still writes step lines for Morathi's Will at the Cult's turn start;
-    switch it off once the author is happy the turn-3 crash is gone for good.
-- **Druchii_Cult-Characters_MOD.** The Cult's **Slavemaster** (engineer tab) and the **Depraved Noble** (the Cult's
-  own Master, champion tab still named "Master" by the author's choice; vanilla Master disabled for the Cult). The
-  Noble's tree is in `build_cult_characters.py` sections 3d/3e; author-confirmed in game.
-- **Druchii_Units_MOD.** Unit attributes and base-unit changes (2026-12-02: Doomfire Warlocks and Slaanesh's
-  Harvesters get Stalk; Bleakswords' shields 55% -> 65% missile block, which the Cult's Bleakswords copy picks up),
-  plus the **vanilla Slavemaster** for every Dark Elf faction except the Cult (derived from the built characters pack,
-  so build that pack first). Rebuilt 2026-12-02.
-- **Slavemaster (both versions, 2026-12-02):** Hunter's Trap (copy of Wulfhart's: ground-targeted, every enemy within
-  35 m held in place for 22 s; 1 use, +1 at skill levels 2 and 3) replaces Slaver's Net (keys still say slavers_net);
-  Feasting on Fear (CA's Keeper of Secrets passive) at line 3, tier 10.
-- **Druchii_Naggarond_MOD:** the Scourge of Khaine starts as Naggarond's vassal (`naggarond_faction_mod.lua` section 4,
-  data from `build_naggarond_vassals.py`): relations +75 both ways, trade agreement, Allegiance +66 both ways,
-  Nocrusith -1 Corsairs (Handbows) / +1 Black Guard / +2 Darkshards (Shields), level 6, his units rank 1-4, Phoenix Gate
-  at tier 2. Every step confirmed in the log on a new campaign; in-game values not yet looked at.
-- **Druchii_Hanil-Khar_MOD v1** (new): vassal tribute for human Dark Elf players; untested (a human Naggarond now has
-  a vassal from turn 1, so it pays out).
-- **Druchii_Tech-Tree_MOD v40:** the Dark Elf tech tree (one culture-wide tree, so it also reaches the Cult until
-  the Cult gets its own). Eras 1-3 reworked and many techs renamed (see `docs/TECH_TREE.md`); Era 4 started (Society: three empty
-  placeholders; Military and Beasts & Plunder vanilla). New effect kind `ability_enable` (CA abilities per unit set).
-  Builder `build_tech_tree.py`: unit GROUPS of small disjoint per-type sets (one portrait per unit in the tooltip),
-  effect kinds set / attribute / phase (poison) / ability_disable / agent / context / basic / text, `LORE` quotes
-  (short descriptions), `MOUNT_BUNDLES` for mounted characters. Script `druchii_tech_tree.lua`: Druchii Slave Raids,
-  City Guard, Supremacy & Treachery (Black Ark sight), Frontier Punishment Duty (Dreadlord armies' upkeep,
-  watchtower sight), mounted characters. Rules for any future tech tree: `docs/ENGINE_LESSONS.md` "Tech trees";
-  check builds with `tools/techcheck.py`.
-- **Druchii_Magic-Items_MOD v1** (new, 2026-12-02): the author's pack for items of non-named Dark Elves. CA's **Black
-  Staff** is upgraded there (spell intensity +25%, range +25%, barrier +200, rare, Sorceresses and Supreme Sorceresses
-  only: not Morathi or Malekith) and is the Cult rite's gift again. The Cult's old "Convent Black Staff" copy stays in
-  the Cult pack only for old saves (renamed "Black Staff"). The characters pack needs this pack installed.
-- **Druchii_Malekith_MOD v8:** Destroyer keeps CA's Discouraged and adds "Unmade!" hits (magical attacks removed,
-  ward save -15%, 15 s after the last hit); Armour of Midnight: physical resistance 35% on the item (shown in its
-  tooltip), wound recovery +3 turns, passive "The Burning King" (15% melee damage reflected); his first combat skill is
-  "Hotek's Armoury", his own copy of the Sea Dragon Cloak (armour +5).
-- **Druchii_Morathi_MOD v16**, unchanged. **Druchii_Cult-TEST_MOD v2**: any faction, every tech researched; the Cult's Quintex gets the
-  Halls of Ravaging (Depraved Noble). Remove it when the author says "remove TEST script" (ask before deleting).
-- **Script rule:** no character reads or changes during turn 1 except the first-tick setup itself. New character
-  features start on turn 2 (or at PendingBattle).
-- Tools: `tools/refcheck.py` on every pack. Builders need `tools/pylib` and `tools/schemas` (run from the masters with
-  `PYTHONPATH` and `TWPACK_SCHEMA` pointing there). Build order: Magic-Items pack, Cult pack, characters pack, Units pack (then the Cult pack again if a Units
-  land-unit change must reach the Cult's unit copies).
+- **Druchii_Tech-Tree_MOD v51.** Eras 1-4 reworked (tables in [TECH_TREE.md](TECH_TREE.md)); new gate **Upgrade IV**
+  (tier 12, 25,000 gold, needs Dread Majesty, Arenas of Naggaroth, Cult of Khaine Ascends; Black Ark growth +10 as a
+  placeholder). Open Era 4 slots: Placeholder 4, Black Arks, Outlaws 2 (no effects), Placeholder 3 (Khainite
+  leadership only). New effect kinds in `build_tech_tree.py`: `agent_subtype`, `ritual`, `subculture`, and
+  `ABILITY_COPIES` (a CA ability copied with all its phases plus extra deactivate flags: the Dreadspears' Defensive
+  Stance only near a lord or hero, 40 m). Dreadlord poison is no longer a tech. The script gives the mount bundles to
+  armies raised mid-turn too (MilitaryForceCreated).
+- **Druchii_Cult-Characters_MOD:** Dreadlord top line, tier 8, rank 8: female Dreadlord **Envenomed Blades** (poisoned
+  melee attacks), male Dreadlord **Watchtower Veteran** (CA's Wall Veteran passive). Slavemaster: Hunter's Trap,
+  Feasting on Fear (with its arrow), Labour Gangs removed.
+- **Druchii_Har-Ganeth_MOD (new):** Tullaris Dreadbringer, a lords-only follower (not Morathi): Frenzy + Causes Terror
+  for Har Ganeth Executioners in his lord's army. Given to Hellebron once Har Ganeth has conquered two new complete
+  provinces (popup for a human player). Set up like Malus's story followers (not `unique_to_world`, empty
+  subcategory). Hellebron's starting army: Bleakswords, Executioners, 2 Witch Elves, The Hellebronai, 2 Darkshards
+  (first tick of a new Immortal Empires campaign), with the faction-screen preview through Mixu's Unlocker
+  (`script/frontend/mod/druchii_har_ganeth_frontend.lua`).
+- **Druchii_Hag-Graef_MOD (new):** the Malus rite's hero choice can call a Slavemaster (fifth dilemma choice).
+- **Druchii_Magic-Items_MOD v2:** Black Staff intensity +25% only for Dark Magic and Slaanesh spells (24 spells), range
+  +25%, barrier +200, Sorceresses only; **The First Draich** (melee attack +10, armour-piercing +30, executor). The
+  Cult's legacy Convent Black Staff copy mirrors it exactly (kept for old saves).
+- **Druchii_Naggarond_MOD:** Doomfire Warlocks in Malekith's army (and the preview), the starting Sorceress replaced by
+  a Slavemaster (action points refilled), Scourge diplomacy deferred to the human's turn-1 end when Naggarond is AI.
+  The Cult's start diplomacy is deferred the same way.
+- **Druchii_Malekith_MOD:** Eternal Hatred given free (`cm:character_details_add_skill_point`), confirmed in game.
+- **Druchii_Cult-TEST_MOD:** any faction; every tech researched, no fog of war, settlement tier 5, gold/slaves, level
+  30, modded items into the pool, followers equipped on a character who may take them, legendary lords' quest items
+  equipped. Lists generated by `build_test.py`. Remove only when the author says "remove TEST script" (ask first).
+- **Script rule:** no character reads or changes during turn 1 except first-tick setup patterns that already work.
+- Tools: `tools/refcheck.py`, `tools/techcheck.py`, new `tools/startpos_armies.py` (lists a faction's starting armies).
+  Build order: Magic-Items, Cult, characters, Units (then Cult again if a Units land-unit change must reach the Cult).
 
 ## Pending in-game tests
 
-- Tech tree (new campaign with the TEST script, which now researches every tech): confirmed so far: all techs
-  researched, mounted-character bundles applied, tooltip portraits once each. Open: Dreadlord Poisoned Attacks didn't
-  show on the campaign unit card (same data pattern as CA's Aspiring Champions poison; check in battle); City Guard
-  when defending a settlement; Endless Toil construction cost; Frontier Punishment Duty upkeep and watchtower sight
-  (from turn 2); Black Ark sight; Warlocks without Frenzy; physical resistance vs Chaos; renamed techs' names.
-- Convent Black Staff: not equippable on Morathi; rite gift appears in the Cult's items.
-- Depraved Noble's new backgrounds (Lothern Renegade, Prolific Fiend, Masochist): about 19% of Nobles roll one.
-- Hanil-Khar tribute (turn 4 and every 4 turns, a Dark Elf player with a vassal).
-- Convent Black Staff tooltip (+25% on both lines) on a Supreme Sorceress.
-- Malekith: "Unmade!" on enemies Destroyer hits (magical attacks gone); "The Burning King" reflection; armour
-  tooltip 35%; Hotek's Armoury in his tree (new campaign).
-- Slavemaster: Hunter's Trap and Feasting on Fear (both versions); Black Staff from the Cult rite, not usable by
-  Morathi; Bleakswords 65% shield on the unit card; Warlocks Stalk; Dreadspears Defensive Stance; Soul Hunters.
-- Older: Names of Power dilemmas and titles, Cult of Excess start, High Temptress, Offer to the Dark Prince log.
+- Tullaris: unequip and re-equip on a lord (normal campaign, after the not-unique fix); TEST puts him on the leader.
+- Hellebron's army preview on the faction screen (needs Mixu's Unlocker) and her army in a new campaign.
+- Upgrade IV shows in a 13th row and unlocks after the three heads; Arenas lines on Medusas and Black Dragons.
+- Dreadspears' Defensive Stance switches off away from lords/heroes; Envenomed Blades / Watchtower Veteran in the
+  Dreadlord trees; Eyes of the Dark Convent relations line with Chaos and Norsca; Cold Ones upkeep -10%.
+- Older: City Guard, Endless Toil, Frontier Punishment Duty upkeep and watchtower sight, Black Ark sight, Hanil-Khar
+  tribute, Depraved Noble backgrounds, Names of Power dilemmas.
 
 ## Open questions / known gaps
 
-- CRASH 10's root cause is unknown: the crashing calls had succeeded on the same character one log line earlier.
-  Avoiding the code path fixed it.
-- The Depraved Noble's line 0 (mounts, Favour, Immortality, Mentor) was not reviewed.
-- The Pleasure Cult temples keep CA's unused Death Hag lines (a chain copy would break the Cult's victory objective).
-- Spawnmother uses physical resistance instead of health. The Dark Elf Raze is regrouped for every Dark Elf faction
-  except the Cult (a Dark Elf faction added by another mod would lose Raze).
+- Era 4: effects for Placeholder 4, Black Arks, Outlaws 2, Upgrade IV (ideas in TECH_TREE.md); Placeholder 3 name.
+- Dreadlord sword upgrade (Armour Destruction suggested), not built.
+- The First Draich's icon may be missing (CA item icons sit in a pack the tools can't read).
+- Kouran legendary hero: on hold. CRASH 10's root cause is still unknown (avoided).
 
 ## Pick up here
 
-Ask the author what's next for the Cult; optional: review the Depraved Noble's line 0, turn `STEP_LOG` off.
+Ask the author for the Era 4 placeholders' effects (and Upgrade IV's), then test the list above on a new campaign.

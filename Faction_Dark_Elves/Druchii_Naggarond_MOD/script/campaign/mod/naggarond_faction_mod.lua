@@ -1,5 +1,5 @@
 -- NAGGAROND-FACTION_MOD
--- 1. Reshapes Malekith's starting army in Immortal Empires.
+-- 1. Reshapes Malekith's starting army in Immortal Empires, and swaps the starting Sorceress for a Slavemaster.
 -- 2. Slave tribute: Naggarond receives 5% of the slaves other Dark Elf factions
 --    capture from battles and raiding. The other factions keep all of theirs.
 -- 4. The Scourge of Khaine starts as Naggarond's vassal (relations, trade, Allegiance), with a stronger
@@ -44,7 +44,7 @@ local UNITS_TO_REMOVE = {
 	"wh2_main_def_inf_darkshards_0",
 }
 
--- Result: 2 Darkshards (Shields), 3 Dreadspears, 2 Black Guard.
+-- Result: 2 Darkshards (Shields), 3 Dreadspears, 2 Black Guard, 1 Doomfire Warlocks (2026-12-03, author).
 -- If this changes, update the faction-screen preview list in
 -- script/frontend/mod/naggarond_faction_mod_frontend.lua too.
 local UNITS_TO_ADD = {
@@ -52,7 +52,68 @@ local UNITS_TO_ADD = {
 	"wh2_main_def_inf_black_guard_0",
 	"wh2_main_def_inf_darkshards_1",   -- Darkshards (Shields)
 	"wh2_main_def_inf_darkshards_1",
+	"wh2_dlc10_def_cav_doomfire_warlocks_0",
 }
+
+-- Starting hero (2026-12-03, author): the starting Sorceress becomes a Slavemaster (Druchii_Units_MOD's vanilla Dark Elf
+-- Slavemaster), as the Cult's starting Khainite Assassin becomes a Druchii Anointed. The Slavemaster is created first
+-- (next to the Sorceress) and the Sorceress removed only if that worked; no character list is read after the removal.
+-- Run a moment after the first tick, after the army changes.
+local SLAVEMASTER_TYPE = "engineer"
+local SLAVEMASTER_SUBTYPE = "druchii_units_slavemaster"
+
+local function replace_sorceress(faction)
+	local malekith = faction:faction_leader()
+	local sorceress, best = nil, nil
+	local characters = faction:character_list()
+	for i = 0, characters:num_items() - 1 do
+		local character = characters:item_at(i)
+		if character:character_type("wizard") and not character:is_faction_leader() and not character:has_military_force() then
+			local dx = character:logical_position_x() - malekith:logical_position_x()
+			local dy = character:logical_position_y() - malekith:logical_position_y()
+			local distance = dx * dx + dy * dy
+			if not best or distance < best then
+				sorceress, best = character, distance
+			end
+		end
+	end
+	if not sorceress then
+		log("no starting Sorceress found, nothing replaced")
+		return
+	end
+	local x, y = sorceress:logical_position_x(), sorceress:logical_position_y()
+	local subtype = sorceress:character_subtype_key()
+	local lookup = cm:char_lookup_str(sorceress)
+	local sx, sy = x, y
+	local ok, vx, vy = pcall(function()
+		return cm:find_valid_spawn_location_for_character_from_position(FACTION_KEY, x, y, false)
+	end)
+	if ok and type(vx) == "number" and vx >= 0 and type(vy) == "number" and vy >= 0 then
+		sx, sy = vx, vy
+	end
+	-- A character created this way starts with no action points (the Slavemaster couldn't move on turn 1); refill them
+	-- once he exists, as CA's rite_agent_spawn does for its spawned heroes (a one-off CharacterCreated listener). Like
+	-- CA's, the refill waits a moment ("we need to wait a tick for this to work"): refilling at once didn't stick.
+	core:add_listener("naggarond_slavemaster_created", "CharacterCreated",
+		function(context)
+			return context:character():faction():name() == FACTION_KEY
+				and context:character():character_subtype_key() == SLAVEMASTER_SUBTYPE
+		end,
+		function(context)
+			local cqi = context:character():command_queue_index()
+			cm:callback(function()
+				cm:replenish_action_points(cm:char_lookup_str(cqi))
+				log("Slavemaster action points refilled")
+			end, 0.2)
+		end, false)
+	local slavemaster = cm:create_agent(FACTION_KEY, SLAVEMASTER_TYPE, SLAVEMASTER_SUBTYPE, sx, sy, true)
+	if not slavemaster then
+		log("ERROR: the Slavemaster could not be created at " .. sx .. ", " .. sy .. " (is Druchii_Units_MOD enabled?); Sorceress kept")
+		return
+	end
+	cm:kill_character(lookup, false, true)
+	log("starting Sorceress (" .. subtype .. ") at " .. x .. ", " .. y .. " replaced by a Slavemaster at " .. sx .. ", " .. sy)
+end
 
 cm:add_first_tick_callback_new(function()
 	-- Only Immortal Empires; Realm of Chaos has no Malekith.
@@ -83,6 +144,13 @@ cm:add_first_tick_callback_new(function()
 	end
 
 	log("starting army updated")
+
+	cm:callback(function()
+		local ok, err = pcall(replace_sorceress, cm:get_faction(FACTION_KEY))
+		if not ok then
+			log("ERROR replacing the starting Sorceress: " .. tostring(err))
+		end
+	end, 0.3)
 end)
 
 
@@ -699,14 +767,18 @@ local function scourge_send_allegiance(incident_key, receiver_key, towards_key)
 	log("Allegiance +" .. SCOURGE_ALLEGIANCE .. " for " .. receiver_key .. " with " .. towards_key .. " sent")
 end
 
-cm:add_first_tick_callback_new(function()
-	if cm:get_campaign_name() ~= "main_warhammer" then
-		return
-	end
+-- The Scourge's diplomacy (vassal, relations, trade, Allegiance). On the first tick if Naggarond is a human player's;
+-- otherwise when the human player ends turn 1, so its war popups for other players (e.g. Avelorn, at war with the
+-- Scourge) no longer come before the intro (2026-12-03, author).
+local SCOURGE_DIPLOMACY_PENDING = "naggarond_scourge_diplomacy_pending"
+
+local function scourge_diplomacy(when)
+	log("Scourge of Khaine diplomacy (" .. when .. ")")
+	cm:set_saved_value(SCOURGE_DIPLOMACY_PENDING, false)
 	local naggarond, scourge = cm:get_faction(FACTION_KEY), cm:get_faction(SCOURGE_KEY)
 	if not naggarond or naggarond:is_null_interface() or naggarond:is_dead()
 		or not scourge or scourge:is_null_interface() or scourge:is_dead() then
-		log("Scourge of Khaine start: Naggarond or the Scourge not found, skipped")
+		log("Scourge of Khaine diplomacy: Naggarond or the Scourge gone, skipped")
 		return
 	end
 	scourge_step("vassal", function()
@@ -722,6 +794,41 @@ cm:add_first_tick_callback_new(function()
 		cm:force_make_trade_agreement(FACTION_KEY, SCOURGE_KEY)
 		log("trade agreement with the Scourge of Khaine")
 	end)
+	-- Allegiance both ways, a moment after the vassalage is in place; incident messages hidden meanwhile.
+	cm:callback(function()
+		local subcategory = "wh_event_subcategory_faction_event_dilemma_incident"
+		cm:disable_event_feed_events(true, "", subcategory, "")
+		cm:callback(function() cm:disable_event_feed_events(false, "", subcategory, "") end, 2)
+		for _, step in ipairs(SCOURGE_INCIDENTS) do
+			scourge_step("Allegiance " .. step[2], function() scourge_send_allegiance(step[1], step[2], step[3]) end)
+		end
+	end, 1)
+end
+
+core:add_listener("naggarond_scourge_diplomacy_deferred", "FactionTurnEnd",
+	function(context)
+		return context:faction():is_human() and cm:get_saved_value(SCOURGE_DIPLOMACY_PENDING) == true
+	end,
+	function(context)
+		scourge_step("deferred diplomacy", function() scourge_diplomacy("end of " .. context:faction():name() .. "'s turn") end)
+	end, true)
+
+cm:add_first_tick_callback_new(function()
+	if cm:get_campaign_name() ~= "main_warhammer" then
+		return
+	end
+	local naggarond, scourge = cm:get_faction(FACTION_KEY), cm:get_faction(SCOURGE_KEY)
+	if not naggarond or naggarond:is_null_interface() or naggarond:is_dead()
+		or not scourge or scourge:is_null_interface() or scourge:is_dead() then
+		log("Scourge of Khaine start: Naggarond or the Scourge not found, skipped")
+		return
+	end
+	if naggarond:is_human() then
+		scourge_diplomacy("first tick")
+	else
+		cm:set_saved_value(SCOURGE_DIPLOMACY_PENDING, true)
+		log("Scourge of Khaine diplomacy deferred to the end of the human player's turn 1")
+	end
 	scourge_step("army", function()
 		local leader = scourge_leader()
 		if not leader then
@@ -779,13 +886,4 @@ cm:add_first_tick_callback_new(function()
 				.. SCOURGE_ARMY.rank_min .. "-" .. SCOURGE_ARMY.rank_max)
 		end)
 	end, 0.5)
-	-- Allegiance both ways, a moment after the vassalage is in place; incident messages hidden meanwhile.
-	cm:callback(function()
-		local subcategory = "wh_event_subcategory_faction_event_dilemma_incident"
-		cm:disable_event_feed_events(true, "", subcategory, "")
-		cm:callback(function() cm:disable_event_feed_events(false, "", subcategory, "") end, 2)
-		for _, step in ipairs(SCOURGE_INCIDENTS) do
-			scourge_step("Allegiance " .. step[2], function() scourge_send_allegiance(step[1], step[2], step[3]) end)
-		end
-	end, 1)
 end)
