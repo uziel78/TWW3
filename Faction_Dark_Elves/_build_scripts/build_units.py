@@ -9,12 +9,17 @@ changes. Everything is add-only (new attribute junction rows); no vanilla row is
   Dark Riders, Dark Riders (Shields)+ Devastating Flanker (attribute devastating_flanker)
   Khainite Assassin                 + Snipe (attribute snipe)
   Shades (all three versions)       + Strider (attribute strider)
+  Shades caps (2026-12-06)          faction cap 4 each (Shades, Dual Weapons, Greatswords):
+                                    main_units campaign_cap, three rows overridden (re-copied from vanilla)
 
 Removed 2026-11-29 (author): Bleakswords' Bonus vs Infantry +8 / Anti-Infantry line (to be done in the tech
 tree) and Dark Riders (Repeater Crossbows)' +50% acceleration, deceleration and turn speed.
 
 Dark Riders (Repeater Crossbows) had Fire Whilst Moving (mounted_fire_move) until 2026-11-24: removed
 after a battle test (170-degree rider arc, crossbow animations without move-and-shoot).
+
+Royal Hydra (2026-12-06): War Hydra clone, +5% size, +10% health, +5% damage, armour +20, 3 per faction after
+                                    Pit-Blooded; recruited with the Black Dragons (royal_hydra.py)
 
 Usage: build_units.py <pack source folder>
 """
@@ -73,6 +78,29 @@ _bleak = next(r for r in table(db, 'land_units_tables') if r['key'] == 'wh2_main
 assert _bleak['shield'] == 'wh_missile_block_55_metal', _bleak['shield']
 assert 'wh_missile_block_65_metal' in {r['key'] for r in table(db, 'unit_shield_types_tables')}
 add('land_units_tables', **dict(_bleak, shield='wh_missile_block_65_metal'))
+
+# --------------------------------------------------------------------------
+# Shades faction caps (author 2026-12-06): 4 each of Shades, Shades (Dual Weapons) and Shades (Greatswords) per
+# faction (first set at 6/5/4, lowered the same day). Counts every army, Black Arks included; the Cult recruits the same
+# vanilla units (druchii_cult_roster), so it is capped too. main_units.campaign_cap is the game's own faction-wide unit cap (card shows "x/y"; CA uses
+# fixed caps of 2 and 5 the same way). Vanilla Shades are -1 (uncapped), so the three main_units rows are overridden,
+# re-copied from vanilla on every build. Applies to every faction that recruits them, AI included.
+# --------------------------------------------------------------------------
+SHADES_CAPS = {'wh2_main_def_inf_shades_0': 4, 'wh2_main_def_inf_shades_1': 4, 'wh2_main_def_inf_shades_2': 4}
+for _mu in table(db, 'main_units_tables'):
+    if _mu['unit'] in SHADES_CAPS:
+        assert _mu['campaign_cap'] == -1, (_mu['unit'], _mu['campaign_cap'])
+        add('main_units_tables', **dict(_mu, campaign_cap=SHADES_CAPS[_mu['unit']]))
+assert len(out_tables['main_units_tables']) == 3
+
+# --------------------------------------------------------------------------
+# Royal Hydra (author 2026-12-06): a bigger, tougher War Hydra clone, 3 per faction once Pit-Blooded is researched.
+# Details in royal_hydra.py (needs loc_en.pkl from make_loc_cache.py for the breath's vanilla texts).
+# --------------------------------------------------------------------------
+import pickle
+from royal_hydra import add_royal_hydra
+_loc_vanilla = pickle.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'loc_en.pkl'), 'rb'))
+print('Royal Hydra:', add_royal_hydra(add, loc, _loc_vanilla, db, table))
 
 # --------------------------------------------------------------------------
 # The Slavemaster hero for every Dark Elf faction except the Cult (user 2026-11-29): a vanilla version of the Cult's
