@@ -421,6 +421,10 @@ CHANGES = {
                         "another for the delight of the crowds. The Beastmasters take note of what survives, and drive it "
                         "to war."),
     },
+    'wh2_main_tech_def_3_2_1': {                        # Bewitch Dragon Eggs: renamed only (v52, author 2026-12-06)
+        'set': {},
+        'name': 'Pit-Blooded',
+    },
     'wh2_main_tech_def_3_2_2': {                        # Harnessed Fury -> Placeholder 4 (v49: its effects moved to Arenas)
         'replace': [],
         'name': 'Placeholder 4',
