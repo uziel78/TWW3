@@ -15,9 +15,16 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   characters in the same tick. Iterating `faction:character_list()` after `cm:kill_character` in
   the turn-1 load crashed natively. Turn-1 `FactionTurnStart` fires during loading, before
   Continue. New-campaign first-tick callbacks run before every-load ones.
+  Giving ancillaries (`cm:force_add_ancillary`, 16 items/followers) to a lord in a turn-1 load where another
+  character was killed likely did it too (Faction_Dark_Elves CRASH 11, same address `+0x1cba448`; fix untested).
 - **`cm:apply_dilemma_diplomatic_bonus` from a `FactionTurnStart` callback crashed** (with an ally
   and a vassal present). Use data instead: a `diplomatic_mod` effect in a bundle.
 - **Encamp (`SET_CAMP`) for Dark Elf armies crashes natively**, however it is granted.
+- **A land unit whose `primary_melee_weapon` doesn't exist crashes a new campaign while loading**, before any script
+  runs (`Warhammer3.exe+0x4d0727`, null read at 0x6c; Faction_Dark_Elves CRASH 12). Watch blind key renames when
+  copying a character: CA's Khainite Assassin melee weapon key IS the subtype key (`wh2_main_def_khainite_assassin`),
+  so renaming every column that holds the subtype key also renamed the weapon. Two earlier guesses (switching off a
+  subtype the start position holds; a building level no upgrade leads to) were undone without effect.
 - **Unit sets for attributes/abilities: use explicit unit records.** A class-based set with 68
   record excludes, given `expendable`, crashed after loading; an explicit 732-unit list worked.
 - **Hero/army panels:** reading recruitment queues via UI context on every selection crashed when
@@ -47,6 +54,9 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   (`add/remove_event_restricted_unit_record_for_faction`).
 - **Faction-specific `building_units_allowed` rows need `enabled = True`** (all CA faction rows have
   it; non-faction rows have False). These rows can only add units, never remove them.
+  BUT `building_units_allowed` is keyed on its integer `key` column alone, so a vanilla row can be re-pointed
+  (same key, other building) to move a unit out of a chain (Faction_Dark_Elves Harpies, 2026-12-06, untested).
+  Each level must list every unit it recruits; levels don't inherit units from the levels below.
 - **Per-faction buildings:** a `building_culture_variants` row with `faction` set and
   `disables = True` removes a building for that faction (CA does this ~99 times). For a
   faction-only version of a chain: copy the chain, disable the copy generally, enable it for the
