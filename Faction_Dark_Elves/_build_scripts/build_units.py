@@ -9,6 +9,7 @@ changes. Everything is add-only (new attribute junction rows); no vanilla row is
   Dark Riders, Dark Riders (Shields)+ Devastating Flanker (attribute devastating_flanker)
   Khainite Assassin                 + Snipe (attribute snipe)
   Shades (all three versions)       + Strider (attribute strider)
+  Monster caps (2026-12-06)         faction cap 4 Black Dragons, 6 War Hydras, 6 Kharibdysses (same mechanism)
   Shades caps (2026-12-06)          faction cap 4 each (Shades, Dual Weapons, Greatswords):
                                     main_units campaign_cap, three rows overridden (re-copied from vanilla)
 
@@ -86,12 +87,14 @@ add('land_units_tables', **dict(_bleak, shield='wh_missile_block_65_metal'))
 # fixed caps of 2 and 5 the same way). Vanilla Shades are -1 (uncapped), so the three main_units rows are overridden,
 # re-copied from vanilla on every build. Applies to every faction that recruits them, AI included.
 # --------------------------------------------------------------------------
-SHADES_CAPS = {'wh2_main_def_inf_shades_0': 4, 'wh2_main_def_inf_shades_1': 4, 'wh2_main_def_inf_shades_2': 4}
+SHADES_CAPS = {'wh2_main_def_inf_shades_0': 4, 'wh2_main_def_inf_shades_1': 4, 'wh2_main_def_inf_shades_2': 4,
+               # monster caps (author 2026-12-06, same mechanism): Black Dragons 4, War Hydras 6, Kharibdysses 6
+               'wh2_main_def_mon_black_dragon': 4, 'wh2_main_def_mon_war_hydra': 6, 'wh2_dlc10_def_mon_kharibdyss_0': 6}
 for _mu in table(db, 'main_units_tables'):
     if _mu['unit'] in SHADES_CAPS:
         assert _mu['campaign_cap'] == -1, (_mu['unit'], _mu['campaign_cap'])
         add('main_units_tables', **dict(_mu, campaign_cap=SHADES_CAPS[_mu['unit']]))
-assert len(out_tables['main_units_tables']) == 3
+assert len(out_tables['main_units_tables']) == len(SHADES_CAPS)
 
 # --------------------------------------------------------------------------
 # Royal Hydra (author 2026-12-06): a bigger, tougher War Hydra clone, 3 per faction once Pit-Blooded is researched.

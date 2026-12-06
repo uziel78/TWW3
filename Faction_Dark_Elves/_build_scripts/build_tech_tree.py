@@ -77,6 +77,9 @@ UNIT_SETS = {                                           # own sets (disjoint fro
     S + 'death_hags': ['wh2_main_def_cha_death_hag_0'],
     S + 'death_hags_other': ['wh2_main_def_cha_death_hag_1'],
     S + 'khainite_assassins': ['wh2_main_def_cha_khainite_assassin_0'],
+    # v53 (author 2026-12-06): the Bloodwrack Shrine gets the Medusas' Arenas bonuses (CA's medusa sets either leave
+    # it out or add more units, and def_beasts lacks it).
+    S + 'bloodwrack_shrine': ['wh2_dlc14_def_veh_bloodwrack_shrine_0'],
 }
 HIDDEN_SETS = {S + 'dreadlords_mounted', S + 'masters_mounted', S + 'death_hags_other'}   # -> hidden twin effect
 DL, MS, HAGS = (S + 'dreadlords', S + 'dreadlords_mounted'), (S + 'masters', S + 'masters_mounted'), (S + 'death_hags', S + 'death_hags_other')
@@ -89,7 +92,8 @@ GROUPS = {                                              # group -> its sets (CA:
     S + 'cold_ones': ('def_coldoneknights', 'def_coldonechariots'),
     S + 'beasts': (HARPIES, HYDRA, KHARIB),             # Harpies, War Hydra, Kharibdyss (+ RoR)
     S + 'hydra_kharibdyss': (HYDRA, KHARIB),
-    S + 'arenas': (HYDRA, KHARIB, 'wh2_dlc14_def_bloodwrack_medusa', 'def_dragons'),   # v50: Medusas without the Shrine
+    S + 'arenas': (HYDRA, KHARIB, 'wh2_dlc14_def_bloodwrack_medusa', S + 'bloodwrack_shrine', 'def_dragons'),   # v53: + Shrine
+    S + 'bloodwrack_shrine': (S + 'bloodwrack_shrine',),
     S + 'shielded_line': (SPEAR, SWORD, S + 'darkshards_shields'),
     S + 'shades': (SHADES,), S + 'doomfire_warlocks': (WARLOCKS,), S + 'shades_warlocks': (SHADES, WARLOCKS),
     S + 'corsair_handbows_shades': (S + 'corsairs_handbows', SHADES),
@@ -203,9 +207,11 @@ NEW_EFFECTS = {
     # v49 (author): Dreadlord poison left the tech tree; it is a Dreadlord skill now (Druchii_Cult-Characters_MOD).
     # v50 (author): Arenas of Naggaroth's melee lines, Harnessed Fury's Hydra/Kharibdyss effects + Medusas and Dragons.
     E + 'arenas_melee_attack': ('wh2_main_effect_force_stat_melee_attack_hydra', 'set', 'melee_attack_mod', S + 'arenas',
-                                'Melee attack: %+n for War Hydra, Kharibdyss, Bloodwrack Medusa and Black Dragon units'),
+                                'Melee attack: %+n for War Hydra, Kharibdyss, Bloodwrack Medusa, Bloodwrack Shrine and Black Dragon units'),
     E + 'arenas_melee_defence': ('wh2_main_effect_force_stat_melee_defence_def_hydra', 'set', 'melee_defence_mod', S + 'arenas',
-                                 'Melee defence: %+n for War Hydra, Kharibdyss, Bloodwrack Medusa and Black Dragon units'),
+                                 'Melee defence: %+n for War Hydra, Kharibdyss, Bloodwrack Medusa, Bloodwrack Shrine and Black Dragon units'),
+    E + 'arenas_shrine_leadership': ('wh2_main_effect_force_stat_leadership_def_beasts', 'set', 'morale', S + 'bloodwrack_shrine',
+                                     'Leadership: %+n for Bloodwrack Shrine units'),   # v53: CA's beasts line lacks it
     # v35 (author 2026-12-02): Stalk is now a base attribute of the Warlocks (Druchii_Units_MOD), so the tech gives
     # CA's Soul Hunters passive instead (Hellstriders: charge, leadership and ward save that grow with kills).
     E + 'warlocks_soul_hunters': ('wh3_dlc20_effect_ability_soulhunters_seeker_chariots', 'ability_enable',
@@ -415,6 +421,7 @@ CHANGES = {
             ('wh2_main_effect_force_stat_leadership_def_beasts', FORCE, 5.0),   # v43: beasts only
             (E + 'arenas_melee_attack', FORCE, 5.0),        # v49: from Harnessed Fury; v50: + Medusas, Black Dragons
             (E + 'arenas_melee_defence', FORCE, 5.0),       # v49: from Harnessed Fury; v50: + Medusas, Black Dragons
+            (E + 'arenas_shrine_leadership', FORCE, 5.0),   # v53: the Shrine gets the beasts' leadership too
         ],
         'name': 'Arenas of Naggaroth',
         'description': ("In the blood-soaked arenas of every Druchii city, beasts are pitted against slaves, captives and one "
