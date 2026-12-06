@@ -1,7 +1,9 @@
 """Write Druchii_Malekith_MOD's DB tables and loc file into a pack source folder.
 
 Malekith's innate lord skill ("Witch King of Naggaroth"):
-  Control +8              -> Slaves to the Throne: slave income +15% and Control +3 in his province
+  Control +8              -> Slaves to the Throne: slave income +5% faction-wide while he is on the map
+                             (not wounded; scope character_to_region_own_when_on_map, as CA's Slaanesh
+                             Daemon Prince GDP skill) and Control +3 in his province. Was +15% in his province.
   Construction cost -15%  -> Formation Attack for Bleakswords, Dreadspears and Darkshards
                              (incl. Darkshards with shields; no Regiments of Renown) in his army
   Enemy leadership -8     -> unchanged (enemy armies in his region, on the campaign map)
@@ -109,7 +111,7 @@ def skill_effect(skill, effect, scope, value):
 
 
 def new_innate_effects(skill):
-    skill_effect(skill, 'wh3_main_effect_economy_gdp_mod_slaves', 'character_to_region_own_provincewide', 15)
+    skill_effect(skill, 'wh3_main_effect_economy_gdp_mod_slaves', 'character_to_region_own_when_on_map', 5)
     skill_effect(skill, 'wh_main_effect_public_order_characters', 'character_to_province_own', 3)
     skill_effect(skill, FORMATION_EFFECT, ARMY, 1)
     skill_effect(skill, LEGION_EFFECT, ARMY, 1)

@@ -57,11 +57,32 @@ local function give_eternal_hatred(character)
 		.. tostring(character:has_skill(ETERNAL_HATRED)))
 end
 
+-- 2026-12-06 (author: CA's "+50% Allegiance points" still listed on Malekith's character panel in game): the
+-- Naggarond faction has only naggarond_mod_faction_effects (naggarond log), so check whether CA's lord bundle sits on
+-- Malekith himself, log it, and remove it from him if so. Same character pass as the innate swap (no new reads).
+local VANILLA_LORD_BUNDLE = "wh2_main_lord_trait_malekith"
+local function check_lord_bundle(character)
+	if character:is_null_interface() or not character:character_subtype(MALEKITH_SUBTYPE) then
+		return
+	end
+	local has_vanilla = character:has_effect_bundle(VANILLA_LORD_BUNDLE)
+	log("lord bundle on Malekith (" .. character:faction():name() .. "): " .. VANILLA_LORD_BUNDLE .. " "
+		.. tostring(has_vanilla) .. ", naggarond_mod_faction_effects " .. tostring(character:has_effect_bundle("naggarond_mod_faction_effects")))
+	if has_vanilla then
+		cm:remove_effect_bundle_from_character(VANILLA_LORD_BUNDLE, cm:char_lookup_str(character))
+		log("lord bundle removed from Malekith; still there: " .. tostring(character:has_effect_bundle(VANILLA_LORD_BUNDLE)))
+	end
+end
+
 local function check_faction(faction, with_hatred)
 	local characters = faction:character_list()
 	for i = 0, characters:num_items() - 1 do
 		local character = characters:item_at(i)
 		swap_innate(character)
+		local ok_b, err_b = pcall(check_lord_bundle, character)
+		if not ok_b then
+			log("ERROR checking the lord bundle: " .. tostring(err_b))
+		end
 		if with_hatred then
 			local ok, err = pcall(give_eternal_hatred, character)
 			if not ok then
