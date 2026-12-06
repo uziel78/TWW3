@@ -33,6 +33,15 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   (`character_skill_level_to_effects_junctions`, keyed on skill + effect + level). Rows can't be
   deleted, only overridden (a zeroed row shows as "+0%"); a campaign-side swap to a clean copy is
   `cm:remove_skill_point` + `cm:character_details_pick_background_skill`.
+- **Fixed faction caps:** `main_units.campaign_cap` > 0 is a faction-wide cap counted over every army (Black Arks too).
+  Locked-until-unlocked: campaign_cap 0 plus a `unit_cap` effect (`effect_bonus_value_unit_record_junctions`) on a tech,
+  scope `faction_to_faction_own_unseen` (CA: `wh3_dlc25_tech_emp_state_troops_1`). (2026-12-06, untested)
+- **Unit clones** need no art: copy main/land unit, battle entity (radius/height = collision and missile hitbox),
+  `variants` row (`scale`; CA uses 0.7-1.5), `unit_variants` (own `name`), weapon, abilities (own projectile/explosion
+  for different damage), plus every unit set / unit-record effect / roster / building row of the original. No
+  ownership rows. Example: Faction_Dark_Elves `royal_hydra.py`.
+- **Faction starting bundles are not baked into startpos.esf** (neither CA's IE startpos nor Mixu's has any
+  `lord_trait` key): the `faction_starting_general_effects` row decides at campaign start.
 - **`unit_cap` bonus values only work on units with `main_units.campaign_cap >= 0`.** Most units
   have -1 and ignore it. Per-army or per-building limits need a script lock
   (`add/remove_event_restricted_unit_record_for_faction`).

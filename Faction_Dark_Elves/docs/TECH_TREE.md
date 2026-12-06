@@ -210,7 +210,7 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 | | **The Witch King's Guard** (replaced Ceremonial Weapons) | 1200 | **"The Witch King's Malice"** (own passive: Black Guard melee attack +8 while their general stands)<br>**Black Guard armour +10, melee defence +5, weapon strength +5** |
 | | **Dreadlords Harnessing for War** (replaced Serrated Blades) | 1200 | Cold Ones melee defence +5, weapon strength +5, **armour +5**<br>**Recruit rank +2 for Dreadlords and Masters** (one line, `effect_bonus_value_agent_subtype_junctions`) |
 | Beasts & Plunder | **Arenas of Naggaroth** (replaced Under the Yoke) | 1000 | Beasts leadership +5<br>**Melee attack +5, melee defence +5 for War Hydra, Kharibdyss, Bloodwrack Medusas and Black Dragons** (Harnessed Fury's Hydra effects, widened) |
-| | Bewitch Dragon Eggs | 1200 | Vanilla |
+| | **Pit-Blooded** (Bewitch Dragon Eggs renamed, v52) | 1200 | Vanilla effects (Black Dragon armour +5, weapon strength +10%) |
 | | **Placeholder 4** (replaced Harnessed Fury) | 1200 | **No effects yet** |
 | | **Black Arks** (replaced Bred in Captivity) | 1200 | **No effects yet** (name only) |
 | Society | **Cult of Khaine Ascends** (replaced A Life of Dread) | 1000 | Executioners melee attack +5, weapon strength +5<br>**Sacrifice to Khaine cooldown -5 turns, every other rite +5 turns** (`effect_bonus_value_ritual_junctions`) |
@@ -222,6 +222,21 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 Ideas offered for the open slots (2026-12-03, not built): Bewitch Dragon Eggs + High Beastmaster rank, "Gaze of the
 Bloodwrack" (Medusas/Shrine), "Spoils of the Black Arks" (sack/raid income, Black Ark upkeep), "Death Night" (Witch
 Elves/Sisters charge, Death Hag rank), "The Unseen Blade" (Khainite Assassins).
+
+Ideas for Era 4 Beasts & Plunder (offered 2026-12-06, author to pick; not built):
+- *Arenas of Naggaroth (additions):* Pit-Blooded XP gain for monsters; Kharibdyss Causes Terror; Hydra/Kharibdyss/Medusa
+  upkeep -10%; Blood-Maddened passive (melee attack below 50% health); monster health +5%; High Beastmaster rank +2;
+  charge +10 for Cold Ones and monsters; slaves after battles won with monsters; monster recruit cost -10%; Crowd's
+  Fury (melee attack +10% for 3 turns after a won battle).
+- *Pit-Blooded (ex Bewitch Dragon Eggs):* Black Dragon health +10%; breath damage/cooldown; Dragonfear aura; Black
+  Dragon rank +2; upkeep -15%; lords/heroes on Black Dragons leadership + ward (mount bundles); armour-piercing +15%;
+  Dragon + Harpy speed +10%; Black Dragons one building tier earlier; gold when a Black Dragon unit wins.
+- *Placeholder 4 (plunder):* sacking income +20%; item drop chance; Gaze of the Bloodwrack (Medusa ward/petrify,
+  Shrine rank); Harpy line of sight; Flesh is Coin for all armies; loot +10% in coastal/sea battles; slaves from
+  occupying; monster building cost -15%; gold for wounded enemy lords/heroes; excess-slave order penalty lower.
+- *Black Arks:* Black Ark growth +5; Corsairs rank +2 and melee attack +5; Fleetmaster rank +2; sea movement +10%;
+  +1 recruit slot for Black Arks; casualties captured +10% (Black Arks); Black Ark upkeep -10%; bombardment cooldown
+  -20%; replenishment +10% at sea/coast; raiding income for Black Arks.
 
 **Mounted characters:** tech effects on Dreadlords, Masters and Death Hags name only the variant on foot (one card per
 character in the tooltip). The other mounts get the same bonus from a force bundle (`druchii_tech_bundle_mounts_<tech>`)

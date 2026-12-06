@@ -530,3 +530,34 @@ User mods Total War: Warhammer III with RPFM.
   Slavemaster; Cult and Naggarond start-of-campaign diplomacy deferred for AI factions. **Malekith:** Eternal Hatred
   free (`cm:character_details_add_skill_point`). **TEST:** no fog of war; modded items into the pool, followers onto a
   character who can take them, legendary lords' quest items equipped. New repo tool `tools/startpos_armies.py`.
+
+- 2026-12-06 (Units, Malekith; untested): **Malekith:** Slaves to the Throne is now slave income +5% in every region
+  while he is on the map (not wounded), scope `character_to_region_own_when_on_map` (CA uses it for the Slaanesh Daemon
+  Prince's GDP skill); was +15% in his province. Control +3 in his province unchanged. **Units:** faction caps for
+  Shades: 4 each of Shades, Shades (Dual Weapons) and Shades (Greatswords) (first 6/5/4, lowered the same day; Black
+  Arks count toward it, and the Cult recruits the same vanilla units, so it is capped too), using the game's own `main_units.campaign_cap`
+  (three vanilla rows overridden and re-copied on each build; every faction that recruits them, AI included).
+  **Tech tree v52:** Bewitch Dragon Eggs renamed Pit-Blooded (name only).
+- 2026-12-06 later (Units, Cult, Characters, Naggarond; untested): **Royal Hydra** (`royal_hydra.py`, in
+  Druchii_Units_MOD): a War Hydra clone, model +5% (variant scale 1.2 -> 1.26), body radius/height/mass +5%, health
+  +10% (10,400 -> 11,440), melee +5% (own weapon 147/315) and Fiery Breath +5% (own ability, projectile 57/34 and
+  explosion copies), armour +20 (body_80). campaign_cap 0, and Pit-Blooded (vanilla key `wh2_main_tech_def_3_2_1`) adds
+  a unit_cap effect of 3 (CA's tech pattern, scope faction_to_faction_own_unseen). Recruited with the Black Dragons:
+  Dragon Hatchery and the Black Arks' Dragon Towers (incl. Lokhir's); the Cult's Preyton's Pen. Joins the War Hydra's 9
+  vanilla unit sets, the Dark Elf and Cult rosters and the Cult's Names of Power beasts set. Same cost and upkeep as the
+  War Hydra. The Cult and Characters packs now reference it, so Druchii_Units_MOD must be built first and enabled.
+  **Faction effects check:** the author saw vanilla "+50% Allegiance points" on Malekith. The data has it only in
+  CA's `wh2_main_lord_trait_malekith`, referenced only by the faction_starting_general_effects row the Naggarond pack
+  overrides; no other installed pack overrides that row, no script applies it, and neither the vanilla nor Mixu's IE
+  startpos bakes faction bundles. The Naggarond and Cult scripts now log on every load which bundle the faction has
+  (CA's or the mod's) and swap CA's out if present. Found on the way: Black Council (`bc_black_council.pack`, workshop)
+  adds "Flames of Hatred" to Malekith's vanilla innate skill, which the campaign swap to the clean copy drops.
+  Same day, after a test: the Naggarond log shows the faction has only naggarond_mod_faction_effects (CA's bundle
+  false), yet the character panel still lists CA's "+50% Allegiance"; the author thinks only the text remains (as on
+  the faction screen before). The Malekith script now also logs whether CA's bundle sits on Malekith himself and
+  removes it from him (`lord bundle on Malekith` lines in druchii_malekith_log.txt). **Royal Hydra cost +25%**
+  (author): recruitment 2000, upkeep 500, custom battles 1938.
+  **Royal Hydra size +20%** (author: +5% hard to see): model scale 1.44, body radius 5.16, height 5.4, mass 6000.
+  Royal Hydra size confirmed fine in game (author); **mass +50%** over the War Hydra (7,500). Black Council
+  (`bc_black_council.pack`) was inactive and the author unsubscribed it, so its "Flames of Hatred" row on Malekith's
+  vanilla innate skill (dropped by our skill swap) is moot.
