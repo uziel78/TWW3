@@ -634,5 +634,63 @@ User mods Total War: Warhammer III with RPFM.
   faction, in `!!druchii_cult_characters_overrides.loc` next to the Priestess rename (description made generic too).
 - 2026-12-06 (author): Coven Assassin tweaks **confirmed** in game (Cult's Eyes, Mark of Slaanesh, no Snipe, melee
   64/36, "Assassins" tab).
+- 2026-12-06 (author): Veiled Sanctum name and lore kept; the Cult keeps fewer, earlier assassins (one-level
+  chain, no Executioner's Hall capacity); no Harpies at Torture Posts for the Cult is good as is. Hold the push.
+- 2026-12-06 (author; untested): **Coven Assassin** missile strength -15%: her own handbow and bolt (copies of CA's, damage
+  140 -> 119, AP 40 -> 34). **Black Guard** faction cap 6 (Druchii_Units_MOD, `main_units.campaign_cap`); the **Towers of
+  the Black Guard** raise it to 20 for the faction owning Naggarond (Druchii_Buildings_MOD: new effect
+  `druchii_buildings_effect_unit_cap_black_guard`, unit_cap +14, scope building_to_faction_own as CA's Mistwalker HQs).
+- 2026-12-06 (**Druchii_Kouran_MOD v1**, new; untested): Kouran Darkhand, Captain of the Black Guard (`druchii_kouran_darkhand`,
+  `build_kouran.py`): unique hero for Naggarond, a copy of CA's Master (foot unit, art set _01), cap 1, never in the
+  recruitment pool, doesn't use a hero slot. Melee attack 75 (Tyrion's). Tree: mounts -> Captain of the Black Guard (Black
+  Guard MD +6, WS +10%), The Tower of Grief (Black Guard armour +10, Fear), Hold the Line! (passive + army leadership +4),
+  Gutter-Brawler (MA +6, charge +10); Noble-Born Ruler -> A Commoner's Command (aura +6, size +75%); Sycophantic Schemer
+  -> Iron Rule (public order +4, corruption -10); random innates -> The Witch King's Chosen (Morathi's lord-loyalty
+  effect); Immortality from the start. Items: CA's Crimson Death, new Armour of Grief (armour +15, passive Paralysing
+  Pain: 10% melee damage reflected, CA's Blazing Body template) and Blade of Ensorcelled Iron (enchanted item, MA +10).
+  Script `druchii_kouran.lua`: created next to Malekith on the new-campaign first tick (named, items, action points
+  refilled at +0.2 s, all before Druchii_Naggarond_MOD's Sorceress swap at +0.3 s). Log `druchii_kouran_log.txt`.
+- 2026-12-06 (author; Kouran v2, untested): Iron Rule public order +2 and corruption -2, both his own province
+  (`character_to_province_own`); stats melee defence 55 and leadership 80 (Tyrion's 60/85 minus 5), hit points the
+  Master's +10% (3692 -> 4061); Blade of Ensorcelled Iron dropped (two items now); hero actions stay the Master's.
+- 2026-12-06 (author; Kouran v3, untested): Kouran has Charge Defence (all) instead of vs Large. Captain of the Black Guard
+  -> Murderous Mastery (CA's upgrade of his Murderous Prowess), Hold the Line! passive, and "The Captain's Wall": a 55 m
+  aura (copy of CA's Dark Renown, Drazhoath) giving Charge Defence to Black Guard only (CA's invalid-target flag
+  unit_is_not_contempt; Black Guard are the only Dark Elves with Contempt, from Druchii_Units_MOD). Tower of Grief now
+  has the old Captain effects (Black Guard MD +6, WS +10%). Gutter-Brawler = passive melee damage reflection +10 (own
+  Blazing Body copy, adds to Paralysing Pain's +10). Martial Name of Power -> Only the Strongest are Worthy (Black Guard
+  in his army: experience gain +20%, xp_gain_rate_mod on CA's def_blackguard set). Hold the Line! skill keeps only army
+  leadership +4 until the author picks a replacement.
+  Spell intensity (question): all "Spell intensity: %+n%" effects use the bonus value spell_mastery_percentage_mod, so
+  sources add up (skills, items, bundles); per-spell ones use forced_spell_mastery_mod (separate). Not tested in game.
 - 2026-12-06 (author): the Cult will get its own tech tree after the main one; Cult-only tech changes (e.g. Coven
   Assassins in Khainite Fervour) go there.
+- 2026-12-06 (Kouran v4, Magic items v3, untested): Kouran's Hold the Line! skill became **No Retreat** (option 1):
+  a passive like The Captain's Wall (Dark Renown copy, 55 m, Contempt units only = Black Guard) giving Unbreakable;
+  the army leadership +4 is gone. **Black Staff v3:** CA's own spell intensity +10% (every spell) kept again, plus
+  +15% for Lore of Dark Magic and Lore of Slaanesh spells (own effect, was +25% alone); rarity one step up from rare
+  150 to legendary 200, randomly_dropped kept True (as on CA's two random-drop 200 items). Cult pack rebuilt (its
+  legacy Convent staff copy unchanged).
+- 2026-12-06 (Kouran v5, Magic items: Banner of Nagarythe; untested): **Kouran** no longer starts on the map. The
+  script brings him the first time Naggarond takes the Altar of Ultimate Darkness (GarrisonOccupiedEvent) or one of
+  its lords beats a legendary lord who gives a defeated trait (CA's ScriptEventCharacterDefeatedLegendaryLord from
+  wh2_campaign_traits.lua), next to that army (fallbacks: faction leader, capital), with a large lore incident
+  (is_large_incident, Dark Elf faction picture; two openings, one per trigger). **Banner of Nagarythe:** new
+  legendary Dark Elf magic standard built like CA's Banner of Avelorn (item -> battle banner -> bundle -> passive);
+  base effect leadership +10 within 60 m (Dark Renown aura copy, no flags), score 200, never dropped. Given to
+  Naggarond's items the first time it holds Tor Anlec (RegionFactionChangeEvent + turn-start backstop, covers
+  capture, settling and confederation), with a lore popup. More effects pending the author's pick.
+- 2026-12-06 (Banner of Nagarythe v2, untested): author picked options 1, 5 and 9: aura leadership +15 (was +10) and
+  physical resistance +10% (60 m), Unbreakable for the carrying unit (CA's attribute effect on the banner bundle).
+  The popup is now a large incident with new lore: Malekith's loyalists in Nagarythe kept the banner hidden beneath
+  Anlec for his return, hunted by the Shadow Warriors.
+- 2026-12-06 (tech tree v54, untested): **Pit-Blooded** keeps CA's Black Dragon armour +5 and weapon strength +10%
+  and adds Black Dragon physical resistance +5% (CA set def_dragons) and High Beastmaster recruit rank +2 (agent
+  subtype junction, Wulfhart's scope as for the Dreadlords).
+- 2026-12-06 (tech tree v55): Pit-Blooded gets its own lore line (the beast pits: dragons, Hydras, Beastmasters) in
+  place of CA's dragon-egg text.
+- 2026-12-06 (tech tree v56, untested): Placeholder 4 -> **The Exiles**: per Dark Riders unit in an army campaign line
+  of sight +5% (on the general) and ambush defence +5%, per Shades unit ambush success +3%; no data mechanism counts units,
+  so the script puts a custom force bundle with those values on each army (turn start, research, new army, unit
+  trained, army selected by a human); the tech shows display-only lines. Shades recruit rank +2 (CA set def_shades).
+  Black Arks renamed **Supremacy of the Seas** (no effects yet).

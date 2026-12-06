@@ -393,3 +393,133 @@ core:add_listener("druchii_tech_mounts_new_army", "MilitaryForceCreated",
 			log("ERROR in mounted characters (new army): " .. tostring(err))
 		end
 	end, true)
+
+-- The Exiles (Era 4 Beasts & Plunder, v56, author 2026-12-06): per-unit army bonuses. No data mechanism counts units
+-- in an army, so each army of a Dark Elf faction with the tech carries a custom force bundle (druchii_tech_bundle_exiles)
+-- whose values follow its units: per Dark Riders unit campaign line of sight +5% (on the general) and ambush defence
+-- chance +5%; per Shades unit ambush success chance +3%. The bundle is removed from an army with neither.
+-- Refreshed at the faction's turn start, right after the research, when an army is raised, when units are trained,
+-- and when a human player selects an army (catches units moved between armies). Army work only.
+local EXILES = "druchii_tech_def_3_2_2"
+local EXILES_BUNDLE = "druchii_tech_bundle_exiles"
+local EXILES_RIDERS = {
+	wh2_main_def_cav_dark_riders_0 = true, wh2_main_def_cav_dark_riders_1 = true, wh2_main_def_cav_dark_riders_2 = true,
+	wh2_dlc10_def_cav_raven_heralds_ror_0 = true,
+}
+local EXILES_SHADES = { wh2_main_def_inf_shades_0 = true, wh2_main_def_inf_shades_1 = true, wh2_main_def_inf_shades_2 = true }
+local EXILES_PER_RIDER, EXILES_PER_SHADE = 5, 3
+
+local function exiles_refresh_force(force)
+	if force:is_null_interface() or force:is_armed_citizenry() then
+		return 0, 0
+	end
+	local riders, shades = 0, 0
+	local units = force:unit_list()
+	for i = 0, units:num_items() - 1 do
+		local key = units:item_at(i):unit_key()
+		if EXILES_RIDERS[key] then
+			riders = riders + 1
+		elseif EXILES_SHADES[key] then
+			shades = shades + 1
+		end
+	end
+	local cqi = force:command_queue_index()
+	if force:has_effect_bundle(EXILES_BUNDLE) then
+		cm:remove_effect_bundle_from_force(EXILES_BUNDLE, cqi)
+	end
+	if riders + shades == 0 then
+		return 0, 0
+	end
+	local bundle = cm:create_new_custom_effect_bundle(EXILES_BUNDLE)
+	if riders > 0 then
+		bundle:add_effect("wh_main_effect_agent_field_line_of_sight_mod", "force_to_general_own", riders * EXILES_PER_RIDER)
+		bundle:add_effect("wh_main_effect_force_army_campaign_ambush_defence_success_chance", "force_to_force_own",
+			riders * EXILES_PER_RIDER)
+	end
+	if shades > 0 then
+		bundle:add_effect("wh_main_effect_force_army_campaign_ambush_attack_success_chance", "force_to_force_own",
+			shades * EXILES_PER_SHADE)
+	end
+	bundle:set_duration(0)
+	cm:apply_custom_effect_bundle_to_force(bundle, force)
+	return riders, shades
+end
+
+local function exiles_refresh_faction(faction, reason)
+	local forces = faction:military_force_list()
+	local armies = 0
+	for i = 0, forces:num_items() - 1 do
+		local riders, shades = exiles_refresh_force(forces:item_at(i))
+		if riders + shades > 0 then
+			armies = armies + 1
+		end
+	end
+	log("The Exiles (" .. reason .. "): " .. faction:name() .. ", bundle on " .. armies .. " army(ies)")
+end
+
+local function exiles_safe(label, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		log("ERROR in The Exiles (" .. label .. "): " .. tostring(err))
+	end
+end
+
+core:add_listener("druchii_tech_exiles_research", "ResearchCompleted",
+	function(context)
+		return is_dark_elf(context:faction()) and context:technology() == EXILES
+	end,
+	function(context)
+		exiles_safe("research", function()
+			local faction = context:faction()
+			cm:set_saved_value("druchii_tech_" .. EXILES .. "_" .. faction:name(), true)
+			exiles_refresh_faction(faction, "research")
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_exiles_turn", "FactionTurnStart",
+	function(context)
+		return is_dark_elf(context:faction())
+	end,
+	function(context)
+		exiles_safe("turn start", function()
+			local faction = context:faction()
+			if has_tech(faction, EXILES) then
+				exiles_refresh_faction(faction, "turn start")
+			end
+		end)
+	end, true)
+
+local function exiles_refresh_one(force, label)
+	exiles_safe(label, function()
+		if force and not force:is_null_interface() and is_dark_elf(force:faction()) and has_tech(force:faction(), EXILES) then
+			local riders, shades = exiles_refresh_force(force)
+			if label == "army selected" then
+				return                                  -- no log line on every click
+			end
+			log("The Exiles (" .. label .. "): force " .. force:command_queue_index() .. ", " .. riders
+				.. " Dark Riders, " .. shades .. " Shades")
+		end
+	end)
+end
+
+core:add_listener("druchii_tech_exiles_new_army", "MilitaryForceCreated", true,
+	function(context)
+		exiles_refresh_one(context:military_force_created(), "new army")
+	end, true)
+
+core:add_listener("druchii_tech_exiles_unit_trained", "UnitTrained", true,
+	function(context)
+		local unit = context:unit()
+		if unit and not unit:is_null_interface() and unit:has_military_force() then
+			exiles_refresh_one(unit:military_force(), "unit trained")
+		end
+	end, true)
+
+core:add_listener("druchii_tech_exiles_selected", "CharacterSelected",
+	function(context)
+		local character = context:character()
+		return character:has_military_force() and character:faction():is_human()
+	end,
+	function(context)
+		exiles_refresh_one(context:character():military_force(), "army selected")
+	end, true)

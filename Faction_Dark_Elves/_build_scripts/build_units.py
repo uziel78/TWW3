@@ -10,6 +10,7 @@ changes. Everything is add-only (new attribute junction rows); no vanilla row is
   Khainite Assassin                 + Snipe (attribute snipe)
   Shades (all three versions)       + Strider (attribute strider)
   Monster caps (2026-12-06)         faction cap 4 Black Dragons, 6 War Hydras, 6 Kharibdysses (same mechanism)
+  Black Guard cap (2026-12-06)      faction cap 6 (20 with the Towers of the Black Guard, Druchii_Buildings_MOD)
   Shades caps (2026-12-06)          faction cap 4 each (Shades, Dual Weapons, Greatswords):
                                     main_units campaign_cap, three rows overridden (re-copied from vanilla)
 
@@ -89,7 +90,10 @@ add('land_units_tables', **dict(_bleak, shield='wh_missile_block_65_metal'))
 # --------------------------------------------------------------------------
 SHADES_CAPS = {'wh2_main_def_inf_shades_0': 4, 'wh2_main_def_inf_shades_1': 4, 'wh2_main_def_inf_shades_2': 4,
                # monster caps (author 2026-12-06, same mechanism): Black Dragons 4, War Hydras 6, Kharibdysses 6
-               'wh2_main_def_mon_black_dragon': 4, 'wh2_main_def_mon_war_hydra': 6, 'wh2_dlc10_def_mon_kharibdyss_0': 6}
+               'wh2_main_def_mon_black_dragon': 4, 'wh2_main_def_mon_war_hydra': 6, 'wh2_dlc10_def_mon_kharibdyss_0': 6,
+               # Black Guard (author 2026-12-06): 6 per faction now that they recruit from tier 3 (Druchii_Buildings_MOD's
+               # Dread Manse); Druchii_Buildings_MOD's Towers of the Black Guard raise it to 20 for Naggarond's owner.
+               'wh2_main_def_inf_black_guard_0': 6}
 for _mu in table(db, 'main_units_tables'):
     if _mu['unit'] in SHADES_CAPS:
         assert _mu['campaign_cap'] == -1, (_mu['unit'], _mu['campaign_cap'])

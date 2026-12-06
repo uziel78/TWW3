@@ -8,16 +8,24 @@ effect (same effect = new value), and new effects added. Use own effect keys for
 
 Items:
   Black Staff (CA's wh2_main_anc_arcane_item_black_staff; 2026-12-02, author: the Cult's former "Convent Black
-  Staff" folded into CA's item): spell intensity +25% (CA +10%), spell targeting range +25%, barrier +200, bound
-  spell kept, rare (blue). Every Dark Elf faction; it still drops normally. Only Sorceresses and Supreme
+  Staff" folded into CA's item): spell intensity +10% (CA's) and +15% more for Lore of Dark Magic and Lore of
+  Slaanesh spells (v3, 2026-12-06), spell targeting range +25%, barrier +200, bound spell kept, legendary (score 200, v3). Every Dark Elf faction; it can still drop at random. Only Sorceresses and Supreme
   Sorceresses may carry it (CA's whitelist table, as the Staff of Nagash is Arkhan-only): not Morathi. The Cult
   characters pack adds its two Slaanesh Sorceress copies to this whitelist. The Cult's Sacrifice to Slaanesh rite
   gives this item.
+  The First Draich: rare Dark Elf magic weapon (see its section).
+  Banner of Nagarythe (2026-12-06, author): legendary Dark Elf magic standard, never dropped. The script
+  (script/campaign/mod/druchii_items_banner_of_nagarythe.lua, hand-written) puts it in Naggarond's items the first
+  time Naggarond holds Tor Anlec (captured, settled or through confederation), with a lore popup for a human player.
+  Effects (v2): an aura from the unit that carries it (leadership +15, physical resistance +10%, 60 m) and Unbreakable
+  for that unit. Large lore popup: Malekith's loyalists in Nagarythe kept it for his return.
 
-Usage: build_magic_items.py <pack source folder>
+Usage: build_magic_items.py <pack source folder>   (keep script/: hand-written Lua)
 """
-import os, struct, sys
+import os, struct, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import twpack
+twpack.round = lambda x, n=None: x      # exact F32 values in copied ability rows
 from twpack import Pack, DATA, table, encode_db, table_version
 
 root = sys.argv[1]
@@ -38,7 +46,8 @@ subtypes = {r['key'] for r in table(db, 'agent_subtypes_tables')}
 # Black Staff
 # --------------------------------------------------------------------------
 BLACK_STAFF = 'wh2_main_anc_arcane_item_black_staff'
-STAFF_INTENSITY = 25.0          # CA: +10
+STAFF_GENERAL_INTENSITY = 10.0  # CA's own row, every spell (v3, author 2026-12-06)
+STAFF_INTENSITY = 15.0          # on top, Lore of Dark Magic and Lore of Slaanesh spells only (v2: 25, alone)
 STAFF_RANGE = 25.0
 STAFF_BARRIER = 200.0
 STAFF_RANGE_EFFECT = 'druchii_items_effect_black_staff_spell_range'
@@ -51,7 +60,10 @@ assert all(s in subtypes for s in STAFF_SUBTYPES), [s for s in STAFF_SUBTYPES if
 assert 'wh2_main_def_morathi' not in STAFF_SUBTYPES
 
 staff = next(r for r in table(db, 'ancillaries_tables') if r['key'] == BLACK_STAFF)
-add('ancillaries_tables', **dict(staff, uniqueness_score=150))       # rare (CA's rare items score 130-150; was 100)
+# v3 (author 2026-12-06, one rarity step up from rare 150): legendary 200. randomly_dropped stays CA's True, as on
+# CA's two random-drop 200 items, so it can still drop (rare at that score); the rite still gives it.
+assert staff['randomly_dropped'], staff
+add('ancillaries_tables', **dict(staff, uniqueness_score=200))
 for s in STAFF_SUBTYPES:
     add('ancillaries_included_agent_subtypes_tables', agent_subtype=s, ancillary=BLACK_STAFF)
 vanilla_rows = [r for r in table(db, 'ancillary_to_effects_tables') if r['ancillary'] == BLACK_STAFF]
@@ -63,9 +75,11 @@ assert any(r['effect'] == 'wh3_main_effect_spell_mastery' for r in vanilla_rows)
 STAFF_LORE_INTENSITY = 'druchii_items_effect_black_staff_intensity_dark_slaanesh'
 STAFF_LORES = ('wh2_main_lore_dark_magic', 'wh2_main_lore_dark_magic_upgraded', 'wh3_main_lore_slaanesh',
                'wh3_main_lore_slaanesh_upgraded')
+# v3 (author 2026-12-06): CA's general row (+10% for every spell) is back as it is (v2 set it to 0); the lore effect adds
+# +15% for the two lores on top (both bonus value spell_mastery_percentage_mod, so they add up).
 for r in vanilla_rows:
     if r['effect'] == 'wh3_main_effect_spell_mastery':
-        add('ancillary_to_effects_tables', **dict(r, value=0.0))     # same key: overrides CA's +10 (v1: +25 for all)
+        assert r['value'] == STAFF_GENERAL_INTENSITY, r
 lore_spells = sorted({r['unit_special_abilities'] for r in table(db, 'special_ability_groups_to_unit_abilities_junctions_tables')
                       if r['special_ability_groups'] in STAFF_LORES})
 abilities = {r['key'] for r in table(db, 'unit_abilities_tables')}
@@ -112,6 +126,113 @@ loc[f'ancillaries_colour_text_{DRAICH}'] = (
     'This weapon claimed the first victim during the great sacrifice which led to the creation of the Executioners, '
     'and it has thirsted for blood ever since.')
 loc[f'ancillaries_explanation_text_{DRAICH}'] = ''
+
+# --------------------------------------------------------------------------
+# Banner of Nagarythe (2026-12-06, author): legendary Dark Elf magic standard. Set up like CA's Banner of Avelorn
+# (High Elf legendary standard): ancillary (category general, subcategory banner, agent general) -> its battle banner
+# (banners: effect bundle on the unit that carries it, any unit) -> the bundle switches on a passive ability.
+# The passive is the aura (leadership, physical resistance): CA's "Dark Renown" (lord passive, aura on own and nearby allied units) copied with
+# its Contempt-only flag left out, range 60 m (Dark Renown 55 m; CA's leadership auras are mostly 35 or 55 m).
+# Item row: score 200 (legendary), never dropped / stolen / destroyed, Dark Elves only (CA's DE item set). The
+# script gives it; it is not unique_to_world (that flag stopped Tullaris being re-equipped).
+# --------------------------------------------------------------------------
+BANNER = 'druchii_items_anc_magic_standard_banner_of_nagarythe'
+BANNER_BATTLE = 'druchii_items_banner_magic_standard_banner_of_nagarythe'
+BANNER_BUNDLE = 'druchii_items_bundle_anc_magic_standard_banner_of_nagarythe'
+BANNER_PASSIVE = 'druchii_items_passive_banner_of_nagarythe'
+BANNER_ENABLE = 'druchii_items_effect_enable_banner_of_nagarythe'
+# v2 (author 2026-12-06, options 1, 5 and 9): aura leadership +15 (was +10) and physical resistance +10%; the unit
+# carrying it is Unbreakable (CA's attribute effect on the banner bundle, as on the Banner of the Fallen Kings).
+BANNER_RANGE = 60.0
+BANNER_LEADERSHIP = 15.0
+BANNER_PHYSICAL_RESISTANCE = 10.0
+BANNER_UNBREAKABLE = 'wh_main_effect_attribute_enable_unbreakable'
+AVELORN = 'wh2_dlc10_anc_magic_standard_banner_of_avelorn'
+AVELORN_PASSIVE = 'wh2_dlc10_item_passive_banner_of_avelorn'
+DARK_RENOWN = 'wh3_dlc23_lord_passive_dark_renown'
+T = lambda name: table(db, name)
+
+_avelorn = next(r for r in T('ancillaries_tables') if r['key'] == AVELORN)
+assert _avelorn['subcategory'] == 'banner' and _avelorn['uniqueness_score'] == 200 and not _avelorn['randomly_dropped']
+add('ancillaries_tables', **dict(_avelorn, key=BANNER, type=BANNER, provided_banner=BANNER_BATTLE,
+                                 faction_set='anc_set_exclusive_dark_elves', unique_to_world=False))
+add('ancillary_info_tables', ancillary=BANNER)
+_icon = next(r for r in T('ancillary_types_tables') if r['type'] == 'wh2_main_anc_magic_standard_dread_banner')
+add('ancillary_types_tables', **dict(_icon, type=BANNER))               # CA's Dread Banner icon
+for r in T('ancillary_to_included_agents_tables'):
+    if r['ancillary'] == AVELORN:
+        add('ancillary_to_included_agents_tables', **dict(r, ancillary=BANNER))
+_battle = next(r for r in T('banners_tables') if r['banner'] == 'wh2_dlc10_banner_magic_standard_banner_of_avelorn')
+add('banners_tables', **dict(_battle, banner=BANNER_BATTLE, effect_bundle=BANNER_BUNDLE))
+for r in T('banners_permitted_unit_sets_tables'):
+    if r['banner'] == _battle['banner']:
+        add('banners_permitted_unit_sets_tables', **dict(r, banner=BANNER_BATTLE))
+_bundle = next(r for r in T('effect_bundles_tables') if r['key'] == _battle['effect_bundle'])
+add('effect_bundles_tables', **dict(_bundle, key=BANNER_BUNDLE, localised_title='Banner of Nagarythe', localised_description=''))
+loc[f'effect_bundles_localised_title_{BANNER_BUNDLE}'] = 'Banner of Nagarythe'
+loc[f'effect_bundles_localised_description_{BANNER_BUNDLE}'] = ''
+
+# The aura: Avelorn's item-passive ability row (item ability type and icon), Dark Renown's special ability and phase.
+_taken_ids = {r['unique_id'] for r in T('unit_special_abilities_tables')}
+_uid = zlib.crc32(BANNER_PASSIVE.encode()) & 0x7fffffff
+while _uid in _taken_ids:
+    _uid = (_uid + 1) & 0x7fffffff
+_ability = next(r for r in T('unit_abilities_tables') if r['key'] == AVELORN_PASSIVE)
+_special = next(r for r in T('unit_special_abilities_tables') if r['key'] == DARK_RENOWN)
+_link = next(r for r in T('special_ability_to_special_ability_phase_junctions_tables') if r['special_ability'] == DARK_RENOWN)
+_phase = next(r for r in T('special_ability_phases_tables') if r['id'] == _link['phase'])
+assert _special['passive'] and _special['effect_range'] == 55.0, _special
+add('unit_abilities_tables', **dict(_ability, key=BANNER_PASSIVE, requires_effect_enabling=True))
+add('unit_special_abilities_tables', **dict(_special, key=BANNER_PASSIVE, unique_id=_uid, effect_range=BANNER_RANGE))
+add('special_ability_phases_tables', **dict(_phase, id=BANNER_PASSIVE))
+add('special_ability_to_special_ability_phase_junctions_tables', **dict(_link, special_ability=BANNER_PASSIVE, phase=BANNER_PASSIVE))
+add('special_ability_phase_stat_effects_tables', phase=BANNER_PASSIVE, stat='stat_morale', value=BANNER_LEADERSHIP, how='add')
+add('special_ability_phase_stat_effects_tables', phase=BANNER_PASSIVE, stat='stat_resistance_physical',
+    value=BANNER_PHYSICAL_RESISTANCE, how='add')
+loc[f'unit_abilities_onscreen_name_{BANNER_PASSIVE}'] = 'Banner of Nagarythe'
+loc[f'unit_abilities_tooltip_text_{BANNER_PASSIVE}'] = (
+    "The Witch King's own standard. Beneath it, no Dark Elf forgets the wrongs done to Nagarythe, nor gives ground "
+    'to those who did them. Leadership and physical resistance bonus for the carrying unit and allied units nearby.')
+loc[f'special_ability_phases_onscreen_name_{BANNER_PASSIVE}'] = ''
+add('effects_tables', **dict(effects_by_key['wh2_dlc10_effect_ability_enable_banner_of_avelorn'], effect=BANNER_ENABLE))
+loc[f'effects_description_{BANNER_ENABLE}'] = 'Passive ability: "Banner of Nagarythe"'
+add('effect_bonus_value_unit_ability_junctions_tables', effect=BANNER_ENABLE, bonus_value_id='enable', unit_ability=BANNER_PASSIVE)
+_junction = next(r for r in T('effect_bundles_to_effects_junctions_tables') if r['effect_bundle_key'] == _battle['effect_bundle'])
+assert _junction['effect_scope'] == 'character_to_character_own_banner' and _junction['value'] == 1.0, _junction
+add('effect_bundles_to_effects_junctions_tables', **dict(_junction, effect_bundle_key=BANNER_BUNDLE, effect_key=BANNER_ENABLE))
+assert BANNER_UNBREAKABLE in effects_by_key
+add('effect_bundles_to_effects_junctions_tables', **dict(_junction, effect_bundle_key=BANNER_BUNDLE, effect_key=BANNER_UNBREAKABLE))
+
+loc[f'ancillaries_onscreen_name_{BANNER}'] = 'Banner of Nagarythe'
+loc[f'ancillaries_colour_text_{BANNER}'] = (
+    "The greatest of Nagarythe's lost treasures, woven through with silver thread and set with pearls and diamonds. "
+    "It is the Witch King's personal standard, and proclaims his right to rule not only Naggaroth but all ten "
+    'kingdoms of Ulthuan.')
+loc[f'ancillaries_explanation_text_{BANNER}'] = ''
+
+# The popup when the script gives it (v2, author 2026-12-06: lore of Malekith's loyalists in Nagarythe keeping the
+# banner for his return). A large incident like Kouran's (CA's is_large_incident layout), CA's Dark Elf treasure
+# picture, payload-less.
+BANNER_INCIDENT = 'druchii_items_incident_banner_of_nagarythe'
+_large = next(r for r in T('incidents_tables') if r['key'] == 'wh3_cp1_cth_khrone_invasion_tigers')
+assert _large['is_large_incident']
+add('incidents_tables', **dict(_large, key=BANNER_INCIDENT, ui_image='wh2_treasure_hunt'))
+loc[f'incidents_localised_title_{BANNER_INCIDENT}'] = 'The Banner of Nagarythe'
+loc[f'incidents_localised_description_{BANNER_INCIDENT}'] = (
+    "When the Sundering tore Ulthuan apart, not all of Nagarythe followed the Witch King across the sea. In the "
+    'shattered towers and mountain holds of the north, a few families sworn to Malekith stayed behind, hidden among '
+    'the very people who had cast him out. With them they kept the greatest of the treasures of Nagarythe: his own '
+    'standard, woven through with silver thread and set with pearls and diamonds.\n\n'
+    'For more than five thousand years they guarded it in secret, handing it from parent to child in the cellars '
+    "beneath ruined Anlec. The Shadow Warriors hunted them without rest, for to Alith Anar's folk the banner is too "
+    'steeped in betrayal to be anything but destroyed. Many of its keepers died under their knives, and not one of '
+    'them gave up its hiding place.\n\n'
+    "Now the Witch King's host stands in Anlec once more, and the last of the keepers have come out of the shadows. "
+    "They kneel before his warriors and lay the banner at their feet: proof, they say, that Malekith was always "
+    "Aenarion's true heir and the rightful ruler of all ten kingdoms of Ulthuan, and that Nagarythe never forgot "
+    'it.\n\n'
+    "The Banner of Nagarythe has been added to your faction's items.")
+loc[f'incidents_button_text_{BANNER_INCIDENT}'] = 'Nagarythe remembers'
 
 # --------------------------------------------------------------------------
 # Write

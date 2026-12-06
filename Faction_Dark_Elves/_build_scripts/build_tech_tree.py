@@ -268,6 +268,22 @@ NEW_EFFECTS = {
                                    ('recruitment_level', ['wh2_main_def_dreadlord', 'wh2_main_def_dreadlord_fem',
                                                           'wh2_dlc14_def_master']), None,
                                    'Recruit rank: %+n for Dreadlords and Masters'),
+    # v54 Pit-Blooded (author 2026-12-06)
+    E + 'black_dragon_physical_resistance': ('wh2_dlc10_effect_force_stat_physical_resistance_hellebron_witch_elves', 'set',
+                                             'unit_damage_resistance_physical_mod', 'def_dragons',
+                                             'Physical resistance: %+n% for Black Dragon units'),
+    E + 'high_beastmaster_recruit_rank': ('wh2_dlc13_faction_trait_wulfhart_recruit', 'agent_subtype',
+                                          ('recruitment_level', ['wh2_dlc14_def_high_beastmaster']), None,
+                                          'Recruit rank: %+n for High Beastmasters'),
+    # v56 The Exiles (author 2026-12-06): display lines for the script's per-unit army bundle, and Shades recruit rank.
+    E + 'exiles_riders_sight_display': ('wh_main_effect_agent_field_line_of_sight_mod', 'text', None, None,
+                                        'Campaign line of sight: %+n% for an army per Dark Riders unit in it'),
+    E + 'exiles_riders_ambush_defence_display': ('wh_main_effect_force_army_campaign_ambush_defence_success_chance', 'text',
+                                                 None, None, 'Ambush defence chance: %+n% for an army per Dark Riders unit in it'),
+    E + 'exiles_shades_ambush_display': ('wh_main_effect_force_army_campaign_ambush_attack_success_chance', 'text', None,
+                                         None, 'Ambush success chance: %+n% for an army per Shades unit in it'),
+    E + 'shades_recruit_rank': ('wh2_main_effect_tech_unit_xp_levels_def_militia', 'set', 'unit_xp_mod', S + 'shades',
+                                'Recruit rank: %+n for Shades units'),
     E + 'dread_majesty_leadership': ('wh2_main_effect_force_stat_leadership_def_elite_inf', 'set', 'morale', S + 'dread_majesty',
                                      'Leadership: %+n for Shades, Black Guard of Naggarond and Cold One units'),
     E + 'cold_ones_upkeep': ('wh2_main_effect_building_upkeep_reduction_def_harpy_hydra', 'set', 'upkeep_mod', S + 'cold_ones',
@@ -361,6 +377,8 @@ DREADLORD_UPKEEP_BUNDLE = 'druchii_tech_bundle_dreadlord_upkeep'      # force: a
 WATCHTOWER_SIGHT_BUNDLE = 'druchii_tech_bundle_watchtower_sight'      # region: the northern watchtowers
 # Supremacy & Treachery (Era 3 Beasts & Plunder): applied by the script to Black Ark armies.
 BLACK_ARK_SIGHT_BUNDLE = 'druchii_tech_bundle_black_ark_sight'
+# The Exiles (Era 4 Beasts & Plunder, v56): the script builds this bundle per army (custom effect values).
+EXILES_BUNDLE = 'druchii_tech_bundle_exiles'
 
 # --------------------------------------------------------------------------
 # The author's changes
@@ -428,14 +446,27 @@ CHANGES = {
                         "another for the delight of the crowds. The Beastmasters take note of what survives, and drive it "
                         "to war."),
     },
-    'wh2_main_tech_def_3_2_1': {                        # Bewitch Dragon Eggs: renamed only (v52, author 2026-12-06)
-        'set': {},
+    'wh2_main_tech_def_3_2_1': {                        # Bewitch Dragon Eggs -> Pit-Blooded (v52 renamed, author 2026-12-06)
+        'set': {                                        # v54 (author): vanilla armour +5, weapon strength +10% kept, plus
+            (E + 'black_dragon_physical_resistance', FORCE): 5.0,
+            (E + 'high_beastmaster_recruit_rank', 'faction_to_province_own_unseen'): 2.0,   # Wulfhart's scope, as Dreadlords
+        },
         'name': 'Pit-Blooded',
     },
-    'wh2_main_tech_def_3_2_2': {                        # Harnessed Fury -> Placeholder 4 (v49: its effects moved to Arenas)
-        'replace': [],
-        'name': 'Placeholder 4',
-        'description': 'Placeholder: to be decided.',
+    'wh2_main_tech_def_3_2_2': {                        # Harnessed Fury -> The Exiles (v56, author 2026-12-06)
+        # Per-unit army bonuses: the lines here are display only; the script (druchii_tech_tree.lua, "The Exiles") puts
+        # a custom force bundle (EXILES_BUNDLE) on each army with 5 x its Dark Riders units (line of sight, ambush
+        # defence) and 3 x its Shades units (ambush success).
+        'replace': [
+            (E + 'exiles_riders_sight_display', 'faction_to_faction_own', 5.0),
+            (E + 'exiles_riders_ambush_defence_display', 'faction_to_faction_own', 5.0),
+            (E + 'exiles_shades_ambush_display', 'faction_to_faction_own', 3.0),
+            (E + 'shades_recruit_rank', 'faction_to_character_own_unseen', 2.0),   # CA's scope for recruit rank
+        ],
+        'name': 'The Exiles',
+        'description': ("Outcasts, scouts and killers who live beyond the cities' walls, the Shades and Dark Riders know "
+                        "every pass and gully of the land. No army that rides with them is ever taken by surprise, and "
+                        "few enemies see them coming."),
     },
     'wh2_main_tech_def_3_1_2': {                        # Ceremonial Weapons -> Placeholder 4 (v41: effects moved to Placeholder 1)
         'replace': [                                    # v44 (author)
@@ -473,7 +504,7 @@ CHANGES = {
     },
     'wh2_main_tech_def_3_2_3': {                        # Bred in Captivity -> Placeholder 1 (v46: its effect moved to Dread Majesty)
         'replace': [],
-        'name': 'Black Arks',                         # v51 (author): was Placeholder 1
+        'name': 'Supremacy of the Seas',              # v56 (author 2026-12-06); v51 Black Arks, was Placeholder 1
         'description': 'Placeholder: to be decided.',
     },
     'wh2_main_tech_def_3_3_1': {                        # Deadly Accountability's node -> Bloodforged Platemail (v43: swapped
@@ -840,7 +871,9 @@ LORE = {
     'wh2_main_tech_def_3_3_0': "Khaine's altars are never dry. The temples see to that, and the Witch King lets them.",
     'wh2_main_tech_def_3_2_3': "Placeholder: to be decided.",
     'wh2_main_tech_def_3_2_0': "The crowd cheers for the Hydra. The Beastmaster cheers for whatever is left standing.",
-    'wh2_main_tech_def_3_2_2': "Placeholder: to be decided.",
+    'wh2_main_tech_def_3_2_1': ("Only the strongest beasts climb out of the deepest pits: dragons whose scarred hide turns "
+                                "aside steel, Hydras fit for a king, and Beastmasters cruel enough to master both."),   # v55
+    'wh2_main_tech_def_3_2_2': "Naggaroth cast them out. Now they scout ahead of its armies, and the cities pay well to forget why.",
     'wh2_main_tech_def_3_3_1': "Black steel, mixed with sacrificial blood and etched with powerful runes, makes the best armour produced in Naggarond.",
     # Era 3
     'wh2_main_tech_def_2_1_0': "We march by night, kill by night, and are gone by dawn. The Asur call it cowardice. The dead call it nothing at all.",
@@ -1044,6 +1077,10 @@ add('effect_bundles_tables', **dict(bundle_template, key=BLACK_ARK_SIGHT_BUNDLE,
                                     localised_description='', ui_icon='military.png', bundle_target='force', owner_only=True))
 loc[f'effect_bundles_localised_title_{BLACK_ARK_SIGHT_BUNDLE}'] = 'Supremacy & Treachery'
 loc[f'effect_bundles_localised_description_{BLACK_ARK_SIGHT_BUNDLE}'] = 'From the crow\'s nest of a Black Ark, nothing on the sea is hidden.'
+add('effect_bundles_tables', **dict(bundle_template, key=EXILES_BUNDLE, localised_title='The Exiles',
+                                    localised_description='', ui_icon='military.png', bundle_target='force', owner_only=True))
+loc[f'effect_bundles_localised_title_{EXILES_BUNDLE}'] = 'The Exiles'
+loc[f'effect_bundles_localised_description_{EXILES_BUNDLE}'] = 'The Shades and Dark Riders of this army watch every road and gully.'
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BLACK_ARK_SIGHT_BUNDLE,
     effect_key='wh_main_effect_agent_field_line_of_sight_mod', effect_scope='force_to_general_own', value=25.0,
     advancement_stage='start_turn_completed')

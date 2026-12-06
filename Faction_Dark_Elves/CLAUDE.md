@@ -10,7 +10,7 @@ step: [docs/HANDOFF.md](docs/HANDOFF.md). Full dated design/test log: [docs/MOD_
 ## Mods
 | Mod | What it changes | Builder(s) | Status |
 |---|---|---|---|
-| `Druchii_Units_MOD` | Dark Elf unit attributes and base-unit changes (all factions: e.g. Doomfire Warlocks Stalk, Bleakswords 65% shields, Shades caps 4/4/4); the Royal Hydra (War Hydra clone, `royal_hydra.py`); the vanilla Slavemaster hero (every Dark Elf faction but the Cult) and his followers | `build_units.py` + `slavemaster_vanilla.py`, `slavemaster_followers.py` | Attributes confirmed; Slavemaster untested |
+| `Druchii_Units_MOD` | Dark Elf unit attributes and base-unit changes (all factions: e.g. Doomfire Warlocks Stalk, Bleakswords 65% shields, Shades caps 4/4/4, Black Guard cap 6); the Royal Hydra (War Hydra clone, `royal_hydra.py`); the vanilla Slavemaster hero (every Dark Elf faction but the Cult) and his followers | `build_units.py` + `slavemaster_vanilla.py`, `slavemaster_followers.py` | Attributes confirmed; Slavemaster untested |
 | `Druchii_Naggarond_MOD` | Malekith's faction: starting army, slave tribute, faction effects, Decrees of the Witch King (Ages), the Scourge of Khaine as starting vassal (relations, trade, Allegiance, Nocrusith's army, Phoenix Gate tier 2) | `build_naggarond_data.py`, `build_black_council.py`, `build_naggarond_vassals.py` + Lua | Tribute, decrees and Scourge start confirmed (log) |
 | `Druchii_Malekith_MOD` | Malekith's lord effects (innate skill), Malekith's Legion, Circlet of Iron, Destroyer ("Unmade!" hits), Armour of Midnight (physical resistance 35%, "The Burning King"), Hotek's Armoury (his own Sea Dragon Cloak) | `build_malekith.py` + `malekith_scripts/` | Partly tested (v8) |
 | `!!Druchii_Malekith_MOD_faction_screen` | Mixu's `campaign_select_new.twui.xml` copy that hides Malekith's "+0%" lord-effect row. **`<MASTERS>` only, not in this repo** (Mixu's file) | hand-edited XML | Untested; re-make when Mixu updates (`malekith_ui_mixu_source.txt`) |
@@ -18,9 +18,10 @@ step: [docs/HANDOFF.md](docs/HANDOFF.md). Full dated design/test log: [docs/MOD_
 | `Druchii_Cult-Characters_MOD` | Cult heroes and lords: Slaanesh Sorceresses, Cultist, the Cult's Slavemaster, the Depraved Noble (the Cult's Master), Cult skill trees, Names of Power, the Coven Assassin (the Cult's assassin) | `build_cult_characters.py` + `cult_gates.py`, `cult_army_skills.py`, `cult_names_of_power.py`, `slavemaster_followers.py` | Partly confirmed (Depraved Noble confirmed); see HANDOFF |
 | `Druchii_Morathi_MOD` | Morathi's lord effects only: hero upkeep -50% in her army, spell range/intensity line (growth +20 removed 2026-11-26) | `build_morathi.py` | Untested (v2) |
 | `Druchii_Tech-Tree_MOD` | The Dark Elf tech tree (`def_mil`, every Dark Elf faction incl. the Cult for now); Eras 1-3 reworked, Era 4 started (placeholders), overview in `docs/TECH_TREE.md` | `build_tech_tree.py` + Lua (`druchii_tech_tree.lua`, in the mod folder) | Partly tested (v40) |
-| `Druchii_Magic-Items_MOD` | Magic items of non-named Dark Elves: new items and overrides of CA's (the upgraded Black Staff, Sorceresses only, the Cult rite's gift) | `build_magic_items.py` | Untested (v1) |
+| `Druchii_Magic-Items_MOD` | Magic items of non-named Dark Elves: new items and overrides of CA's (the upgraded Black Staff, Sorceresses only, the Cult rite's gift; The First Draich; the legendary Banner of Nagarythe, given to Naggarond with Tor Anlec) | `build_magic_items.py` + Lua (`druchii_items_banner_of_nagarythe.lua`, in the mod folder) | Untested (v1) |
 | `Druchii_Hanil-Khar_MOD` | Vassal tribute for human Dark Elf players (slaves, items, a paltry-tribute dilemma); Black Ark tribute for Malekith | `build_hanil_khar.py` + `hanil_khar.lua` | Untested (v1) |
-| `Druchii_Buildings_MOD` | Dark Elf building overhaul (vanilla chains, every Dark Elf faction; the Cult's own `druchii_cult_*` copies are built in `build_cult.py`): Dread Manse at tier 3, public order +2, no recruitment slot; Tower of Dark Sorcery tier 4; Black Guard tower upkeep -10%; Manticore Caves (ex Harpy Roost, Feral Manticores); Harpies at Torture Posts | `build_buildings.py` | Untested (v2) |
+| `Druchii_Buildings_MOD` | Dark Elf building overhaul (vanilla chains, every Dark Elf faction; the Cult's own `druchii_cult_*` copies are built in `build_cult.py`): Dread Manse at tier 3, public order +2, no recruitment slot; Tower of Dark Sorcery tier 4; Black Guard tower upkeep -10% and Black Guard cap 20 (6 without it); Manticore Caves (ex Harpy Roost, Feral Manticores); Harpies at Torture Posts | `build_buildings.py` | Untested (v2) |
+| `Druchii_Kouran_MOD` | Kouran Darkhand, Captain of the Black Guard: unique hero for Malekith's faction (a Master copy, own skills and items); joins Naggarond next to the army that takes the Altar of Ultimate Darkness or beats a legendary lord, with a lore popup | `build_kouran.py` + Lua (`druchii_kouran.lua`, in the mod folder) | Untested (v1) |
 | `Druchii_Cult-TEST_MOD` | Temporary test setup for a new campaign (tier 5 settlement, buildings, gold, level 30 characters); remove on request | `build_test.py` + `test_template.lua` | Test tool |
 
 Planned: a Morathi + Sorceress + Supreme Sorceress **skills** mod (separate from Druchii_Morathi_MOD;
@@ -40,6 +41,7 @@ python -I make_loc_cache.py   # once, for build_cult.py
 python -I build_cult.py ../Druchii_Cult-of-Pleasure_MOD   # needs Druchii_Units_MOD.pack built (Royal Hydra)
 python -I build_morathi.py ../Druchii_Morathi_MOD
 python -I build_buildings.py ../Druchii_Buildings_MOD
+python -I build_kouran.py ../Druchii_Kouran_MOD
 python -I build_hanil_khar.py ../Druchii_Hanil-Khar_MOD
 python -I build_tech_tree.py ../Druchii_Tech-Tree_MOD       # keep script/ (hand-written Lua)
 python -I build_test.py ../Druchii_Cult-TEST_MOD        # TEST script from test_template.lua (no db; don't delete script/)

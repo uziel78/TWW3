@@ -5,10 +5,10 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
 
 ## State
 
-- **Druchii_Tech-Tree_MOD v53** (v53: Arenas of Naggaroth also covers the Bloodwrack Shrine). Eras 1-4 reworked (tables in [TECH_TREE.md](TECH_TREE.md)); gate **Upgrade IV**
+- **Druchii_Tech-Tree_MOD v56** (v56: Placeholder 4 is **The Exiles** (per-unit Dark Riders/Shades army bonuses by script, Shades recruit rank +2), Black Arks renamed **Supremacy of the Seas**; v55: Pit-Blooded lore; v54: Pit-Blooded adds Black Dragon physical resistance +5% and High Beastmaster recruit rank +2; v53: Arenas of Naggaroth also covers the Bloodwrack Shrine). Eras 1-4 reworked (tables in [TECH_TREE.md](TECH_TREE.md)); gate **Upgrade IV**
   (tier 12, 25,000 gold, needs Dread Majesty, Arenas of Naggaroth, Cult of Khaine Ascends; Black Ark growth +10 as a
   placeholder). v52: Bewitch Dragon Eggs renamed **Pit-Blooded** (vanilla effects and lore text kept; it also unlocks
-  the Royal Hydra cap, a row in the Units pack). Open Era 4 slots: Placeholder 4, Black Arks, Outlaws 2 (no effects),
+  the Royal Hydra cap, a row in the Units pack). Open Era 4 slots: Supremacy of the Seas, Outlaws 2 (no effects),
   Placeholder 3 (Khainite leadership only). 40 ideas for the Beasts & Plunder slots are in TECH_TREE.md.
 - **Druchii_Units_MOD (2026-12-06):**
   - **Monster caps** (same mechanism as Shades): Black Dragons 4, War Hydras 6, Kharibdysses 6 per faction.
@@ -31,6 +31,28 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
   Assassins copy, now tier 3; Executioner's Hall no longer buildable). One starts near Ghrond. Tree = vanilla assassin's
   (with Favour), to be reworked. Check: Cult's Eyes in place of Bound by Contract (+25 line of sight, +20 movement); Mark of Slaanesh shown, no Snipe; melee 64/36; spy tab reads "Assassins" (all Dark Elf factions); recruitment shows the Coven, not the
   Khainite one; building texts; the starting one near Ghrond. Cult-only tech changes wait for the Cult's own tree.
+  Decided (author 2026-12-06): Veiled Sanctum name and lore kept; one-level chain kept (fewer assassins for the
+  Cult, but earlier); no Harpies at Torture Posts for the Cult is fine as is. Not pushed yet (author adds more first).
+- **Black Guard caps (2026-12-06, untested):** faction cap 6 (Units pack), 20 with the Towers of the Black Guard
+  (Buildings pack). Check: card shows x/6; Naggarond's owner x/20 and the tower tooltip line. Coven Assassin handbow -15%.
+- **Druchii_Kouran_MOD (new, 2026-12-06, untested; tick it in the launcher):** Kouran Darkhand, unique Naggarond hero
+  (Master copy, v3: MA 75, MD 55, Ld 80, HP +10%, Charge Defence; Black Guard aura The Captain's Wall). Details in MOD_HISTORY. v5: no longer on the map at start; he joins the first time Naggarond takes the Altar of Ultimate
+  Darkness or a Naggarond lord beats a legendary lord (CA's defeated-trait event), next to that army, with a large lore
+  popup. Check: new Malekith campaign loads (log line names who holds the Altar at start); Kouran appears after either
+  trigger, named, two
+  items equipped, can move on turn 1; tree (row 0 Black Guard skills, row 1 Commoner's Command / Iron Rule, innate The
+  Witch King's Chosen, Immortality ticked); not in the recruitment pool; log `druchii_kouran_log.txt`.
+  Decided: Iron Rule +2/-2 own province; Blade dropped; Master's hero actions kept. No Retreat (Unbreakable aura
+  for Black Guard) replaces Hold the Line!. Still open: check No Retreat and The Captain's Wall reach Black Guard only; start rank; Crimson Death his own unique copy (CA's
+  drops randomly for every Dark Elf); art set
+  (_01/_02/_03); more Black Guard/control skills; does the large popup layout look right with the Dark Elf picture.
+- **Druchii_Magic-Items_MOD v3 (untested):** Black Staff spell intensity +10% all spells (CA's) and +15% more for
+  Dark Magic / Slaanesh; legendary (200), can still drop. Check the item card and a Sorceress's spell intensity.
+  **Banner of Nagarythe (new, untested):** legendary Dark Elf magic standard (Banner of Avelorn setup). v2 (options 1, 5,
+  9): 60 m aura from the unit carrying it, leadership +15 and physical resistance +10% (Dark Renown copy); that unit
+  Unbreakable. Script gives it to Naggarond the first time it holds Tor Anlec, with a
+  large lore popup (loyalists kept it for Malekith's return; log `druchii_items_log.txt`). In TEST it is already in the item pool. Check: equip it on a unit, the
+  aura shows and reaches nearby units; take Tor Anlec. The aura also reaches non-Dark Elf allies (no Dark Elf-only target flag exists).
 - **Druchii_Malekith_MOD:** Slaves to the Throne is now slave income +5% in every region while Malekith is on the map
   (scope `character_to_region_own_when_on_map`; was +15% in his province). Eternal Hatred given free (confirmed).
   Script v-latest also logs/removes CA's lord bundle if it sits on Malekith himself (`lord bundle on Malekith` lines).
@@ -69,7 +91,8 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
 - **Royal Hydra recolour** (red head scales): needs a recoloured copy of `def_war_hydra_01_base_colour.dds`, own
   material + wsmodel + variantmeshdefinition, and the variant row pointed at it (CA's Chill of Sontar does the same).
   Check first whether the `_mask` texture tints those scales. CA-asset copies stay in the masters, not in the repo.
-- Era 4: effects for Placeholder 4, Black Arks, Outlaws 2, Upgrade IV; Placeholder 3 name.
+- Era 4: effects for Supremacy of the Seas, Outlaws 2, Upgrade IV; Placeholder 3 name. Check The Exiles in game: army
+  bundle values follow its Dark Riders/Shades (log `druchii_tech_tree_log.txt`), refresh after moving units between armies.
 - Dreadlord sword upgrade (Armour Destruction suggested), not built. The First Draich's icon may be missing.
 - Kouran legendary hero: on hold. CRASH 10's root cause is still unknown (avoided).
 

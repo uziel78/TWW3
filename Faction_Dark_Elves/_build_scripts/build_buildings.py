@@ -28,6 +28,8 @@ shows "+0" or hides the line).
      are re-pointed (same key, new building), two to each Torture Posts level. Every faction using the vanilla
      chains gets this, the Cult too (it uses the vanilla Torture Posts; its beasts chain is its own copy).
      The Black Arks' Harpy Cages are other buildings and stay as they are.
+  6. Towers of the Black Guard also raise the Black Guard faction cap (6, set in Druchii_Units_MOD) to 20 for the
+     owning faction (unit_cap +14).
 
 Usage: build_buildings.py <pack source folder>
 """
@@ -99,6 +101,20 @@ ORDER = ['wh2_main_def_order_1', 'wh2_main_def_order_2', 'wh2_main_def_order_3']
 assert all(b in levels for b in ORDER) and not any(u['building'] in ORDER and u['unit'] == HARPIES for u in units)
 for i, u in enumerate(harpy_rows):
     add('building_units_allowed_tables', **dict(u, building=ORDER[i // 2]))
+
+# 6. Black Guard faction cap (author 2026-12-06) ---------------------------------------------------------------------
+# Druchii_Units_MOD caps Black Guard of Naggarond at 6 per faction (main_units.campaign_cap; they recruit from tier 3 now,
+# the Dread Manse). The Towers of the Black Guard raise that to 20 for the faction owning Naggarond: a unit_cap effect
+# (+14) on the unit record, scope building_to_faction_own as CA's Mistwalker field HQs (same value when damaged).
+BG_CAP = 'druchii_buildings_effect_unit_cap_black_guard'
+BLACK_GUARD = 'wh2_main_def_inf_black_guard_0'
+assert any(r['unit'] == BLACK_GUARD for r in table(db, 'main_units_tables'))
+add('effects_tables', effect=BG_CAP, icon='unit_capacity.png', priority=2, icon_negative='unit_capacity.png',
+    category='campaign', is_positive_value_good=True)
+add('effect_bonus_value_unit_record_junctions_tables', bonus_value_id='unit_cap', effect=BG_CAP, unit_record_key=BLACK_GUARD)
+add('building_effects_junction_tables', building='wh2_main_special_naggarond_blackguard', effect=BG_CAP,
+    effect_scope='building_to_faction_own', value=14.0, value_damaged=14.0, value_ruined=0.0, context_requirement='')
+loc[f'effects_description_{BG_CAP}'] = 'Unit capacity: %+n for Black Guard of Naggarond units'
 
 for table_name, rows in out_tables.items():
     path = os.path.join(root, 'db', table_name, FRAG)

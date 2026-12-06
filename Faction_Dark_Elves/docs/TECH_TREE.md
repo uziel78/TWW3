@@ -210,9 +210,9 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 | | **The Witch King's Guard** (replaced Ceremonial Weapons) | 1200 | **"The Witch King's Malice"** (own passive: Black Guard melee attack +8 while their general stands)<br>**Black Guard armour +10, melee defence +5, weapon strength +5** |
 | | **Dreadlords Harnessing for War** (replaced Serrated Blades) | 1200 | Cold Ones melee defence +5, weapon strength +5, **armour +5**<br>**Recruit rank +2 for Dreadlords and Masters** (one line, `effect_bonus_value_agent_subtype_junctions`) |
 | Beasts & Plunder | **Arenas of Naggaroth** (replaced Under the Yoke) | 1000 | Beasts leadership +5 (**+ own line for the Bloodwrack Shrine**, v53)<br>**Melee attack +5, melee defence +5 for War Hydra, Kharibdyss, Bloodwrack Medusas, Bloodwrack Shrine (v53) and Black Dragons** (Harnessed Fury's Hydra effects, widened) |
-| | **Pit-Blooded** (Bewitch Dragon Eggs renamed, v52) | 1200 | Vanilla effects (Black Dragon armour +5, weapon strength +10%) |
-| | **Placeholder 4** (replaced Harnessed Fury) | 1200 | **No effects yet** |
-| | **Black Arks** (replaced Bred in Captivity) | 1200 | **No effects yet** (name only) |
+| | **Pit-Blooded** (Bewitch Dragon Eggs renamed, v52) | 1200 | Vanilla effects (Black Dragon armour +5, weapon strength +10%)<br>**Black Dragon physical resistance +5%** (v54)<br>**High Beastmaster recruit rank +2** (v54)<br>Unlocks the Royal Hydra cap (Units pack) |
+| | **The Exiles** (replaced Harnessed Fury; v56) | 1200 | **Per Dark Riders unit in an army: campaign line of sight +5%, ambush defence +5%**<br>**Per Shades unit: ambush success +3%** (script: custom force bundle `druchii_tech_bundle_exiles`, values follow the unit count)<br>**Shades recruit rank +2** |
+| | **Supremacy of the Seas** (replaced Bred in Captivity; v51 Black Arks, renamed v56) | 1200 | **No effects yet** (name only) |
 | Society | **Cult of Khaine Ascends** (replaced A Life of Dread) | 1000 | Executioners melee attack +5, weapon strength +5<br>**Sacrifice to Khaine cooldown -5 turns, every other rite +5 turns** (`effect_bonus_value_ritual_junctions`) |
 | | **Bloodforged Platemail** (replaced Deadly Accountability's node) | 1200 | **Executioners armour +10** |
 | | **Placeholder 3** (replaced Blood & Death) | 1200 | **Khainite units leadership +5** (from Cult of Khaine Ascends). The Cult's Endless Debauchery node stays vanilla. |

@@ -388,11 +388,22 @@ add('unit_attributes_to_groups_junctions_tables', attribute='mark_slaanesh', att
 assert not [r for r in out_tables['unit_attributes_to_groups_junctions_tables']
             if r['attribute_group'] == _coven_group and r['attribute'] == 'snipe']
 # Melee attack and defence -6 each (author 2026-12-06): 70/42 -> 64/36.
+# Missile strength -15% (author 2026-12-06, "not really a battlefield unit"): her own handbow and bolt, copies of CA's
+# with damage and AP damage x0.85 (140/40 -> 119/34); the Khainite Assassin keeps CA's.
+COVEN_HANDBOW = 'druchii_cult_def_handbow_bolt_coven_assassin'
+_v_mw = next(r for r in T('missile_weapons_tables') if r['key'] == 'wh2_main_def_handbow_bolt_khainite_assassin')
+_v_pj = next(r for r in T('projectiles_tables') if r['key'] == _v_mw['default_projectile'])
+assert (_v_pj['damage'], _v_pj['ap_damage']) == (140, 40), (_v_pj['damage'], _v_pj['ap_damage'])
+add('projectiles_tables', **dict(_v_pj, key=COVEN_HANDBOW, damage=round(_v_pj['damage'] * 0.85),
+                                 ap_damage=round(_v_pj['ap_damage'] * 0.85)))
+add('missile_weapons_tables', **dict(_v_mw, key=COVEN_HANDBOW, default_projectile=COVEN_HANDBOW))
 for _r in out_tables['land_units_tables']:
     if _r['key'] == _coven_unit:
         assert (_r['melee_attack'], _r['melee_defence']) == (70, 42), (_r['melee_attack'], _r['melee_defence'])
         _r['melee_attack'] -= 6
         _r['melee_defence'] -= 6
+        assert _r['primary_missile_weapon'] == _v_mw['key'], _r['primary_missile_weapon']
+        _r['primary_missile_weapon'] = COVEN_HANDBOW
 for _t in ('agent_subtypes_tables', 'main_units_tables', 'land_units_tables', 'character_skill_node_sets_tables'):
     assert any(COVEN in str(r.values()) or 'coven_assassin' in str(r.values()) for r in out_tables[_t]), _t
 _weapons = {r['key'] for r in T('melee_weapons_tables')} | {r['key'] for r in out_tables.get('melee_weapons_tables', [])}
