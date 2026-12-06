@@ -29,7 +29,9 @@ DAEMONS = ['wh3_main_sla_inf_daemonette_0', 'wh3_main_sla_inf_daemonette_1', 'wh
            # summoned (Summoned from Beyond, Gate of Slaanesh, ...)
            'wh3_main_sla_inf_daemonette_summoned_0', 'wh3_dlc27_sla_inf_chaos_furies_summoned',
            'wh3_dlc27_sla_inf_vengeful_furies_summoned', 'wh3_main_sla_mon_keeper_of_secrets_summoned_0']
-BEASTS = ['wh3_main_sla_inf_chaos_furies_0', 'wh2_main_def_mon_war_hydra', 'wh2_dlc10_def_mon_chill_of_sontar_ror_0',
+BEASTS = ['wh3_main_sla_inf_chaos_furies_0', 'wh2_main_def_mon_war_hydra',
+          'druchii_units_def_mon_royal_hydra',   # Royal Hydra (Druchii_Units_MOD, 2026-12-06)
+          'wh2_dlc10_def_mon_chill_of_sontar_ror_0',
           'wh3_dlc27_sla_mon_preyton', 'wh3_dlc27_sla_mon_preyton_ror', 'wh2_dlc14_def_mon_bloodwrack_medusa_0',
           'wh2_dlc14_def_mon_bloodwrack_medusa_ror_0']
 SPAWN = ['wh3_main_sla_mon_spawn_of_slaanesh_0']
