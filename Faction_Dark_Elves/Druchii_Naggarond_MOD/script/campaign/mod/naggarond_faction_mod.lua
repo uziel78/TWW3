@@ -887,3 +887,27 @@ cm:add_first_tick_callback_new(function()
 		end)
 	end, 0.5)
 end)
+
+---------------------------------------------------------------------------
+-- 5. Faction effects check (2026-12-06, author saw vanilla "+50% Allegiance points" on Malekith)
+---------------------------------------------------------------------------
+-- The faction_starting_general_effects override gives Naggarond naggarond_mod_faction_effects instead of CA's
+-- wh2_main_lord_trait_malekith (which has the Allegiance line). On every load: log which of the two the faction
+-- has; if CA's is there, remove it, and add the mod's one if it is missing. Faction-level only (no character reads).
+cm:add_first_tick_callback(function()
+	local faction = cm:get_faction(FACTION_KEY)
+	if not faction or faction:is_null_interface() then
+		return
+	end
+	local vanilla_bundle, mod_bundle = "wh2_main_lord_trait_malekith", "naggarond_mod_faction_effects"
+	local has_vanilla, has_mod = faction:has_effect_bundle(vanilla_bundle), faction:has_effect_bundle(mod_bundle)
+	log("faction effects: " .. vanilla_bundle .. " " .. tostring(has_vanilla) .. ", " .. mod_bundle .. " " .. tostring(has_mod))
+	if has_vanilla then
+		cm:remove_effect_bundle(vanilla_bundle, FACTION_KEY)
+		log("faction effects: removed " .. vanilla_bundle)
+		if not has_mod then
+			cm:apply_effect_bundle(mod_bundle, FACTION_KEY, 0)
+			log("faction effects: applied " .. mod_bundle)
+		end
+	end
+end)
