@@ -191,6 +191,12 @@ def copy_character(src_subtype, new_subtype, src_token, new_token, lore_map, nam
             if t in INT_IDS:
                 col = INT_IDS[t]
                 row[col] = new_key(f'{new_subtype}_{r[col]}', taken_ids[t])
+            if t == 'land_units_tables':
+                # Weapons are never copied. CA's assassin melee weapon key IS the subtype key
+                # (wh2_main_def_khainite_assassin), so the map renamed it to a weapon that doesn't exist:
+                # the new campaign crashed while loading (2026-12-06, CRASH 12, Warhammer3.exe+0x4d0727).
+                for col in ('primary_melee_weapon', 'primary_missile_weapon'):
+                    row[col] = r[col]
             if t == 'character_skill_nodes_tables' and row['character_skill_key'] in lore_map:
                 row['character_skill_key'] = lore_map[row['character_skill_key']]
             if t == 'main_units_tables' and ui_group:
@@ -342,7 +348,57 @@ for f in CULT_FACTIONS:
     add('faction_agent_permitted_subtypes_tables', agent=_master_agent, faction=f, subtype=VANILLA_MASTER, mod_disabled=True)
 print('Depraved Noble keys:', len(M_NOBLE), 'recruitment links:',
       sum(1 for r in out_tables.get('effect_bonus_value_agent_subtype_junctions_tables', []) if r['subtype'] == NOBLE))
-CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST, M_SLAVER, M_NOBLE)
+
+# --------------------------------------------------------------------------
+# 3f. Coven Assassin (author 2026-12-06): the Cult's own assassin, a copy of the Khainite Assassin
+#     (wh2_main_def_khainite_assassin: same models, stats, actions, cost, agent type "spy"). Assassins trained by
+#     Morathi's coven rather than the temples of Khaine. The vanilla Khainite Assassin stays permitted (start position,
+#     see below) but nothing the Cult builds unlocks him any more (his Cult tree, section 5, stays for existing ones). Recruited from the Cult's
+#     assassin building (build_cult.py section 9: Veiled Sanctum, tier 3), which uses the Cult's own effect
+#     druchii_cult_effect_agent_enable_recruitment_coven_assassin (defined in the Cult pack; its subtype link is here).
+#     Cap, rank and action effects are per agent type ("spy"), so CA's Khainite ones and the tech tree's apply to her
+#     as well. A starting one spawns near Ghrond (Cult script). Her tree is the vanilla assassin tree for now (Ward of
+#     Khaine -> Favour of the Dark Prince, as every Cult tree), ready to be reworked.
+# --------------------------------------------------------------------------
+COVEN = 'druchii_cult_coven_assassin'
+VANILLA_ASSASSIN = 'wh2_main_def_khainite_assassin'
+M_COVEN = copy_character(VANILLA_ASSASSIN, COVEN, 'khainite_assassin', 'coven_assassin', {}, {})
+for k in list(loc):
+    if k.endswith(tuple(M_COVEN.values())):
+        loc[k] = re.sub(r'\bKhainite Assassins?\b', lambda m: m.group(0).replace('Khainite', 'Coven'), loc[k])
+loc[f'agent_subtypes_onscreen_name_override_{COVEN}'] = 'Coven Assassin'
+loc[f'agent_subtypes_description_text_override_{COVEN}'] = (
+    "Not every killer of Naggaroth is raised in the temples of Khaine. Morathi's coven trains its own daughters in "
+    'poison, seduction and the silent blade, and they kill for the Hag Queen alone.')
+# The Khainite Assassin stays PERMITTED for the Cult: its start position holds one (swapped out by the Cult script on
+# the first tick). (CRASH 12 was first blamed on disabling him; the real cause was the copy's renamed melee weapon,
+# see copy_character. Keeping him permitted is the safe choice anyway.) He just can't be recruited: his subtype unlock
+# (wh2_main_effect_agent_enable_recruitment_spy_def) only comes from the House of Assassins (the Cult's copy uses the
+# Coven effect now) and the Temples of Khaine (disabled for the Cult by CA).
+# The Cult's recruitment effect (Cult pack) unlocks her by subtype, as CA's spy effect does the Khainite one.
+add('effect_bonus_value_agent_subtype_junctions_tables', bonus_value_id='availability',
+    effect='druchii_cult_effect_agent_enable_recruitment_coven_assassin', subtype=COVEN)
+# Attributes (author 2026-12-06): no Snipe (Druchii_Units_MOD gives it to the Khainite Assassin only), but the Mark of
+# Slaanesh in her own attribute group, so it shows everywhere (the Cult's Mark set only reaches units in an army).
+_coven_unit = M_COVEN['wh2_main_def_cha_khainite_assassin_0']
+_coven_groups = {r['attribute_group'] for r in out_tables['land_units_tables'] if r['key'] == _coven_unit}
+assert len(_coven_groups) == 1 and _coven_groups <= {r['group_name'] for r in out_tables['unit_attributes_groups_tables']}, _coven_groups
+_coven_group = _coven_groups.pop()
+add('unit_attributes_to_groups_junctions_tables', attribute='mark_slaanesh', attribute_group=_coven_group)
+assert not [r for r in out_tables['unit_attributes_to_groups_junctions_tables']
+            if r['attribute_group'] == _coven_group and r['attribute'] == 'snipe']
+# Melee attack and defence -6 each (author 2026-12-06): 70/42 -> 64/36.
+for _r in out_tables['land_units_tables']:
+    if _r['key'] == _coven_unit:
+        assert (_r['melee_attack'], _r['melee_defence']) == (70, 42), (_r['melee_attack'], _r['melee_defence'])
+        _r['melee_attack'] -= 6
+        _r['melee_defence'] -= 6
+for _t in ('agent_subtypes_tables', 'main_units_tables', 'land_units_tables', 'character_skill_node_sets_tables'):
+    assert any(COVEN in str(r.values()) or 'coven_assassin' in str(r.values()) for r in out_tables[_t]), _t
+_weapons = {r['key'] for r in T('melee_weapons_tables')} | {r['key'] for r in out_tables.get('melee_weapons_tables', [])}
+assert all(r['primary_melee_weapon'] in _weapons for r in out_tables['land_units_tables'] if r['key'] == _coven_unit)
+print('Coven Assassin keys:', len(M_COVEN), {k: v for k, v in M_COVEN.items() if 'skill_node' not in k})
+CHARACTER_MAPS = (M_SORC, M_SUPREME, M_CULTIST, M_SLAVER, M_NOBLE, M_COVEN)
 
 # --------------------------------------------------------------------------
 # 5. Cult skill trees (user 2026-11-26)
@@ -1199,6 +1255,52 @@ for node in out_tables['character_skill_nodes_tables']:
     if node['character_skill_key'] == WARD:
         _swapped[WARD] = _swapped.get(WARD, 0) + 1
         node['character_skill_key'] = FAVOUR
+# Coven Assassin (section 3f): her Ward of Khaine and Bound by Contract nodes are vanilla nodes her copied tree shares
+# with the Khainite Assassin (their keys have no "khainite_assassin"), so the swap above can't reach them. She gets her
+# own copy of each node, re-linked where the shared one was: Ward -> Favour, Bound by Contract -> Cult's Eyes.
+# Cult's Eyes (author 2026-12-06): +25% campaign line of sight, +20% campaign movement range, herself only.
+CULTS_EYES = 'druchii_cult_skill_def_coven_assassin_cults_eyes'
+BOUND_BY_CONTRACT = 'wh2_main_skill_def_spy_unbreakable'
+new_skill(BOUND_BY_CONTRACT, CULTS_EYES, name="Cult's Eyes",
+          description=("Every pleasure-house and shrine of the Cult whispers to the coven. She sees further than any "
+                       "Khainite and is always first to reach her mark."),
+          drop=_all_effects(BOUND_BY_CONTRACT),
+          extra=[(1, 'wh_main_effect_agent_field_line_of_sight_mod', 'character_to_character_own', 25.0),
+                 (1, 'wh_main_effect_agent_movement_range_mod', 'character_to_character_own', 20.0)],
+          image='character_movement.png')
+_cov_skill = {WARD: FAVOUR, BOUND_BY_CONTRACT: CULTS_EYES}
+_cov_set = our_set(COVEN)
+_own_nodes = {n['key'] for n in out_tables['character_skill_nodes_tables']}
+_cov_items = [r for r in out_tables['character_skill_node_set_items_tables'] if r['set'] == _cov_set]
+_cov_ward = {r['item']: f"{_cov_set}__{strip_prefix(r['item'])}" for r in _cov_items
+             if r['item'] not in _own_nodes and NODES_V[r['item']]['character_skill_key'] in _cov_skill}
+assert len(_cov_ward) == 2, _cov_ward
+_cov_inv = {v: k for k, v in M_COVEN.items()}
+_cov_vanilla_items = {_cov_inv.get(r['item'], r['item']) for r in _cov_items}
+for old, new in _cov_ward.items():
+    add('character_skill_nodes_tables',
+        **dict(NODES_V[old], key=new, character_skill_key=_cov_skill[NODES_V[old]['character_skill_key']]))
+for r in _cov_items:
+    r['item'] = _cov_ward.get(r['item'], r['item'])
+_cov_links = {(r['parent_key'], r['child_key']) for r in out_tables['character_skill_node_links_tables']}
+for r in T('character_skill_node_links_tables'):
+    if (r['parent_key'] in _cov_ward or r['child_key'] in _cov_ward) and \
+            r['parent_key'] in _cov_vanilla_items and r['child_key'] in _cov_vanilla_items:
+        p = _cov_ward.get(r['parent_key']) or M_COVEN.get(r['parent_key'], r['parent_key'])
+        c = _cov_ward.get(r['child_key']) or M_COVEN.get(r['child_key'], r['child_key'])
+        if (p, c) not in _cov_links:
+            add('character_skill_node_links_tables', **dict(r, parent_key=p, child_key=c))
+# A copied link (one end renamed by the copy) may still name the shared node: point it at her own.
+for r in out_tables['character_skill_node_links_tables']:
+    if (r['parent_key'] in _cov_ward or r['child_key'] in _cov_ward) and \
+            (r['parent_key'] in set(M_COVEN.values()) or r['child_key'] in set(M_COVEN.values())):
+        r['parent_key'] = _cov_ward.get(r['parent_key'], r['parent_key'])
+        r['child_key'] = _cov_ward.get(r['child_key'], r['child_key'])
+for _t in ('character_skill_nodes_skill_locks_tables', 'character_skill_node_ancillary_locks_tables'):
+    for r in T(_t):
+        if r['character_skill_node'] in _cov_ward:
+            add(_t, **dict(r, character_skill_node=_cov_ward[r['character_skill_node']]))
+_swapped['coven own node'] = len(_cov_ward)
 print('skill swaps:', _swapped)
 assert _swapped.get(WARD, 0) >= 15, _swapped
 assert not [r for r in out_tables['character_skill_nodes_tables'] if r['character_skill_key'] == WARD]
@@ -1323,6 +1425,10 @@ for lore in (HERO_LORE, LORD_LORE):
 override_loc = {
     'agent_culture_details_onscreen_name_610': 'Priestess',
     'agent_culture_details_description_text_610': "Priestesses of the Druchii's chthonic cults",
+    # Spy tab (author 2026-12-06): "Khainite Assassin" -> "Assassins", since the Cult's tab holds the Coven Assassin.
+    # Same shared culture row (619), so every Dark Elf faction gets the new name.
+    'agent_culture_details_onscreen_name_619': 'Assassins',
+    'agent_culture_details_description_text_619': 'Killers of Naggaroth, trained in poison and the silent blade.',
 }
 
 # Slaver tab (test, user 2026-11-29): the Dark Elf culture had no "engineer" row, so this new row adds the

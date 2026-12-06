@@ -94,7 +94,8 @@ local STARTING_HEROES = {
 	-- if that pack is missing: see spawn_starting_heroes).
 	{ "wh3_main_combi_region_white_tower_of_hoeth", "wizard", "druchii_cult_sorceress_slaanesh", "Sorceress (Slaanesh) near the White Tower of Hoeth",
 	  "wh2_main_def_sorceress_dark" },
-	{ "wh3_main_combi_region_ghrond", "spy", ASSASSIN_SUBTYPE, "Khainite Assassin near Ghrond" },
+	-- 2026-12-06 (author): a Coven Assassin (Druchii_Cult-Characters_MOD), the Khainite Assassin if that pack is missing.
+	{ "wh3_main_combi_region_ghrond", "spy", "druchii_cult_coven_assassin", "Coven Assassin near Ghrond", ASSASSIN_SUBTYPE },
 }
 
 local function spawn_hero_near(region_key, agent_type, subtype, label)

@@ -29,8 +29,8 @@ local PLEASURE_CULT_TIER = {
 }
 
 local BASE_DAEMONETTES, BASE_EXALTED, BASE_SEEKERS, BASE_PRINCE = 5, 2, 3, 0
-local ASSASSIN_CAP = "wh2_main_effect_agent_cap_increase_def_khainite_assassin"
-local EXECUTIONERS_HALL = "druchii_cult_murder_2"   -- only counted for the log
+local ASSASSIN_CAP = "druchii_cult_effect_agent_cap_increase_coven_assassin"   -- 2026-12-06: Coven wording (build_cult.py section 9)
+local EXECUTIONERS_HALL = "druchii_cult_murder_2"   -- only counted for the log (no longer built since 2026-12-06)
 
 -- Returns the number of Dens (tier 2+), Houses of Pleasure (tier 3+), Halls of Hedonism (tier 4+),
 -- tier 5 temples and Executioner's Halls.
@@ -1010,7 +1010,8 @@ local function convert_barracks(region)
 			elseif murder_tier then
 				log("step: converting House of Assassins tier " .. murder_tier .. " at " .. region:name())
 				cm:region_slot_instantly_dismantle_building(slot)
-				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_murder_" .. murder_tier)
+				-- 2026-12-06: the Cult chain has one level (the Veiled Sanctum); an Executioner's Hall becomes one too.
+				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_murder_1")
 				log(region:name() .. ": House of Assassins tier " .. murder_tier .. " converted to the Cult version")
 			elseif tier then
 				log("step: converting Halls tier " .. tier .. " at " .. region:name())

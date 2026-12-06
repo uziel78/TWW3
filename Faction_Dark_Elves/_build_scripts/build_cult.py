@@ -146,7 +146,8 @@ for effect in [CAP_D, CAP_E]:
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=OLD_SORC_BUNDLE, effect_key=effect,
         effect_scope='faction_to_faction_own', value=0.0, advancement_stage='start_turn_completed')
 # +1 Khainite Assassin per Executioner's Hall (wh2_main_def_murder_2), on top of its vanilla +1.
-ASSASSIN_CAP = 'wh2_main_effect_agent_cap_increase_def_khainite_assassin'
+# 2026-12-06: the Cult's Coven Assassin cap effect (section 9; same "spy" cap, Coven wording). The script sets its value.
+ASSASSIN_CAP = 'druchii_cult_effect_agent_cap_increase_coven_assassin'
 for effect in [CAP_D, CAP_E, ASSASSIN_CAP]:
     # Values are overwritten by the script (cm:create_new_custom_effect_bundle + set_effect_value).
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=DEN_BUNDLE, effect_key=effect,
@@ -429,16 +430,45 @@ loc['campaign_localised_strings_string_druchii_cult_no_executioners'] = (
 #    The campaign script converts vanilla ones the Cult owns. (The Temple of Khaine, the other
 #    Executioner source, is already disabled for the Cult by CA.)
 # --------------------------------------------------------------------------
+#    2026-12-06 (author): Coven Assassins instead of Khainite Assassins (Druchii_Cult-Characters_MOD section 3f).
+#      House of Assassins   -> COVEN_HOUSE (name + lore), settlement tier 3 (was 4)
+#      Executioner's Hall   gone from the Cult's chain (v1 kept it as an unreachable level 1 with no upgrade
+#                           leading to it: CRASH 12, new campaigns crashed while loading). The chain has one level;
+#                           the script turns a vanilla House of Assassins or Executioner's Hall into the Sanctum.
+#                           The vanilla Cult rows of both stay disabled.
+#    Its effects use the Cult's own effect keys worded for Coven Assassins (same agent-type bonuses as CA's
+#    Khainite ones: cap and availability for the "spy" type; the Coven Assassin is the Cult's only spy subtype).
 VANILLA_MURDER, CULT_MURDER = 'wh2_main_def_murder', 'druchii_cult_murder'
+COVEN_HOUSE = 'Veiled Sanctum'
+COVEN_HOUSE_LORE = ('Behind silk curtains and perfumed smoke, the Coven teaches its daughters to kill with a kiss, a '
+                    'needle or a word. Its blades answer to Morathi alone.')
+COVEN_CAP = 'druchii_cult_effect_agent_cap_increase_coven_assassin'
+COVEN_RECRUIT = 'druchii_cult_effect_agent_enable_recruitment_coven_assassin'   # the subtype link: characters pack
+COVEN_EFFECTS = {'wh2_main_effect_agent_cap_increase_def_khainite_assassin': COVEN_CAP,
+                 'wh2_main_effect_agent_enable_recruitment_spy_def': COVEN_RECRUIT}
+_effect_rows = {r['effect']: r for r in table(db, 'effects_tables')}
+for old, new in COVEN_EFFECTS.items():
+    add('effects_tables', **dict(_effect_rows[old], effect=new))
+add('effect_bonus_value_agent_junction_tables', effect=COVEN_CAP, bonus_value_id='cap', agent='spy')
+add('effect_bonus_value_agent_junction_tables', effect=COVEN_RECRUIT, bonus_value_id='availability', agent='spy')
+loc[f'effects_description_{COVEN_CAP}'] = 'Hero capacity: %+n for Coven Assassins'
+loc[f'effects_description_{COVEN_RECRUIT}'] = 'Unlocks [[img:icon_hero]][[/img]]Hero recruitment: Coven Assassin'
 murder_levels = [r for r in table(db, 'building_levels_tables') if r['chain'] == VANILLA_MURDER]
 rn = lambda v: v.replace(VANILLA_MURDER, CULT_MURDER, 1) if isinstance(v, str) and v.startswith(VANILLA_MURDER + '_') else v
 for r in table(db, 'building_chains_tables'):
     if r['key'] == VANILLA_MURDER:
         add('building_chains_tables', **dict(r, key=CULT_MURDER))
+MURDER_GONE = VANILLA_MURDER + '_2'       # the Executioner's Hall: not copied at all
 for r in murder_levels:
-    add('building_levels_tables', **dict(r, level_name=rn(r['level_name']), chain=CULT_MURDER))
+    if r['level_name'] == MURDER_GONE:
+        continue
+    row = dict(r, level_name=rn(r['level_name']), chain=CULT_MURDER)
+    if r['level_name'] == VANILLA_MURDER + '_1':
+        assert r['primary_slot_building_building_level_requirement'] == 4, r
+        row['primary_slot_building_building_level_requirement'] = 3
+    add('building_levels_tables', **row)
 for r in table(db, 'building_upgrades_junction_tables'):
-    if r['from'].startswith(VANILLA_MURDER + '_'):
+    if r['from'].startswith(VANILLA_MURDER + '_') and MURDER_GONE not in (r['from'], r['to']):
         add('building_upgrades_junction_tables', **{'from': rn(r['from']), 'to': rn(r['to'])})
 for r in table(db, 'building_chain_availability_sets_tables'):
     if r['building_chain'] == VANILLA_MURDER and r['id'] == 'wh2_main_bas_def':
@@ -450,20 +480,28 @@ for t, col in [('building_chain_set_items_tables', 'chain'), ('building_set_to_b
             add(t, **dict(r, **{col: CULT_MURDER}))
 for r in table(db, 'building_culture_variants_tables'):
     if r['building'].startswith(VANILLA_MURDER + '_') and r['faction'] == FACTION:
-        add('building_culture_variants_tables', **dict(r, building=rn(r['building'])))      # Cult-only copy
         add('building_culture_variants_tables', **dict(r, disables=True))                    # vanilla off for the Cult
+        if r['building'] == MURDER_GONE:
+            continue
+        copy = dict(r, building=rn(r['building']))
         name = loc_vanilla.get(f"building_culture_variants_name_{r['building']}{FACTION}", '')
+        if r['building'] == VANILLA_MURDER + '_1':
+            name = COVEN_HOUSE
+            copy['short_description'] = rn(r['building'])
+            loc[f"building_short_description_texts_short_description_{rn(r['building'])}"] = COVEN_HOUSE_LORE
+        add('building_culture_variants_tables', **copy)                                       # Cult-only copy
         loc[f"building_culture_variants_name_{rn(r['building'])}{FACTION}"] = name
         loc[f"building_culture_variants_name_{rn(r['building'])}"] = name
 for r in table(db, 'building_units_allowed_tables'):
-    if r['building'].startswith(VANILLA_MURDER + '_') and r['unit'] != 'wh2_main_def_inf_har_ganeth_executioners_0':
+    if r['building'].startswith(VANILLA_MURDER + '_') and r['building'] != MURDER_GONE and             r['unit'] != 'wh2_main_def_inf_har_ganeth_executioners_0':
         add('building_units_allowed_tables', **dict(r, building=rn(r['building']), key=new_key(rn(r['building']) + r['unit'], taken)))
 for r in table(db, 'building_effects_junction_tables'):
-    if r['building'].startswith(VANILLA_MURDER + '_'):
+    if r['building'].startswith(VANILLA_MURDER + '_') and r['building'] != MURDER_GONE:
         row = dict(r, building=rn(r['building']))
-        if r['building'] == VANILLA_MURDER + '_2' and r['effect'] == 'wh2_main_effect_agent_cap_increase_def_khainite_assassin':
-            row.update(value=2.0, value_damaged=2.0)
+        row['effect'] = COVEN_EFFECTS.get(r['effect'], r['effect'])
         add('building_effects_junction_tables', **row)
+assert sum(1 for r in out_tables['building_effects_junction_tables'] if r['effect'] in COVEN_EFFECTS.values()) == 2
+assert not any(CULT_MURDER + '_2' in str(r) for rows in out_tables.values() for r in rows)
 
 # --------------------------------------------------------------------------
 # 10. The Cult's own rites: Sacrifice to Mathlann -> a Slaanesh rite (placeholder: no effects yet)
