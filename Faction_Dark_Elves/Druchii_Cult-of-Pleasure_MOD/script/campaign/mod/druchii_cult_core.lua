@@ -113,6 +113,21 @@ local function run_step(name, fn)
 end
 
 cm:add_first_tick_callback(function()
+	run_step("faction_effects", function()
+		-- 2026-12-06: log which faction bundle the Cult has (CA's wh2_main_lord_trait_def_morathi or the Cult's
+		-- druchii_cult_faction_effects, set by the faction_starting_general_effects override); CA's is swapped out.
+		local faction = cm:get_faction(FACTION_KEY)
+		local has_vanilla = faction:has_effect_bundle("wh2_main_lord_trait_def_morathi")
+		local has_mod = faction:has_effect_bundle("druchii_cult_faction_effects")
+		log("faction effects: vanilla " .. tostring(has_vanilla) .. ", Cult " .. tostring(has_mod))
+		if has_vanilla then
+			cm:remove_effect_bundle("wh2_main_lord_trait_def_morathi", FACTION_KEY)
+			if not has_mod then
+				cm:apply_effect_bundle("druchii_cult_faction_effects", FACTION_KEY, 0)
+			end
+			log("faction effects: vanilla bundle swapped for the Cult's")
+		end
+	end)
 	run_step("province_caps", update_province_caps)
 	run_step("ghrond_sight", update_ghrond_sight)
 	run_step("barracks", convert_all_barracks)

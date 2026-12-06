@@ -1802,6 +1802,21 @@ print('Cult unit copies:', {c: len(b) for c, b in _offered.items()}, 'buildings'
 #     chain's key, so the temples stay CA's (and so do their unused Death Hag lines).
 from cult_unit_copies import add_cult_roster
 print('Cult roster group:', add_cult_roster(add, out_tables, db, table, FACTION), 'units')
+# 38b. Royal Hydra (author 2026-12-06): Druchii_Units_MOD's War Hydra clone (royal_hydra.py) joins the Cult's roster
+#      and its Preyton's Pen (the Cult's copy of the Dragon Hatchery, which offers the War Hydra), capped at 0 until
+#      Pit-Blooded like everywhere else. Needs Druchii_Units_MOD built first and enabled with this pack.
+from royal_hydra import UNIT as ROYAL_HYDRA
+from twpack import parse_db as _parse_db
+assert os.path.exists(_units_pack), 'build Druchii_Units_MOD first (Royal Hydra)'
+_up = Pack(_units_pack)
+assert any(r['unit'] == ROYAL_HYDRA for f in _up.files if f.replace('\\', '/').split('/')[1:2] == ['main_units_tables']
+           for r in _parse_db('main_units_tables', _up.read(f))[1]), 'Royal Hydra missing from Druchii_Units_MOD.pack'
+assert any(r['building'] == 'druchii_cult_beasts_3' and r['unit'] == 'wh2_main_def_mon_war_hydra'
+           for r in out_tables['building_units_allowed_tables'])
+add('units_to_groupings_military_permissions_tables', unit=ROYAL_HYDRA, military_group='druchii_cult_roster')
+_taken = {r['key'] for r in table(db, 'building_units_allowed_tables')} | {r['key'] for r in out_tables['building_units_allowed_tables']}
+add('building_units_allowed_tables', building='druchii_cult_beasts_3', unit=ROYAL_HYDRA, XP=0,
+    key=new_key('druchii_cult_beasts_3' + ROYAL_HYDRA, _taken), conditions=0, faction='', enabled=False)
 
 # --------------------------------------------------------------------------
 # 39. Cult of Pleasure Minor Cult in Ghrond (user 2026-11-30): the Cult script (druchii_cult_start.lua) places
