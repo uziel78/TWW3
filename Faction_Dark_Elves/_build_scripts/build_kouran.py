@@ -8,8 +8,9 @@ that army, names him, gives him his two items and shows a large lore popup. He i
 (cap 1, auto_generate off, no recruitment unlock), like CA's unique heroes (Henri le Massif, Taoyan).
 
 Starting set (the author picks the rest from the options in docs/HANDOFF.md):
-- stats: melee attack 75 (Tyrion's), melee defence 55 and leadership 80 (Tyrion's -5), hit points the Master's +10%;
-- one art set (the Master's _01), so he always looks the same;
+- stats: melee attack 75 (Tyrion's), melee defence 55 and leadership 80 (Tyrion's -5); v6: hit points Caradryan's +10%,
+  armour 100, own halberd (damage 400), Contempt and Perfect Vigour;
+- one art set (the Master's _03 since v7; _02 in v6, _01 before), so he always looks the same;
 - tree: the Master's, with
     row 0: the four mount skills -> Captain of the Black Guard, The Tower of Grief, No Retreat, Gutter-Brawler;
            Immortality from the start (his own copy of the node, point given on creation);
@@ -85,7 +86,7 @@ def linked_columns(t):
 # --------------------------------------------------------------------------
 MASTER, KOURAN = 'wh2_dlc14_def_master', 'druchii_kouran_darkhand'
 UNIT_V, UNIT = 'wh2_dlc14_def_cha_master_0', 'druchii_kouran_def_cha_kouran_0'
-ART_V, ART = 'wh2_dlc14_art_set_def_master_01', 'druchii_kouran_art_set_def_kouran_01'
+ART_V, ART = 'wh2_dlc14_art_set_def_master_03', 'druchii_kouran_art_set_def_kouran_01'   # v7 (author 2026-12-07): _03 to look at; was _02, _01
 SET_V, SET = 'wh2_dlc14_skill_node_set_def_master', 'druchii_kouran_skill_node_set_def_kouran'
 _mu = next(r for r in T('main_units_tables') if r['unit'] == UNIT_V)
 M = {MASTER: KOURAN, UNIT_V: UNIT, _mu['land_unit']: UNIT, ART_V: ART, SET_V: SET}
@@ -136,7 +137,8 @@ for t in COPY_TABLES:
 
 # Unique: cap 1, never generated for the recruitment pool; permitted for Malekith's faction only.
 for r in out_tables['agent_subtypes_tables']:
-    r.update(cap=1, auto_generate=False, contributes_to_agent_cap=False)   # doesn't use up a hero slot
+    # v7 (author 2026-12-07): he uses up a Master slot (the champion cap; the Master is the Dark Elves' only champion).
+    r.update(cap=1, auto_generate=False, contributes_to_agent_cap=True)
 add('faction_agent_permitted_subtypes_tables', agent='champion', faction=FACTION, subtype=KOURAN, mod_disabled=False)
 # Stats (author 2026-12-06): melee attack = Tyrion's (75), melee defence and leadership 5 below Tyrion's (55, 80), hit
 # points +10% over the Master's.
@@ -147,7 +149,22 @@ for r in out_tables['land_units_tables']:
     r['melee_defence'] = TYRION['melee_defence'] - 5
     r['morale'] = TYRION['morale'] - 5
     r['bonus_hit_points'] = round(r['bonus_hit_points'] * 1.1)
-_weapons = {r['key'] for r in T('melee_weapons_tables')}
+# v6 (author 2026-12-07): hit points = Caradryan's with his Fuelled by Flame skill (+10%); armour 90 -> 100 (CA's
+# plate_100); his own halberd (a copy of the Master's) with damage 360 -> 400, base/armour-piercing ratio kept.
+CARADRYAN = next(r for r in T('land_units_tables') if r['key'] == 'wh3_dlc27_hef_cha_caradryan')
+KOURAN_ARMOUR = 'wh2_main_plate_100'
+assert any(a['key'] == KOURAN_ARMOUR and a['armour_value'] == 100 for a in T('unit_armour_types_tables'))
+KOURAN_WEAPON, KOURAN_DAMAGE = 'druchii_kouran_halberd', 400
+_mw = next(r for r in T('melee_weapons_tables') if r['key'] == 'wh2_dlc14_def_master_halberd')
+assert (_mw['damage'], _mw['ap_damage']) == (145, 215), _mw
+_base = round(KOURAN_DAMAGE * _mw['damage'] / (_mw['damage'] + _mw['ap_damage']))
+add('melee_weapons_tables', **dict(_mw, key=KOURAN_WEAPON, damage=_base, ap_damage=KOURAN_DAMAGE - _base))
+for r in out_tables['land_units_tables']:
+    assert r['armour'] == 'wh2_main_plate_90' and r['primary_melee_weapon'] == _mw['key'], r
+    r['bonus_hit_points'] = round(CARADRYAN['bonus_hit_points'] * 1.1)
+    r['armour'] = KOURAN_ARMOUR
+    r['primary_melee_weapon'] = KOURAN_WEAPON
+_weapons = {r['key'] for r in T('melee_weapons_tables')} | {r['key'] for r in out_tables['melee_weapons_tables']}
 assert all(r['primary_melee_weapon'] in _weapons for r in out_tables['land_units_tables'])
 
 # Loc: every vanilla entry of a copied key, then his own names.
@@ -301,6 +318,14 @@ for k, n in _mount_nodes.items():
     key, name, desc, image, effects = MOUNT_SKILLS[n['character_skill_key']]
     new_skill(key, name, desc, image, effects)
     set_node_skill(k, key)
+# Rank requirements (v7, author 2026-12-07; Caradryan's unique skills unlock at 3/5/7/9/11/13).
+SKILL_RANKS = {
+    'druchii_kouran_skill_tower_of_grief': 3,
+    'druchii_kouran_skill_captain_of_the_black_guard': 5,
+    'druchii_kouran_skill_only_the_strongest': 5,
+    'druchii_kouran_skill_gutter_brawler': 7,
+    'druchii_kouran_skill_hold_the_line': 11,          # No Retreat
+}
 # Row 1: two of the Master's unique skills become Kouran's.
 UNIQUE = {
     'wh2_dlc14_skill_def_master_unique_noble_born': (
@@ -360,6 +385,13 @@ if _names:
 else:
     own_node(_shared[0], WORTHY)
 
+for _t in ('character_skills_tables', 'character_skill_level_details_tables'):
+    _col = 'key' if _t == 'character_skills_tables' else 'skill_key'
+    _hit = [r for r in out_tables[_t] if r[_col] in SKILL_RANKS]
+    assert len(_hit) == len(SKILL_RANKS), (_t, len(_hit))
+    for r in _hit:
+        r['unlocked_at_rank'] = SKILL_RANKS[r[_col]]
+
 # Charge Defence against all for Kouran himself (author 2026-12-06): his own attribute group (a copy of the Master's)
 # swaps Charge Defence vs Large for it.
 _group = out_tables['land_units_tables'][0]['attribute_group']
@@ -368,6 +400,11 @@ assert any(r['attribute'] == 'charge_defense_vs_large' for r in _rows), _rows
 for r in _rows:
     if r['attribute'] == 'charge_defense_vs_large':
         r['attribute'] = 'charge_defense'
+# v6 (author 2026-12-07): Contempt (so his own No Retreat and Captain's Wall auras cover him too) and Perfect Vigour
+# (CA's attribute key fatigue_immune, as Caradryan's Fuelled by Flame gives).
+assert not any(r['attribute'] in ('contempt', 'fatigue_immune') for r in _rows), _rows
+for attribute in ('contempt', 'fatigue_immune'):
+    add('unit_attributes_to_groups_junctions_tables', **dict(_rows[0], attribute=attribute))
 
 # --------------------------------------------------------------------------
 # 3. Items: Crimson Death is CA's (wh2_main_anc_weapon_crimson_death, given by the script); one new one, his only
@@ -464,7 +501,8 @@ for key, opening in (
          "A great champion of the enemy has fallen before a host of Naggarond. The Witch King has taken note, and to "
          'the army that won the day he sends the one servant he trusts above all others: the Captain of his Black '
          'Guard.')):
-    add('incidents_tables', **dict(_large, key=key, ui_image='faction'))
+    # v7 (author 2026-12-07): 'faction' showed Witch Elves; 'epithets' is a lone armoured Dark Elf warrior.
+    add('incidents_tables', **dict(_large, key=key, ui_image='epithets'))
     loc[f'incidents_localised_title_{key}'] = 'Kouran Darkhand, Captain of the Black Guard'
     loc[f'incidents_localised_description_{key}'] = (
         opening + '\n\n' + KOURAN_STORY + '\n\nKouran Darkhand has joined your forces.')
