@@ -714,3 +714,4 @@ User mods Total War: Warhammer III with RPFM.
   preview via Mixu's hook. `build_malus.py` set up for Malus's own lord mod (no pack yet).
 - 2026-12-07 (TEST): renamed Druchii_Cult-TEST_MOD -> DRUCHII_TEST_MOD (script druchii_TEST.lua); step 10 brings Crone
   Hellebron by absorbing Har Ganeth on turn 2 (`TEST_HELLEBRON`). `.sync` lists DRUCHII_TEST_MOD and build_malus.py.
+- 2026-12-07 (Cult tech tree, confirmed in game): first tried a Cult node set copying CA's Slaanesh tree (N'Kari's version); the game ignored it, as each faction's tree is baked into the startpos (FACTION_TECHNOLOGY_MANAGER). Replaced by Cult-only "*" copies of 8 Druchii techs at the same spots (Beast-Pens of the Arks, Death Night Sacrifices, Supremacy & Treachery, Khainite Fervour, Cult of Khaine Ascends, Supremacy of the Seas, Bloodforged Platemail, Death Night Cometh!) plus a Cult Upgrade IV; Tech-Tree builder `CULT_STAR`.

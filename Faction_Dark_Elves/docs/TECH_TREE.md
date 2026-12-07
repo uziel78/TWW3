@@ -153,6 +153,27 @@ gold unchanged. The Cult's Festivals of Ruin stays at CA's 600 (its Dark Elf twi
 
 Eras 1-4: 44,500 RP + 19,500 gold (vanilla 41,500 + 19,500).
 
+## Cult of Pleasure versions (author 2026-12-07)
+
+The Cult keeps this tree: a faction's tree is baked into the campaign startpos (`FACTION_TECHNOLOGY_MANAGER`), so a
+node set of its own never reaches it (tried and dropped the same day). Techs that need changing for the Cult have a
+Cult-only copy named "<name> *" on the same spot (`faction_key` = the Cult, as CA's Festivals of Ruin and Endless
+Debauchery). Effects are the current ones until each is redesigned.
+
+| Tech * | Why it needs changing |
+|---|---|
+| Beast-Pens of the Arks * | Kharibdyss (the Cult keeps none) |
+| Death Night Sacrifices * | Har Ganeth Executioners (the Cult raises none) |
+| Supremacy & Treachery * | Black Ark sight (no Black Arks) |
+| Khainite Fervour * | Khainite Assassins and Executioners (Coven Assassins instead) |
+| Cult of Khaine Ascends * | Sacrifice to Khaine (no Khaine rite) and Executioners |
+| Supremacy of the Seas * | Fleetmasters, Black Arks, Kharibdyss |
+| Bloodforged Platemail * | Har Ganeth Executioners only |
+| Death Night Cometh! * | Sacrifice to Khaine and Khainite Assassins |
+
+Also copied, without a star: Upgrade IV (needs the Cult's Cult of Khaine Ascends *). Not starred: the era gates'
+Black Ark growth and Druchii Slave Raids' Black Ark captives (minor parts that do nothing for the Cult).
+
 ## Druchii_Tech-Tree_MOD: changes so far (Eras 1-4, v51)
 
 Builder `_build_scripts/build_tech_tree.py`; script parts in `Druchii_Tech-Tree_MOD/script/campaign/mod/druchii_tech_tree.lua`

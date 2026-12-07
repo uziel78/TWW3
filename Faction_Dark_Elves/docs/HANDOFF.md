@@ -5,6 +5,13 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
 
 ## State
 
+- **Cult tech tree (Druchii_Tech-Tree_MOD, 2026-12-07):** the Cult keeps the Druchii tree. A separate Slaanesh-style
+  node set was tried and dropped: a faction's tree is fixed in the startpos (FACTION_TECHNOLOGY_MANAGER = def_mil for
+  the Cult), so DB rows can't switch it. Instead 8 techs that need changing for the Cult have Cult-only copies named
+  "<name> *" on the same spot (faction_key = the Cult, CA's method), arrows copied; plus a Cult copy of Upgrade IV
+  (needs the Cult's Cult of Khaine Ascends *), locked by the script like the original. `CULT_STAR` in
+  build_tech_tree.py. Copies keep the current effects until redesigned. Confirmed in game 2026-12-07: the Cult sees
+  the "*" techs, other Dark Elves the originals, no crash.
 - **Druchii_Hag-Graef_MOD** (2026-12-07): Malus's starting army: Bloodwrack Medusa -> Cold One Chariots, Scourgerunner
   Chariots -> Reaper Bolt Throwers, both Darkshards -> Darkshards (Shields); first tick of a new Immortal Empires
   campaign (druchii_hag_graef.lua, "Starting army"); faction-screen preview through Mixu (druchii_hag_graef_frontend.lua).

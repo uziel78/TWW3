@@ -229,6 +229,13 @@ Reference build: `Faction_Dark_Elves/_build_scripts/build_tech_tree.py` (data) +
 ### Structure
 - **One node set per culture** (`technology_node_sets`, e.g. `def_mil`): a change reaches every faction of the
   culture. Faction-only techs are faction-keyed nodes in the same set (CA: the Cult's `..._slaanesh` nodes).
+- **A faction's node set is baked into the startpos** (`FACTION_TECHNOLOGY_MANAGER` holds the set key; the file is
+  LZMA-compressed, read it with `tools/startpos_armies.py`'s `inner_esf`). A new `technology_node_sets` row with a
+  `faction_key` (as CA's Azazel or Nakai sets) does NOT reach an existing faction: tried for the Cult 2026-12-07, it
+  kept `def_mil` on a new campaign. No script call switches trees either.
+- **One faction's version of a tech:** a faction-keyed node at the same tier and indent as the generic one, with a
+  copied tech; the faction sees its node, everyone else the generic one. Copy every arrow in and out (CA's Clan Eshin
+  heads link to the shared children like the generic heads). Confirmed in game for the Cult's "*" techs, 2026-12-07.
 - **Era gates** ("Upgrade I-III") need the first tech of each branch of the era before
   (`technology_required_technology_junctions`).
 - **Two ways to change a tech:**
