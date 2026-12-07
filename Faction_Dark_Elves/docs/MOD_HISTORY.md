@@ -694,3 +694,23 @@ User mods Total War: Warhammer III with RPFM.
   so the script puts a custom force bundle with those values on each army (turn start, research, new army, unit
   trained, army selected by a human); the tech shows display-only lines. Shades recruit rank +2 (CA set def_shades).
   Black Arks renamed **Supremacy of the Seas** (no effects yet).
+- 2026-12-07 (Kouran v6/v7, untested): Kouran gets Contempt and Perfect Vigour, Caradryan's hit points (4466), his own
+  halberd (damage 400: 161 + 239 armour-piercing, from 360), armour +10 (plate 100); art set _03; counts toward the
+  Master cap; unique skills unlock at ranks 3/5/5/7/11; arrival popup picture `epithets`. Hold the Line! kept on
+  Captain of the Black Guard (author).
+- 2026-12-07 (tech tree v57-v73, untested): **Era 4 finished.** Supremacy of the Seas (Fleetmaster and Corsair rank
+  +2, Corsair melee attack +5, Kharibdyss capacity +1 per Black Ark by script); Cult of Khaine Ascends (Sacrifice to
+  Khaine slave cost -33%, own key so it stacks with Hellebron's; every other rite +5 turns cooldown kept; Khainite
+  leadership +5 moved back from Placeholder 3); Bloodforged Platemail (Executioners Perfect Vigour, missile resistance
+  +15%); **Death Night Cometh!** (was Outlaws 2: Khainite Assassin rank +2; while Sacrifice to Khaine is active, by a
+  script bundle: Assassin action success +20%, Stalk for Witch Elves, the on-foot Death Hag and the on-foot Hellebron);
+  **Brides of Khaine** (was Placeholder 3: Death Hag rank +2; during the rite charge +20% and armour-piercing +20% for
+  Witch Elves, Sisters of Slaughter, every Death Hag and Hellebron). Icons swapped on 9 techs (`ICONS`). Card-only
+  effects (empty text, value 0) so script techs show their unit cards. **Era 5:** gate behind Lothern (lock by
+  script, now switched off: `ERA5_CLOSED`), three branches of four techs, all "TBA" and locked. **Costs:** heads
+  halved; children Era 3 1300, Era 4 1700, Era 5 2000 (Eras 1-4: 44,500 RP vs CA's 41,500; gold unchanged).
+- 2026-12-07 (Hag-Graef, untested): Malus's starting army (Immortal Empires, first tick): Bloodwrack Medusa -> Cold
+  One Chariots, Scourgerunner Chariots -> Reaper Bolt Throwers, Darkshards -> Darkshards (Shields); faction-screen
+  preview via Mixu's hook. `build_malus.py` set up for Malus's own lord mod (no pack yet).
+- 2026-12-07 (TEST): renamed Druchii_Cult-TEST_MOD -> DRUCHII_TEST_MOD (script druchii_TEST.lua); step 10 brings Crone
+  Hellebron by absorbing Har Ganeth on turn 2 (`TEST_HELLEBRON`). `.sync` lists DRUCHII_TEST_MOD and build_malus.py.

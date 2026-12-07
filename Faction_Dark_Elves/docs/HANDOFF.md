@@ -5,11 +5,20 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
 
 ## State
 
-- **Druchii_Tech-Tree_MOD v56** (v56: Placeholder 4 is **The Exiles** (per-unit Dark Riders/Shades army bonuses by script, Shades recruit rank +2), Black Arks renamed **Supremacy of the Seas**; v55: Pit-Blooded lore; v54: Pit-Blooded adds Black Dragon physical resistance +5% and High Beastmaster recruit rank +2; v53: Arenas of Naggaroth also covers the Bloodwrack Shrine). Eras 1-4 reworked (tables in [TECH_TREE.md](TECH_TREE.md)); gate **Upgrade IV**
+- **Druchii_Hag-Graef_MOD** (2026-12-07): Malus's starting army: Bloodwrack Medusa -> Cold One Chariots, Scourgerunner
+  Chariots -> Reaper Bolt Throwers, both Darkshards -> Darkshards (Shields); first tick of a new Immortal Empires
+  campaign (druchii_hag_graef.lua, "Starting army"); faction-screen preview through Mixu (druchii_hag_graef_frontend.lua).
+  Untested. Druchii_Malus-Darkblade_MOD: builder only (build_malus.py), no pack until it has content.
+- **Druchii_Tech-Tree_MOD v73** (v73: children Era 3 1300, Era 4 1700, Era 5 2000 RP; v72: Era 5 children 1800 RP; all 13 Era 5 techs locked; v71: research costs: heads half, Era 3 children +200, Era 4 children +300, TECH_TREE.md "Research costs"; v70: card-only effects (empty text, value 0) so Era 4 script techs show unit cards: Exiles Dark Riders, Seas Kharibdyss, Brides and Death Night the Khainites/Hag/Hellebron (+ Assassin); v69: Brides of Khaine third effect = armour-piercing +20% during Sacrifice to Khaine; v68: Placeholder 3 named Brides of Khaine, lore + description; v67: Placeholder 3 = Death Hag rank +2 + charge +20% for Khainites/Hags/Hellebron during Sacrifice to Khaine; third effect, name, lore TBD; v66: Khainite leadership +5 moved from Placeholder 3 to Cult of Khaine Ascends, Placeholder 3 now empty; v65: Death Night Stalk also for the on-foot Death Hag and Crone Hellebron; v64: Outlaws 2 -> Death Night Cometh! (Assassin rank +2; during Sacrifice to Khaine: Assassin success +20%, Witch Elves Stalk, script bundle); v63: all Era 5 texts "TBA", gate locked for everyone, `ERA5_CLOSED` in the script; v62: icons swapped on 9 techs where CA's icon did not fit, `ICONS` in the builder;
+  v61: Era 5 = three branches of four placeholder techs, no effects, under the gate;
+  v60: Upgrade IV is now the **Era 5** gate (placeholder name, no effects), locked unless the
+  faction holds Lothern; v58/v59: Cult of Khaine Ascends Sacrifice to Khaine slave cost -33% instead of cooldown -5 (every other rite +5 turns cooldown kept, author 2026-12-07);
+  Bloodforged Platemail adds Executioners missile resistance +15% and (v59) Perfect Vigour; v57: **Supremacy of the Seas** effects: Fleetmaster rank +2, Corsairs rank +2 and melee
+  attack +5, Kharibdyss capacity +1 per Black Ark (script faction bundle); v56: Placeholder 4 is **The Exiles** (per-unit Dark Riders/Shades army bonuses by script, Shades recruit rank +2), Black Arks renamed **Supremacy of the Seas**; v55: Pit-Blooded lore; v54: Pit-Blooded adds Black Dragon physical resistance +5% and High Beastmaster recruit rank +2; v53: Arenas of Naggaroth also covers the Bloodwrack Shrine). Eras 1-4 reworked (tables in [TECH_TREE.md](TECH_TREE.md)); gate **Upgrade IV**
   (tier 12, 25,000 gold, needs Dread Majesty, Arenas of Naggaroth, Cult of Khaine Ascends; Black Ark growth +10 as a
   placeholder). v52: Bewitch Dragon Eggs renamed **Pit-Blooded** (vanilla effects and lore text kept; it also unlocks
-  the Royal Hydra cap, a row in the Units pack). Open Era 4 slots: Supremacy of the Seas, Outlaws 2 (no effects),
-  Placeholder 3 (Khainite leadership only). 40 ideas for the Beasts & Plunder slots are in TECH_TREE.md.
+  the Royal Hydra cap, a row in the Units pack). Open Era 4 slots:
+  none (Brides of Khaine done). 40 ideas for the Beasts & Plunder slots are in TECH_TREE.md.
 - **Druchii_Units_MOD (2026-12-06):**
   - **Monster caps** (same mechanism as Shades): Black Dragons 4, War Hydras 6, Kharibdysses 6 per faction.
   - **Shades caps** 4 / 4 / 4 (Shades, Dual Weapons, Greatswords) per faction: `main_units.campaign_cap`, three
@@ -43,16 +52,23 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
   items equipped, can move on turn 1; tree (row 0 Black Guard skills, row 1 Commoner's Command / Iron Rule, innate The
   Witch King's Chosen, Immortality ticked); not in the recruitment pool; log `druchii_kouran_log.txt`.
   Decided: Iron Rule +2/-2 own province; Blade dropped; Master's hero actions kept. No Retreat (Unbreakable aura
-  for Black Guard) replaces Hold the Line!. Still open: check No Retreat and The Captain's Wall reach Black Guard only; start rank; Crimson Death his own unique copy (CA's
-  drops randomly for every Dark Elf); art set
-  (_01/_02/_03); more Black Guard/control skills; does the large popup layout look right with the Dark Elf picture.
+  for Black Guard) replaces Hold the Line!. Author 2026-12-07: start rank 1 (create_agent's default, no change); the
+  Altar is never Naggarond's at start, so trigger a) always works. v7: art set the Master's _03 (author looked at
+  _02 in v6); counts toward the Master (champion) cap; popups use the 'epithets' picture (lone armoured warrior; 'faction'
+  showed Witch Elves); skill ranks Tower of Grief 3, Captain 5, Only the Strongest 5, Gutter-Brawler 7, No Retreat 11
+  (Commoner's Command / Iron Rule 3 as before). Also v6: hit points 4,466 (Caradryan's with Fuelled by Flame), armour 100,
+  own halberd damage 400 (161 + 239 armour-piercing), Contempt (his own No Retreat / Captain's Wall now cover him) and
+  Perfect Vigour. Still open: check No Retreat and The Captain's Wall reach Black Guard
+  only; the Captain of the Black Guard skill still also enables CA's Hold the Line! (melee defence +5, leadership +4,
+  35 m, all allies): kept (author 2026-12-07); Crimson Death his own unique copy (CA's drops randomly for every Dark Elf); more
+  Black Guard/control skills; does the large popup layout look right with the Dark Elf picture (author reports).
 - **Druchii_Magic-Items_MOD v3 (untested):** Black Staff spell intensity +10% all spells (CA's) and +15% more for
   Dark Magic / Slaanesh; legendary (200), can still drop. Check the item card and a Sorceress's spell intensity.
   **Banner of Nagarythe (new, untested):** legendary Dark Elf magic standard (Banner of Avelorn setup). v2 (options 1, 5,
   9): 60 m aura from the unit carrying it, leadership +15 and physical resistance +10% (Dark Renown copy); that unit
   Unbreakable. Script gives it to Naggarond the first time it holds Tor Anlec, with a
   large lore popup (loyalists kept it for Malekith's return; log `druchii_items_log.txt`). In TEST it is already in the item pool. Check: equip it on a unit, the
-  aura shows and reaches nearby units; take Tor Anlec. The aura also reaches non-Dark Elf allies (no Dark Elf-only target flag exists).
+  aura shows and reaches nearby units; take Tor Anlec. The aura also reaches non-Dark Elf allies (no Dark Elf-only target flag exists; accepted by the author 2026-12-07).
 - **Druchii_Malekith_MOD:** Slaves to the Throne is now slave income +5% in every region while Malekith is on the map
   (scope `character_to_region_own_when_on_map`; was +15% in his province). Eternal Hatred given free (confirmed).
   Script v-latest also logs/removes CA's lord bundle if it sits on Malekith himself (`lord bundle on Malekith` lines).
@@ -60,7 +76,8 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
   lines) and swap CA's out if present. Test (2026-12-06): Naggarond has only `naggarond_mod_faction_effects`.
 - Earlier, unchanged: Cult-Characters (Envenomed Blades / Watchtower Veteran, Slavemaster), Har-Ganeth (Tullaris,
   Hellebron's army), Hag-Graef (Malus rite Slavemaster), Magic-Items v2, Naggarond (army, Slavemaster, Scourge).
-- **Druchii_Cult-TEST_MOD:** still in. Remove only when the author says "remove TEST script" (ask first). 2026-12-06: it also unlocks every rite, counts the legendary quests as done and hides the RoR popups (untested).
+- **DRUCHII_TEST_MOD** (renamed from Druchii_Cult-TEST_MOD 2026-12-07; step 10 brings Crone Hellebron by absorbing Har Ganeth on turn 2):
+  still in. Remove only when the author says "remove TEST script" (ask first). 2026-12-06: it also unlocks every rite, counts the legendary quests as done and hides the RoR popups (untested).
 - **Script rule:** no character reads or changes during turn 1 except first-tick setup patterns that already work.
 - **Build order:** Magic-Items, Cult, characters, Units, then Cult (and characters) again when the Units pack changes:
   the Cult reads its land units and asserts the Royal Hydra is in it. Cult and Characters packs need the Units pack
@@ -91,7 +108,8 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
 - **Royal Hydra recolour** (red head scales): needs a recoloured copy of `def_war_hydra_01_base_colour.dds`, own
   material + wsmodel + variantmeshdefinition, and the variant row pointed at it (CA's Chill of Sontar does the same).
   Check first whether the `_mask` texture tints those scales. CA-asset copies stay in the masters, not in the repo.
-- Era 4: effects for Supremacy of the Seas, Outlaws 2, Upgrade IV; Placeholder 3 name. Check The Exiles in game: army
+- Era 4: check Death Night Cometh! in game (bundle on/off with the rite); Era 5 gate name/effects and names/effects of the 12 Era 5 placeholder techs (theme: the End Times foe); Placeholder 3 name. Check Supremacy of the Seas: Kharibdyss card shows
+  x/(6 + Black Arks), log line "Supremacy of the Seas" in druchii_tech_tree_log.txt. Check The Exiles in game: army
   bundle values follow its Dark Riders/Shades (log `druchii_tech_tree_log.txt`), refresh after moving units between armies.
 - Dreadlord sword upgrade (Armour Destruction suggested), not built. The First Draich's icon may be missing.
 - Kouran legendary hero: on hold. CRASH 10's root cause is still unknown (avoided).

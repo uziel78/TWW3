@@ -22,7 +22,9 @@ step: [docs/HANDOFF.md](docs/HANDOFF.md). Full dated design/test log: [docs/MOD_
 | `Druchii_Hanil-Khar_MOD` | Vassal tribute for human Dark Elf players (slaves, items, a paltry-tribute dilemma); Black Ark tribute for Malekith | `build_hanil_khar.py` + `hanil_khar.lua` | Untested (v1) |
 | `Druchii_Buildings_MOD` | Dark Elf building overhaul (vanilla chains, every Dark Elf faction; the Cult's own `druchii_cult_*` copies are built in `build_cult.py`): Dread Manse at tier 3, public order +2, no recruitment slot; Tower of Dark Sorcery tier 4; Black Guard tower upkeep -10% and Black Guard cap 20 (6 without it); Manticore Caves (ex Harpy Roost, Feral Manticores); Harpies at Torture Posts | `build_buildings.py` | Untested (v2) |
 | `Druchii_Kouran_MOD` | Kouran Darkhand, Captain of the Black Guard: unique hero for Malekith's faction (a Master copy, own skills and items); joins Naggarond next to the army that takes the Altar of Ultimate Darkness or beats a legendary lord, with a lore popup | `build_kouran.py` + Lua (`druchii_kouran.lua`, in the mod folder) | Untested (v1) |
-| `Druchii_Cult-TEST_MOD` | Temporary test setup for a new campaign (tier 5 settlement, buildings, gold, level 30 characters); remove on request | `build_test.py` + `test_template.lua` | Test tool |
+| `Druchii_Hag-Graef_MOD` | Malus Darkblade's faction: starting army (Medusa and Scourgerunner Chariots -> Cold One Chariots and Reaper Bolt Throwers, Darkshards -> Darkshards (Shields); first tick, Immortal Empires; faction-screen preview via Mixu), the Slavemaster as fifth Gift to the Witch King choice | `build_hag_graef.py` + Lua (`druchii_hag_graef.lua`, `druchii_hag_graef_frontend.lua`, in the mod folder) | Starting army untested (2026-12-07) |
+| `Druchii_Malus-Darkblade_MOD` | Malus Darkblade's lord changes (planned; the builder writes nothing yet, so there is no pack) | `build_malus.py` | Not built |
+| `DRUCHII_TEST_MOD` | Temporary test setup for a new campaign (tier 5 settlement, buildings, gold, level 30 characters); remove on request | `build_test.py` + `test_template.lua` | Test tool |
 
 Planned: a Morathi + Sorceress + Supreme Sorceress **skills** mod (separate from Druchii_Morathi_MOD;
 don't touch her skill tree elsewhere). `build_bg.py` is the retired BlackGuard_MOD builder (kept
@@ -44,7 +46,7 @@ python -I build_buildings.py ../Druchii_Buildings_MOD
 python -I build_kouran.py ../Druchii_Kouran_MOD
 python -I build_hanil_khar.py ../Druchii_Hanil-Khar_MOD
 python -I build_tech_tree.py ../Druchii_Tech-Tree_MOD       # keep script/ (hand-written Lua)
-python -I build_test.py ../Druchii_Cult-TEST_MOD        # TEST script from test_template.lua (no db; don't delete script/)
+python -I build_test.py ../DRUCHII_TEST_MOD        # TEST script from test_template.lua (no db; don't delete script/)
 python -I build_pack.py ../<Mod> ../<Mod>.pack
 ```
 `!!Druchii_Malekith_MOD_faction_screen` has no builder and lives only in `<MASTERS>/warhammer_3/`:
@@ -67,5 +69,8 @@ CA patches.**
   `wh2_main_def_cult_of_excess`; Ghrond `wh2_main_def_ghrond`.
 - Script logs (in `<GAME>`): `naggarond_faction_mod_log.txt`, `druchii_cult_of_pleasure_log.txt`
   (`DEBUG_LOG` flag in each script).
-- Author decisions not to re-ask: Raven Heralds RoR get no Devastating Flanker; Dark Riders 2
+- Author decisions not to re-ask: Cult of Khaine Ascends keeps every other rite +5 turns cooldown; Kouran's Captain of the Black Guard skill keeps CA's Hold the Line! (both 2026-12-07); Raven Heralds RoR get no Devastating Flanker; Dark Riders 2
   360-degree fire arc declined; Cult keeps Naggarond's tribute and Age diplomacy lines.
+  Slave top bar "(+N)" is CA's forecast (PendingFactorTotal: buildings/characters/upkeep only), the slave
+  tooltip lists this turn's actual gains (FactorTotal: tribute, Hanil-Khar, battles, raiding too); the gap is vanilla
+  behaviour and stays (2026-12-07, no top-bar UI override).
