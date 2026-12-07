@@ -11,6 +11,9 @@
 --      CA's placement and rank-up logic still apply). The mark is cleared right after, so a later Master choice
 --      is never affected.
 -- CA's files are not touched. Nothing here reads or changes characters during turn 1.
+--
+-- Starting army (2026-12-07, author): see "Starting army" at the end. It swaps units in Malus's army on the first tick of
+-- a new campaign (units only, no character created or removed), as Druchii_Naggarond_MOD does for Malekith.
 
 local DILEMMA = "wh2_dlc14_def_witch_king_agent_select"
 local SLAVEMASTER_CHOICE = 4                            -- FIFTH (choices count from 0)
@@ -78,3 +81,67 @@ if not wrap_rite_agent_spawn() then
 		end
 	end)
 end
+
+
+---------------------------------------------------------------------------
+-- Starting army (author 2026-12-07)
+---------------------------------------------------------------------------
+-- Malus's starting army in Immortal Empires (startpos, read with tools/startpos_armies.py): Dreadspears x2,
+-- Bleakswords, Darkshards x2, Cold One Knights x2, Scourgerunner Chariots, Bloodwrack Medusa.
+-- New army: the Medusa and the Scourgerunner Chariots become Cold One Chariots and Reaper Bolt Throwers, and every
+-- Darkshards unit becomes Darkshards (Shields). Units are swapped on the first tick of a new campaign, as in
+-- Druchii_Naggarond_MOD (startpos files are not edited); a saved game is never touched. Only Malus's own army.
+-- If this changes, update the faction-screen preview list in script/frontend/mod/druchii_hag_graef_frontend.lua too.
+local HAG_GRAEF = "wh2_main_def_hag_graef"
+local ARMY_SWAPS = {
+	{ from = "wh2_dlc14_def_mon_bloodwrack_medusa_0", to = "wh2_main_def_cav_cold_one_chariot" },
+	{ from = "wh2_dlc14_def_cav_scourgerunner_chariot_0", to = "wh2_main_def_art_reaper_bolt_thrower" },
+	{ from = "wh2_main_def_inf_darkshards_0", to = "wh2_main_def_inf_darkshards_1", all = true },
+}
+
+local function count_units(force, unit_key)
+	local units = force:unit_list()
+	local n = 0
+	for i = 0, units:num_items() - 1 do
+		if units:item_at(i):unit_key() == unit_key then
+			n = n + 1
+		end
+	end
+	return n
+end
+
+local function starting_army()
+	local faction = cm:get_faction(HAG_GRAEF)
+	if not faction or faction:is_null_interface() then
+		log("starting army: faction " .. HAG_GRAEF .. " not found, army unchanged")
+		return
+	end
+	local malus = faction:faction_leader()
+	if malus:is_null_interface() or not malus:has_military_force() then
+		log("starting army: Malus has no army at start, army unchanged")
+		return
+	end
+	local force = malus:military_force()
+	local char_str = cm:char_lookup_str(malus)
+	for _, swap in ipairs(ARMY_SWAPS) do
+		local n = count_units(force, swap.from)
+		if not swap.all and n > 1 then
+			n = 1
+		end
+		for _ = 1, n do
+			cm:remove_unit_from_character(char_str, swap.from)
+			cm:grant_unit_to_character(char_str, swap.to)
+		end
+		log("starting army: " .. n .. " x " .. swap.from .. " -> " .. swap.to)
+	end
+end
+
+cm:add_first_tick_callback_new(function()
+	if cm:get_campaign_name() ~= "main_warhammer" then
+		return                                          -- Immortal Empires only
+	end
+	local ok, err = pcall(starting_army)
+	if not ok then
+		log("ERROR in starting army: " .. tostring(err))
+	end
+end)
