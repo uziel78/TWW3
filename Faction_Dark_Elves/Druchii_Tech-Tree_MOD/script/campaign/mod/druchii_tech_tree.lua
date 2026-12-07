@@ -712,6 +712,10 @@ end)
 -- the first tick, at each of its turn starts and when Lothern changes hands. Once researched it stays researched, even
 -- if Lothern is lost later. If the campaign has no Lothern region the gate is left unlocked. Faction work only.
 local ERA5_GATE = "druchii_tech_def_4_0_0"
+-- The Cult of Pleasure has its own copy of the gate (author 2026-12-07, build_tech_tree.py "Cult of Pleasure versions":
+-- it needs the Cult's Cult of Khaine Ascends *), on the same spot; the Cult's gate gets the same lock.
+local ERA5_GATE_CULT = "druchii_tech_cult_def_4_0_0"
+local CULT_OF_PLEASURE = "wh2_main_def_cult_of_pleasure"
 -- v63 (author 2026-12-07): Era 5 is TBA, so the gate stays locked for every faction, Lothern or not. Set to false to
 -- bring back the Lothern lock (and restore its lock reason text in build_tech_tree.py).
 local ERA5_CLOSED = true
@@ -738,8 +742,9 @@ local function era5_update(faction, reason)
 		return
 	end
 	local key = faction:name()
+	local gate = key == CULT_OF_PLEASURE and ERA5_GATE_CULT or ERA5_GATE
 	if ERA5_CLOSED then
-		cm:lock_technology(key, ERA5_GATE)
+		cm:lock_technology(key, gate)
 		for _, tech in ipairs(ERA5_TECHS) do
 			cm:lock_technology(key, tech)
 		end
@@ -753,19 +758,19 @@ local function era5_update(faction, reason)
 			cm:unlock_technology(key, tech)             -- undo the v72 lock on saves from then
 		end
 	end
-	if has_tech(faction, ERA5_GATE) then
+	if has_tech(faction, gate) then
 		return
 	end
 	local holds = era5_holds_lothern(faction)
 	local was_open = cm:get_saved_value("druchii_tech_era5_open_" .. key) == true
 	if holds == false then
-		cm:lock_technology(key, ERA5_GATE)
+		cm:lock_technology(key, gate)
 		if was_open or reason == "first tick" then
 			log("Era 5 (" .. reason .. "): " .. key .. " does not hold Lothern, gate locked")
 		end
 		cm:set_saved_value("druchii_tech_era5_open_" .. key, false)
 	else
-		cm:unlock_technology(key, ERA5_GATE)
+		cm:unlock_technology(key, gate)
 		if not was_open then
 			log("Era 5 (" .. reason .. "): " .. key .. (holds and " holds Lothern, gate unlocked" or " (no Lothern region), gate unlocked"))
 		end

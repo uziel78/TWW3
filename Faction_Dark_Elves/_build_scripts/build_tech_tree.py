@@ -1441,6 +1441,72 @@ for tech, icon in ICONS.items():
     assert any(r['icon_name'] == icon for r in techs.values()), icon
     tech_rows[tech]['icon_name'] = icon
 
+# Cult of Pleasure versions (author 2026-12-07). The Cult keeps this tree: a faction's tree is fixed in the campaign
+# startpos (FACTION_TECHNOLOGY_MANAGER holds def_mil for the Cult), so a node set of its own never reaches it. Techs
+# that need changing for the Cult get a Cult-only copy named "<name> *", on a node at the same tier and indent with
+# faction_key = the Cult. CA does the same in this tree (Festivals of Ruin, Endless Debauchery) and in the Skaven
+# tree, where Clan Eshin's own branch head sits on the generic head's spot and the shared children link from both.
+# Every arrow into and out of the generic node is copied for the Cult node. The copies keep the effects for now,
+# until each is redesigned; the script features keyed on the original techs (Death Night, Supremacy of the Seas)
+# don't run for the copies. Upgrade IV needs Cult of Khaine Ascends, so the Cult gets its own Upgrade IV (same
+# name, it needs the Cult's copy instead), locked by the script like the original.
+CULT_FACTION = 'wh2_main_def_cult_of_pleasure'
+CULT_STAR = {
+    'druchii_tech_def_0_2_3': 'Kharibdyss (the Cult keeps none)',
+    'druchii_tech_def_1_3_1': 'Har Ganeth Executioners (the Cult raises none)',
+    'druchii_tech_def_2_2_1': 'Black Ark sight (the Cult has no Black Arks)',
+    'druchii_tech_def_2_3_2': 'Khainite Assassins and Executioners (Coven Assassins instead)',
+    'druchii_tech_def_3_2_3': 'Fleetmasters, Black Arks, Kharibdyss',
+    'druchii_tech_def_3_3_0': 'Sacrifice to Khaine and Executioners (no Khaine rite for the Cult)',
+    'druchii_tech_def_3_3_1': 'Har Ganeth Executioners only',
+    'druchii_tech_def_3_3_3': 'Sacrifice to Khaine and Khainite Assassins',
+}
+CULT_COPY_ONLY = {UPGRADE_IV}                           # copied for a requirement, not starred
+
+
+def cult_key(tech):
+    return tech.replace('druchii_tech_', 'druchii_tech_cult_')
+
+
+_cult = {t: cult_key(t) for t in list(CULT_STAR) + sorted(CULT_COPY_ONLY)}
+_tech_rows = {r['key']: r for r in out_tables['technologies_tables']}
+_eff_rows = [r for r in out_tables['technology_effects_junction_tables']]
+_all_nodes = {r['key']: r for r in table(db, 'technology_nodes_tables') if r['technology_node_set'] == NODE_SET}
+_all_nodes.update({r['key']: r for r in out_tables['technology_nodes_tables']})
+_links = {(l['parent_key'], l['child_key']): l for l in table(db, 'technology_node_links_tables')
+          if l['parent_key'] in _all_nodes and l['child_key'] in _all_nodes}
+_links.update({(l['parent_key'], l['child_key']): l for l in out_tables.get('technology_node_links_tables', [])})
+_cult_nodes = {}
+for tech, new in _cult.items():
+    assert tech in _tech_rows, tech                     # all are the mod's own techs (no CA effects to inherit)
+    generic = [n for n in _all_nodes.values() if n['technology_key'] == tech and not n['faction_key']]
+    assert len(generic) == 1, (tech, generic)
+    node = generic[0]
+    add('technologies_tables', **dict(_tech_rows[tech], key=new, unique_index=new_index(new)))
+    for field in ('onscreen_name', 'short_description', 'long_description'):
+        text = loc.get(f'technologies_{field}_{tech}', loc_vanilla.get(f'technologies_{field}_{tech}', ''))
+        loc[f'technologies_{field}_{new}'] = text + (' *' if field == 'onscreen_name' and tech in CULT_STAR else '')
+    for e in _eff_rows:
+        if e['technology'] == tech:
+            add('technology_effects_junction_tables', **dict(e, technology=new))
+    _cult_nodes[node['key']] = new.replace('druchii_tech_cult_', 'druchii_tech_cult_node_')
+    add('technology_nodes_tables', **dict(node, key=_cult_nodes[node['key']], technology_key=new, faction_key=CULT_FACTION))
+for (parent, child), l in list(_links.items()):
+    if parent in _cult_nodes or child in _cult_nodes:
+        add('technology_node_links_tables', **dict(l, parent_key=_cult_nodes.get(parent, parent),
+                                                   child_key=_cult_nodes.get(child, child)))
+for r in list(out_tables['technology_required_technology_junctions_tables']):
+    if r['technology'] in _cult:
+        add('technology_required_technology_junctions_tables', technology=_cult[r['technology']],
+            required_technology=_cult.get(r['required_technology'], r['required_technology']))
+    else:
+        assert r['required_technology'] not in _cult, r     # a generic tech needing a Cult-only one
+for r in list(out_tables.get('technology_script_lock_reasons_tables', [])):
+    if r['technology'] in _cult:
+        add('technology_script_lock_reasons_tables', **dict(r, technology=_cult[r['technology']]))
+        loc[f'technology_script_lock_reasons_lock_reason_{_cult[r["technology"]]}'] =             loc[f'technology_script_lock_reasons_lock_reason_{r["technology"]}']
+print('Cult versions:', len(CULT_STAR), 'starred,', len(CULT_COPY_ONLY), 'copied for requirements')
+
 if not out_tables:
     print('tech tree: no changes yet (CHANGES is empty), nothing written')
     sys.exit(0)
