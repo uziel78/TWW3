@@ -137,6 +137,22 @@ Node set `def_mil`, shared by every Dark Elf faction (culture-wide; no faction t
 | Endless Debauchery *(Cult only)* | 1200 | `3_3_2_slaanesh` | Slaanesh corruption: +1<br>Income from Province Capital/Settlement buildings: +15% |
 | Study the Chaos Wastes | 1200 | `3_3_3` | Ward save: +10% for Doomfire Warlocks and Bloodwrack Medusa units<br>Recruit rank: +2 for Doomfire Warlocks and Bloodwrack Medusa units<br>Hero recruit rank: +2 for Sorceresses |
 
+## Research costs (v71, author 2026-12-07)
+
+One pass at the end of build_tech_tree.py (`HEAD_TIERS`, `CHILD_BONUS`); the RP columns in the tables below are older.
+Branch heads cost half; Era 3 children +300, Era 4 children +500 (v73; the Cult's Endless Debauchery included); gates and
+gold unchanged. The Cult's Festivals of Ruin stays at CA's 600 (its Dark Elf twin Cauldrons of Blood is 800).
+
+| Era | Gate (RP + gold) | Head | Child | Era total RP | Vanilla era total |
+|---|---|---|---|---|---|
+| 1 | 400 | 200 | 600 | 6,400 | 7,000 |
+| 2 | 100 + 2,000 | 300 | 800 | 8,200 | 9,100 |
+| 3 | 100 + 5,000 | 400 | 1,300 | 13,000 | 11,500 |
+| 4 | 100 + 12,500 | 500 | 1,700 | 16,900 | 13,900 |
+| 5 (TBA) | 100 + 25,000 | 600 | 2,000 (v73) | 19,900 | - |
+
+Eras 1-4: 44,500 RP + 19,500 gold (vanilla 41,500 + 19,500).
+
 ## Druchii_Tech-Tree_MOD: changes so far (Eras 1-4, v51)
 
 Builder `_build_scripts/build_tech_tree.py`; script parts in `Druchii_Tech-Tree_MOD/script/campaign/mod/druchii_tech_tree.lua`
@@ -212,12 +228,29 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 | Beasts & Plunder | **Arenas of Naggaroth** (replaced Under the Yoke) | 1000 | Beasts leadership +5 (**+ own line for the Bloodwrack Shrine**, v53)<br>**Melee attack +5, melee defence +5 for War Hydra, Kharibdyss, Bloodwrack Medusas, Bloodwrack Shrine (v53) and Black Dragons** (Harnessed Fury's Hydra effects, widened) |
 | | **Pit-Blooded** (Bewitch Dragon Eggs renamed, v52) | 1200 | Vanilla effects (Black Dragon armour +5, weapon strength +10%)<br>**Black Dragon physical resistance +5%** (v54)<br>**High Beastmaster recruit rank +2** (v54)<br>Unlocks the Royal Hydra cap (Units pack) |
 | | **The Exiles** (replaced Harnessed Fury; v56) | 1200 | **Per Dark Riders unit in an army: campaign line of sight +5%, ambush defence +5%**<br>**Per Shades unit: ambush success +3%** (script: custom force bundle `druchii_tech_bundle_exiles`, values follow the unit count)<br>**Shades recruit rank +2** |
-| | **Supremacy of the Seas** (replaced Bred in Captivity; v51 Black Arks, renamed v56) | 1200 | **No effects yet** (name only) |
-| Society | **Cult of Khaine Ascends** (replaced A Life of Dread) | 1000 | Executioners melee attack +5, weapon strength +5<br>**Sacrifice to Khaine cooldown -5 turns, every other rite +5 turns** (`effect_bonus_value_ritual_junctions`) |
-| | **Bloodforged Platemail** (replaced Deadly Accountability's node) | 1200 | **Executioners armour +10** |
-| | **Placeholder 3** (replaced Blood & Death) | 1200 | **Khainite units leadership +5** (from Cult of Khaine Ascends). The Cult's Endless Debauchery node stays vanilla. |
-| | **Outlaws 2** (replaced Study the Chaos Wastes' node) | 1200 | **No effects yet** (name only) |
-| Gate | **Upgrade IV** (new node `druchii_tech_def_4_0_0`, tier 12) | 100 + 25,000 gold | Black Ark growth +10 (placeholder)<br>Needs Dread Majesty, Arenas of Naggaroth, Cult of Khaine Ascends |
+| | **Supremacy of the Seas** (replaced Bred in Captivity; v51 Black Arks, renamed v56; effects v57) | 1200 | **Fleetmaster recruit rank +2** (both Black Ark lord subtypes)<br>**Corsairs recruit rank +2, melee attack +5**<br>**Kharibdyss unit capacity +1 per Black Ark in the faction** (script: custom faction bundle `druchii_tech_bundle_supremacy_of_the_seas`, value = Black Arks; a lost Ark counts from the next turn start) |
+| Society | **Cult of Khaine Ascends** (replaced A Life of Dread) | 1000 | Executioners melee attack +5, weapon strength +5<br>**Sacrifice to Khaine slave cost -33%** (v58, own effect key so it adds to Hellebron's and other CA cost effects; was cooldown -5 turns)<br>**Every other rite +5 turns cooldown** (`effect_bonus_value_ritual_junctions`)<br>**Khainite units leadership +5** (v66, back from Placeholder 3) |
+| | **Bloodforged Platemail** (replaced Deadly Accountability's node) | 1200 | **Executioners armour +10**<br>**Executioners Perfect Vigour** (v59; replaced speed +10% from v58)<br>**Executioners missile resistance +15%** (v58) |
+| | **Brides of Khaine** (v68; was Placeholder 3, replaced Blood & Death) | 1200 | Death Hags recruit rank +2 (v67, CA's effects)<br>**While Sacrifice to Khaine is active** (script bundle `druchii_tech_bundle_khaine_rite_charge`, same mechanism as Death Night Cometh!): charge bonus +20% and armour-piercing weapon damage +20% (v69, AP part only) for Witch Elves, Sisters of Slaughter, every Death Hag and every Crone Hellebron (mounted too) (v66: the Khainite leadership went to Cult of Khaine Ascends). The Cult's Endless Debauchery node stays vanilla. |
+| | **Death Night Cometh!** (v64; was Outlaws 2, Study the Chaos Wastes' node) | 1200 | Khainite Assassins recruit rank +2 (CA's effects, as Khainite Fervour)<br>**While Sacrifice to Khaine is active** (script bundle `druchii_tech_bundle_death_night_cometh`, on while CA's rite bundle `wh2_main_ritual_def_khaine` is on; checked at turn start, after any rite, after the research): Khainite Assassin hero action success chance +20% (CA's effect, all the faction's spies), Stalk for Witch Elves (CA set `def_witchelves`: Witch Elves + Sisters of the Singing Doom), the on-foot Death Hag and the on-foot Crone Hellebron (v65) |
+| Gate | **Era 5 (placeholder)** (was Upgrade IV; node `druchii_tech_def_4_0_0`, tier 12) | 100 + 25,000 gold | **No effects yet** (v60: Black Ark growth +10 placeholder removed)<br>Needs Dread Majesty, Arenas of Naggaroth, Cult of Khaine Ascends<br>**Locked by script unless the faction holds Lothern** (capital of Eataine; `cm:lock_technology`, red lock reason; checked at first tick, turn start and when Lothern changes hands; stays researched if Lothern is lost later) |
+
+### Era 5 (v61, placeholders)
+
+**v63 (author 2026-12-07): every Era 5 name and text is "TBA", and the gate is locked for every faction**; v72: all
+twelve techs below it are locked too, each with the same lock reason (lock reason
+"TBA: not available yet"; `ERA5_CLOSED = true` in druchii_tech_tree.lua; set it to false to bring back the Lothern lock).
+
+Three branches of four techs under the Lothern gate, laid out as Era 4 three tiers lower (heads tier 13 at indents
+1/4/7, children tier 14 at indents 0-8; arrows gate -> heads -> children). Icons copied from the matching Era 4 tech.
+Names and lore are placeholders, **no effects**. Only the gate is script-locked: once researched, losing Lothern does
+not lock the branches.
+
+| Branch | Head (1,200 RP) | Children (1,400 RP each) |
+|---|---|---|
+| Military | `druchii_tech_def_4_1_0` | `druchii_tech_def_4_1_1` .. `_4_1_3` |
+| Beasts & Plunder | `druchii_tech_def_4_2_0` | `druchii_tech_def_4_2_1` .. `_4_2_3` |
+| Society | `druchii_tech_def_4_3_0` | `druchii_tech_def_4_3_1` .. `_4_3_3` |
 
 Ideas offered for the open slots (2026-12-03, not built): Bewitch Dragon Eggs + High Beastmaster rank, "Gaze of the
 Bloodwrack" (Medusas/Shrine), "Spoils of the Black Arks" (sack/raid income, Black Ark upkeep), "Death Night" (Witch

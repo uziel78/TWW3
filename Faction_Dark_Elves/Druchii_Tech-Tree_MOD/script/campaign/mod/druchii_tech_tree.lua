@@ -523,3 +523,294 @@ core:add_listener("druchii_tech_exiles_selected", "CharacterSelected",
 	function(context)
 		exiles_refresh_one(context:character():military_force(), "army selected")
 	end, true)
+
+
+---------------------------------------------------------------------------
+-- Supremacy of the Seas (Era 4 Beasts & Plunder, v57, author 2026-12-07): Kharibdyss unit capacity +1 per Black Ark
+-- of the faction. No data mechanism counts Black Arks, so a Dark Elf faction with the tech carries a custom faction
+-- bundle (druchii_tech_bundle_supremacy_of_the_seas) whose unit-cap effect equals its number of Black Arks (forces of
+-- type SEA_LOCKED_HORDE). The bundle is removed while the faction has none. Refreshed at the faction's turn start,
+-- right after the research and when a Black Ark is raised; a lost Black Ark counts from the next turn start.
+-- Faction work only (no characters).
+local SEAS = "druchii_tech_def_3_2_3"
+local SEAS_BUNDLE = "druchii_tech_bundle_supremacy_of_the_seas"
+local SEAS_CAP_EFFECT = "druchii_tech_effect_kharibdyss_cap_per_black_ark"
+
+local function seas_count_black_arks(faction)
+	local forces = faction:military_force_list()
+	local count = 0
+	for i = 0, forces:num_items() - 1 do
+		if forces:item_at(i):force_type():key() == BLACK_ARK_FORCE_TYPE then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+local function seas_refresh(faction, reason)
+	local arks = seas_count_black_arks(faction)
+	if faction:has_effect_bundle(SEAS_BUNDLE) then
+		cm:remove_effect_bundle(SEAS_BUNDLE, faction:name())
+	end
+	if arks > 0 then
+		local bundle = cm:create_new_custom_effect_bundle(SEAS_BUNDLE)
+		bundle:add_effect(SEAS_CAP_EFFECT, "faction_to_faction_own_unseen", arks)
+		bundle:set_duration(0)
+		cm:apply_custom_effect_bundle_to_faction(bundle, faction)
+	end
+	log("Supremacy of the Seas (" .. reason .. "): " .. faction:name() .. ", " .. arks
+		.. " Black Ark(s), Kharibdyss capacity +" .. arks)
+end
+
+local function seas_safe(label, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		log("ERROR in Supremacy of the Seas (" .. label .. "): " .. tostring(err))
+	end
+end
+
+core:add_listener("druchii_tech_seas_research", "ResearchCompleted",
+	function(context)
+		return is_dark_elf(context:faction()) and context:technology() == SEAS
+	end,
+	function(context)
+		seas_safe("research", function()
+			local faction = context:faction()
+			cm:set_saved_value("druchii_tech_" .. SEAS .. "_" .. faction:name(), true)
+			seas_refresh(faction, "research")
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_seas_turn", "FactionTurnStart",
+	function(context)
+		return is_dark_elf(context:faction())
+	end,
+	function(context)
+		seas_safe("turn start", function()
+			local faction = context:faction()
+			if has_tech(faction, SEAS) then
+				seas_refresh(faction, "turn start")
+			end
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_seas_new_ark", "MilitaryForceCreated",
+	function(context)
+		local force = context:military_force_created()
+		return force and not force:is_null_interface() and force:force_type():key() == BLACK_ARK_FORCE_TYPE
+	end,
+	function(context)
+		seas_safe("new Black Ark", function()
+			local faction = context:military_force_created():faction()
+			if is_dark_elf(faction) and has_tech(faction, SEAS) then
+				seas_refresh(faction, "new Black Ark")
+			end
+		end)
+	end, true)
+
+
+---------------------------------------------------------------------------
+-- Death Night Cometh! (Era 4 Society, v64, author 2026-12-07): while CA's Sacrifice to Khaine bundle is on a Dark Elf
+-- faction that has the tech, the faction carries druchii_tech_bundle_death_night_cometh (Khainite Assassin hero action
+-- success chance +20%, Stalk for Witch Elves). Checked at the faction's turn start, after any rite completes (a moment
+-- later, once CA's bundle is on) and right after the research; the bundle goes when the rite's bundle is gone.
+-- Faction work only (no characters).
+local DEATH_NIGHT = "druchii_tech_def_3_3_3"
+local DEATH_NIGHT_BUNDLE = "druchii_tech_bundle_death_night_cometh"
+local KHAINE_RITE_BUNDLE = "wh2_main_ritual_def_khaine"
+-- v67 (author 2026-12-07): Brides of Khaine (druchii_tech_def_3_3_2, v68 name; was Placeholder 3) works the same way: its bundle (charge +20% for Witch
+-- Elves, Sisters of Slaughter, Death Hags and Hellebron; v69 + armour-piercing +20%) is on while Sacrifice to Khaine is active.
+local KHAINE_RITE_TECHS = {
+	{ tech = DEATH_NIGHT, bundle = DEATH_NIGHT_BUNDLE, label = "Death Night Cometh!" },
+	{ tech = "druchii_tech_def_3_3_2", bundle = "druchii_tech_bundle_khaine_rite_charge", label = "Brides of Khaine" },
+}
+
+local function death_night_refresh(faction, reason)
+	if not is_dark_elf(faction) or faction:is_dead() then
+		return
+	end
+	local rite = faction:has_effect_bundle(KHAINE_RITE_BUNDLE)
+	for _, t in ipairs(KHAINE_RITE_TECHS) do
+		local active = rite and has_tech(faction, t.tech)
+		local has = faction:has_effect_bundle(t.bundle)
+		if active and not has then
+			cm:apply_effect_bundle(t.bundle, faction:name(), 0)
+			log(t.label .. " (" .. reason .. "): " .. faction:name() .. ", Sacrifice to Khaine active, bundle on")
+		elseif has and not active then
+			cm:remove_effect_bundle(t.bundle, faction:name())
+			log(t.label .. " (" .. reason .. "): " .. faction:name() .. ", Sacrifice to Khaine over, bundle off")
+		end
+	end
+end
+
+local function death_night_safe(label, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		log("ERROR in Death Night Cometh! (" .. label .. "): " .. tostring(err))
+	end
+end
+
+core:add_listener("druchii_tech_death_night_turn", "FactionTurnStart",
+	function(context)
+		return is_dark_elf(context:faction())
+	end,
+	function(context)
+		death_night_safe("turn start", function()
+			death_night_refresh(context:faction(), "turn start")
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_death_night_research", "ResearchCompleted",
+	function(context)
+		if not is_dark_elf(context:faction()) then
+			return false
+		end
+		for _, t in ipairs(KHAINE_RITE_TECHS) do
+			if context:technology() == t.tech then
+				return true
+			end
+		end
+		return false
+	end,
+	function(context)
+		death_night_safe("research", function()
+			local faction = context:faction()
+			cm:set_saved_value("druchii_tech_" .. context:technology() .. "_" .. faction:name(), true)
+			death_night_refresh(faction, "research")
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_death_night_rite", "RitualCompletedEvent",
+	true,
+	function()
+		-- Any rite: a moment later, once its bundle is on, every Dark Elf faction is checked (cheap, and no reliance on
+		-- the event's accessors).
+		cm:callback(function()
+			death_night_safe("rite completed", function()
+				local factions = cm:model():world():faction_list()
+				for i = 0, factions:num_items() - 1 do
+					death_night_refresh(factions:item_at(i), "rite completed")
+				end
+			end)
+		end, 0.5)
+	end, true)
+
+cm:add_first_tick_callback(function()
+	death_night_safe("first tick", function()
+		local factions = cm:model():world():faction_list()
+		for i = 0, factions:num_items() - 1 do
+			death_night_refresh(factions:item_at(i), "first tick")
+		end
+	end)
+end)
+
+
+---------------------------------------------------------------------------
+-- Era 5 (v60, author 2026-12-07): the Era 5 gate (druchii_tech_def_4_0_0) can only be researched while the faction
+-- holds Lothern, capital of Eataine. CA's tech lock (cm:lock_technology / cm:unlock_technology, as the Beastmen
+-- Herdstone techs; the red lock reason is a technology_script_lock_reasons row). Checked for every Dark Elf faction on
+-- the first tick, at each of its turn starts and when Lothern changes hands. Once researched it stays researched, even
+-- if Lothern is lost later. If the campaign has no Lothern region the gate is left unlocked. Faction work only.
+local ERA5_GATE = "druchii_tech_def_4_0_0"
+-- v63 (author 2026-12-07): Era 5 is TBA, so the gate stays locked for every faction, Lothern or not. Set to false to
+-- bring back the Lothern lock (and restore its lock reason text in build_tech_tree.py).
+local ERA5_CLOSED = true
+-- v72 (author 2026-12-07): while ERA5_CLOSED, the twelve techs below the gate are locked too (padlock, "TBA" reason).
+-- When it is set to false they are unlocked again and the gate alone follows Lothern.
+local ERA5_TECHS = {}
+for b = 1, 3 do
+	for i = 0, 3 do
+		table.insert(ERA5_TECHS, "druchii_tech_def_4_" .. b .. "_" .. i)
+	end
+end
+local LOTHERN_REGION = "wh3_main_combi_region_lothern"
+
+local function era5_holds_lothern(faction)
+	local region = cm:get_region(LOTHERN_REGION)
+	if not region or region:is_null_interface() then
+		return nil                                      -- no Lothern in this campaign
+	end
+	return not region:is_abandoned() and region:owning_faction():name() == faction:name()
+end
+
+local function era5_update(faction, reason)
+	if not is_dark_elf(faction) or faction:is_dead() then
+		return
+	end
+	local key = faction:name()
+	if ERA5_CLOSED then
+		cm:lock_technology(key, ERA5_GATE)
+		for _, tech in ipairs(ERA5_TECHS) do
+			cm:lock_technology(key, tech)
+		end
+		if reason == "first tick" then
+			log("Era 5 (" .. reason .. "): " .. key .. ", all Era 5 techs locked (Era 5 is TBA)")
+		end
+		return
+	end
+	if reason == "first tick" then
+		for _, tech in ipairs(ERA5_TECHS) do
+			cm:unlock_technology(key, tech)             -- undo the v72 lock on saves from then
+		end
+	end
+	if has_tech(faction, ERA5_GATE) then
+		return
+	end
+	local holds = era5_holds_lothern(faction)
+	local was_open = cm:get_saved_value("druchii_tech_era5_open_" .. key) == true
+	if holds == false then
+		cm:lock_technology(key, ERA5_GATE)
+		if was_open or reason == "first tick" then
+			log("Era 5 (" .. reason .. "): " .. key .. " does not hold Lothern, gate locked")
+		end
+		cm:set_saved_value("druchii_tech_era5_open_" .. key, false)
+	else
+		cm:unlock_technology(key, ERA5_GATE)
+		if not was_open then
+			log("Era 5 (" .. reason .. "): " .. key .. (holds and " holds Lothern, gate unlocked" or " (no Lothern region), gate unlocked"))
+		end
+		cm:set_saved_value("druchii_tech_era5_open_" .. key, true)
+	end
+end
+
+local function era5_safe(label, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		log("ERROR in Era 5 (" .. label .. "): " .. tostring(err))
+	end
+end
+
+cm:add_first_tick_callback(function()
+	era5_safe("first tick", function()
+		local factions = cm:model():world():faction_list()
+		for i = 0, factions:num_items() - 1 do
+			era5_update(factions:item_at(i), "first tick")
+		end
+	end)
+end)
+
+core:add_listener("druchii_tech_era5_turn", "FactionTurnStart",
+	function(context)
+		return is_dark_elf(context:faction())
+	end,
+	function(context)
+		era5_safe("turn start", function()
+			era5_update(context:faction(), "turn start")
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_era5_lothern", "RegionFactionChangeEvent",
+	function(context)
+		return context:region():name() == LOTHERN_REGION
+	end,
+	function()
+		-- A moment later, once the new owner is in place; every Dark Elf faction (the old owner may be one).
+		cm:callback(function()
+			era5_safe("Lothern changed hands", function()
+				local factions = cm:model():world():faction_list()
+				for i = 0, factions:num_items() - 1 do
+					era5_update(factions:item_at(i), "Lothern changed hands")
+				end
+			end)
+		end, 0.5)
+	end, true)

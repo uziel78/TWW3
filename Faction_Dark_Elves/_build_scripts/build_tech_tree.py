@@ -75,6 +75,11 @@ UNIT_SETS = {                                           # own sets (disjoint fro
     S + 'masters': ['wh2_dlc14_def_cha_master_0'],
     S + 'masters_mounted': [u for u in MASTERS if u != 'wh2_dlc14_def_cha_master_0'],
     S + 'death_hags': ['wh2_main_def_cha_death_hag_0'],
+    S + 'crone_hellebron_foot': ['wh2_dlc10_def_cha_crone_0'],     # v65: on foot only (the _1/_4/_5 are mounted)
+    # v67: every version, mounted too (no hidden twin: these sit in a script bundle, not on an army's mount bundle)
+    S + 'crone_hellebron_all': ['wh2_dlc10_def_cha_crone_0', 'wh2_dlc10_def_cha_crone_1', 'wh2_dlc10_def_cha_crone_4',
+                                'wh2_dlc10_def_cha_crone_5'],
+    S + 'death_hags_all': ['wh2_main_def_cha_death_hag_0', 'wh2_main_def_cha_death_hag_1'],
     S + 'death_hags_other': ['wh2_main_def_cha_death_hag_1'],
     S + 'khainite_assassins': ['wh2_main_def_cha_khainite_assassin_0'],
     # v53 (author 2026-12-06): the Bloodwrack Shrine gets the Medusas' Arenas bonuses (CA's medusa sets either leave
@@ -98,6 +103,16 @@ GROUPS = {                                              # group -> its sets (CA:
     S + 'shades': (SHADES,), S + 'doomfire_warlocks': (WARLOCKS,), S + 'shades_warlocks': (SHADES, WARLOCKS),
     S + 'corsair_handbows_shades': (S + 'corsairs_handbows', SHADES),
     S + 'bolt_throwers': (BOLTS,), S + 'executioners': ('def_executioners',),
+    S + 'witch_elves': ('def_witchelves',),            # v64: CA's set, Witch Elves + Sisters of the Singing Doom (RoR)
+    # v65 (author 2026-12-07): Death Night Cometh!'s Stalk also for the on-foot Death Hag and the on-foot Crone Hellebron.
+    S + 'death_night_stalk': ('def_witchelves', S + 'death_hags', S + 'crone_hellebron_foot'),
+    # v70 card-only groups (one card per unit; characters on foot only)
+    S + 'cards_death_night': ('def_witchelves', S + 'death_hags', S + 'crone_hellebron_foot', S + 'khainite_assassins'),
+    S + 'cards_brides': ('def_witchelves_and_sisters_of_slaughter', S + 'death_hags', S + 'crone_hellebron_foot'),
+    S + 'cards_exiles': (RIDERS,),
+    S + 'cards_seas': (KHARIB,),
+    # v67 (author 2026-12-07): Placeholder 3's rite charge: Witch Elves, Sisters of Slaughter, every Death Hag and Hellebron.
+    S + 'khaine_rite_charge': ('def_witchelves_and_sisters_of_slaughter', S + 'death_hags_all', S + 'crone_hellebron_all'),
     S + 'witch_elves_sisters': ('def_witchelves_and_sisters_of_slaughter',),    # the set vanilla Cauldrons uses
     S + 'city_guard': (SWORD, XBOW, SPEAR), S + 'city_guard_ammo': (XBOW, BOLTS),
     S + 'black_guard': ('def_blackguard',), S + 'war_hydra': (HYDRA,),
@@ -276,6 +291,52 @@ NEW_EFFECTS = {
                                           ('recruitment_level', ['wh2_dlc14_def_high_beastmaster']), None,
                                           'Recruit rank: %+n for High Beastmasters'),
     # v56 The Exiles (author 2026-12-06): display lines for the script's per-unit army bundle, and Shades recruit rank.
+    # v57 Supremacy of the Seas (author 2026-12-07)
+    E + 'fleetmaster_recruit_rank': ('wh2_dlc13_faction_trait_wulfhart_recruit', 'agent_subtype',
+                                     ('recruitment_level', ['wh2_main_def_black_ark', 'wh2_main_def_black_ark_blessed_dread']),
+                                     None, 'Recruit rank: %+n for Fleetmasters'),
+    E + 'corsairs_recruit_rank': ('wh2_main_effect_tech_unit_xp_levels_def_militia', 'set', 'unit_xp_mod', S + 'corsairs',
+                                  'Recruit rank: %+n for Black Ark Corsairs units'),
+    E + 'corsairs_melee_attack': ('wh2_main_effect_force_stat_melee_attack_witchelf_blackguard_executioner', 'set',
+                                  'melee_attack_mod', S + 'corsairs', 'Melee attack: %+n for Black Ark Corsairs units'),
+    E + 'seas_kharibdyss_cap_display': ('wh2_dlc15_effect_unit_cap_mistwalkers_melee', 'text', None, None,
+                                        'Unit capacity: %+n for Kharibdyss units per Black Ark in the faction'),
+    # v64 Death Night Cometh! (author 2026-12-07). Stalk sits in the script's rite bundle (DEATH_NIGHT_BUNDLE); the two
+    # text lines show the rite-only effects on the tech.
+    E + 'death_night_witch_elves_stalk': ('wh2_dlc11_effect_attribute_enable_stalk_corsairs', 'attribute', 'stalk',
+                                          S + 'death_night_stalk',
+                                          'Attribute: Stalk for Witch Elves units, Death Hags and Crone Hellebron (on foot)'),
+    # v67 Placeholder 3 (author 2026-12-07): charge +20% while Sacrifice to Khaine is active (script bundle KHAINE_CHARGE_BUNDLE).
+    E + 'khaine_rite_charge': ('wh2_dlc12_effect_force_stat_charge_bonus_pct_skv_war_machines', 'set', 'charge_bonus',
+                               S + 'khaine_rite_charge', 'Charge bonus: %+n% for Witch Elves and Sisters of Slaughter '
+                               'units, Death Hags and Crone Hellebron'),
+    E + 'khaine_rite_charge_display': ('wh2_dlc12_effect_force_stat_charge_bonus_pct_skv_war_machines', 'text', None, None,
+                                       'Charge bonus: %+n% for Witch Elves and Sisters of Slaughter units, Death Hags and '
+                                       'Crone Hellebron while Sacrifice to Khaine is active'),
+    # v69 Brides of Khaine (author 2026-12-07): armour-piercing melee damage +20% (AP part only) during the rite, same units.
+    E + 'khaine_rite_ap': ('wh2_dlc09_effect_force_stat_weapon_strength_tmb_all_monster_rank7', 'set', 'melee_damage_ap_mod_mult',
+                           S + 'khaine_rite_charge', 'Armour-piercing weapon damage: %+n% for Witch Elves and Sisters of '
+                           'Slaughter units, Death Hags and Crone Hellebron'),
+    E + 'khaine_rite_ap_display': ('wh2_dlc09_effect_force_stat_weapon_strength_tmb_all_monster_rank7', 'text', None, None,
+                                   'Armour-piercing weapon damage: %+n% for Witch Elves and Sisters of Slaughter units, '
+                                   'Death Hags and Crone Hellebron while Sacrifice to Khaine is active'),
+    # v70 (author 2026-12-07): card-only effects. Era 4 techs whose bonuses come from a script bundle had display lines
+    # only, so the tooltip drew no unit cards for those units. These draw the cards: empty text (no line, CA's way of
+    # hiding an effect) and value 0 on melee attack (no gameplay change).
+    E + 'cards_death_night': ('wh2_main_effect_force_stat_melee_attack_witchelf_blackguard_executioner', 'set',
+                              'melee_attack_mod', S + 'cards_death_night', ''),
+    E + 'cards_brides': ('wh2_main_effect_force_stat_melee_attack_witchelf_blackguard_executioner', 'set',
+                         'melee_attack_mod', S + 'cards_brides', ''),
+    E + 'cards_exiles': ('wh2_main_effect_force_stat_melee_attack_witchelf_blackguard_executioner', 'set',
+                         'melee_attack_mod', S + 'cards_exiles', ''),
+    E + 'cards_seas': ('wh2_main_effect_force_stat_melee_attack_witchelf_blackguard_executioner', 'set',
+                       'melee_attack_mod', S + 'cards_seas', ''),
+    E + 'death_night_assassin_success_display': ('wh2_main_effect_agent_action_success_chance_def_khainite_assassin', 'text',
+                                                 None, None, 'Hero action success chance: %+n% for Khainite Assassins '
+                                                 'while Sacrifice to Khaine is active'),
+    E + 'death_night_stalk_display': ('wh2_dlc11_effect_attribute_enable_stalk_corsairs', 'text', None, None,
+                                      'Attribute: Stalk for Witch Elves units, Death Hags and Crone Hellebron (on foot) '
+                                      'while Sacrifice to Khaine is active'),
     E + 'exiles_riders_sight_display': ('wh_main_effect_agent_field_line_of_sight_mod', 'text', None, None,
                                         'Campaign line of sight: %+n% for an army per Dark Riders unit in it'),
     E + 'exiles_riders_ambush_defence_display': ('wh_main_effect_force_army_campaign_ambush_defence_success_chance', 'text',
@@ -295,6 +356,18 @@ NEW_EFFECTS = {
                                    'Diplomatic relations: %+n with Warriors of Chaos, Daemons of Chaos and Norsca'),
     E + 'khaine_rite_cooldown': ('wh2_twa03_effect_cooldown_mod_ritual_def_hekarti', 'ritual', ('cooldown_mod', ['wh2_main_ritual_def_khaine']),
                                  None, 'Cooldown: %+n turns for Sacrifice to Khaine'),
+    # v58 (author 2026-12-07): replaces the cooldown line in Cult of Khaine Ascends. Its own key, so it adds up with CA's
+    # Sacrifice to Khaine cost effects (Hellebron's, Rakarth's, faction rewards) instead of replacing them.
+    E + 'khaine_rite_slave_cost': ('wh2_twa03_effect_slave_cost_mod_ritual_def_khaine', 'ritual',
+                                   ('percentage_cost_mod', ['wh2_main_ritual_def_khaine']), None,
+                                   'Slave cost: %+n% for Sacrifice to Khaine'),
+    # v58 Bloodforged Platemail (author 2026-12-07)
+    # v59 (author 2026-12-07): Perfect Vigour instead of speed +10% (CA's attribute key fatigue_immune).
+    E + 'executioners_perfect_vigour': ('wh2_dlc10_effect_attribute_enable_perfect_vigour', 'attribute', 'fatigue_immune',
+                                        S + 'executioners', 'Attribute: Perfect Vigour for Har Ganeth Executioners units'),
+    E + 'executioners_missile_resistance': ('wh2_main_effect_force_stat_missile_resistance_archers_seaguard_boltthrower_sister_shadow_rank7',
+                                            'set', 'unit_damage_resistance_missile_mod', S + 'executioners',
+                                            'Missile resistance: %+n% for Har Ganeth Executioners units'),
     E + 'other_rites_cooldown': ('wh2_twa03_effect_cooldown_mod_ritual_def_hekarti', 'ritual',
                                  ('cooldown_mod', ['wh2_main_ritual_def_atharti', 'wh2_main_ritual_def_hekarti',
                                                    'wh2_main_ritual_def_mathlann', 'wh2_dlc10_ritual_def_drakira',
@@ -379,6 +452,15 @@ WATCHTOWER_SIGHT_BUNDLE = 'druchii_tech_bundle_watchtower_sight'      # region: 
 BLACK_ARK_SIGHT_BUNDLE = 'druchii_tech_bundle_black_ark_sight'
 # The Exiles (Era 4 Beasts & Plunder, v56): the script builds this bundle per army (custom effect values).
 EXILES_BUNDLE = 'druchii_tech_bundle_exiles'
+# Supremacy of the Seas (Era 4 Beasts & Plunder, v57): the script builds this faction bundle with the Kharibdyss cap
+# effect below, value = the faction's Black Arks.
+SEAS_BUNDLE = 'druchii_tech_bundle_supremacy_of_the_seas'
+SEAS_KHARIBDYSS_CAP = 'druchii_tech_effect_kharibdyss_cap_per_black_ark'
+KHARIBDYSS_UNIT = 'wh2_dlc10_def_mon_kharibdyss_0'
+# Death Night Cometh! (Era 4 Society, v64): the script puts this faction bundle on while Sacrifice to Khaine is active.
+DEATH_NIGHT_BUNDLE = 'druchii_tech_bundle_death_night_cometh'
+# Placeholder 3 (Era 4 Society, v67): likewise, charge +20% while Sacrifice to Khaine is active.
+KHAINE_CHARGE_BUNDLE = 'druchii_tech_bundle_khaine_rite_charge'
 
 # --------------------------------------------------------------------------
 # The author's changes
@@ -429,10 +511,19 @@ CHANGES = {
         'description': ("The Sorceresses of the Dark Convent watch the world for the Witch King, and those who serve him "
                         "best are raised high. Their Doomfire Warlocks ride out protected by the Convent's darkest wards."),
     },
-    'wh2_main_tech_def_3_3_3': {                        # Study the Chaos Wastes' node -> Placeholder 2 (v44)
-        'replace': [],
-        'name': 'Outlaws 2',                          # v51 (author): was Placeholder 2
-        'description': 'Placeholder: to be decided.',
+    'wh2_main_tech_def_3_3_3': {                        # Study the Chaos Wastes' node -> Death Night Cometh! (v64)
+        # The rite-only lines are display; the script (druchii_tech_tree.lua, "Death Night Cometh!") puts
+        # DEATH_NIGHT_BUNDLE on the faction while CA's Sacrifice to Khaine bundle is active.
+        'replace': [
+            ('wh2_main_effect_agent_recruitment_xp_def_khainite_assassin', 'faction_to_province_own_unseen', 2.0),
+            ('wh2_main_effect_agent_recruitment_xp_def_khainite_assassin_hidden', FORCE, 2.0),
+            (E + 'death_night_assassin_success_display', 'faction_to_faction_own', 20.0),
+            (E + 'death_night_stalk_display', 'faction_to_faction_own', 1.0),
+            (E + 'cards_death_night', FORCE, 0.0),          # v70: Witch Elves, Death Hag, Hellebron, Assassin cards
+        ],
+        'name': 'Death Night Cometh!',                  # v64 (author 2026-12-07); v51 Outlaws 2, v44 Placeholder 2
+        'description': ("On Death Night no door in Naggaroth stays barred. The Assassins of Khaine move unseen through "
+                        "the streets, and the Witch Elves stalk the dark for victims to drag to the Bloody-Handed God."),
     },
     'wh2_main_tech_def_3_2_0': {                        # Under the Yoke -> Arenas of Naggaroth (v49, author)
         'replace': [
@@ -462,6 +553,7 @@ CHANGES = {
             (E + 'exiles_riders_ambush_defence_display', 'faction_to_faction_own', 5.0),
             (E + 'exiles_shades_ambush_display', 'faction_to_faction_own', 3.0),
             (E + 'shades_recruit_rank', 'faction_to_character_own_unseen', 2.0),   # CA's scope for recruit rank
+            (E + 'cards_exiles', FORCE, 0.0),               # v70: Dark Rider cards (card only)
         ],
         'name': 'The Exiles',
         'description': ("Outcasts, scouts and killers who live beyond the cities' walls, the Shades and Dark Riders know "
@@ -496,30 +588,53 @@ CHANGES = {
         'replace': [                                    # v41 (author): Ceremonial Weapons' effects + the Khainite share of
             ('wh2_main_effect_force_stat_melee_attack_executioners', FORCE, 5.0),          # No Signs of Weakness
             ('wh2_main_effect_force_stat_weapon_strength_def_executioners', FORCE, 5.0),
-            (E + 'khaine_rite_cooldown', 'faction_to_faction_own_unseen', -5.0),      # v44 (author)
+            (E + 'khaine_rite_slave_cost', 'faction_to_faction_own_unseen', -33.0),   # v58 (author): was cooldown -5 (v44)
             (E + 'other_rites_cooldown', 'faction_to_faction_own_unseen', 5.0),       # v44 (author)
+            (E + 'elite_leadership_khainite', FORCE, 5.0),  # v66 (author 2026-12-07): back from Placeholder 3
         ],
         'description': ("The temples of Khaine grow mighty across Naggaroth. Their Brides and Executioners march to war "
-                        "in ever greater numbers, and the sacrifices on Khaine's altars come ever faster."),
+                        "in ever greater numbers, and the slaves dragged to Khaine's altars come ever cheaper."),
     },
-    'wh2_main_tech_def_3_2_3': {                        # Bred in Captivity -> Placeholder 1 (v46: its effect moved to Dread Majesty)
-        'replace': [],
+    'wh2_main_tech_def_3_2_3': {                        # Bred in Captivity -> Supremacy of the Seas (v57, author 2026-12-07)
+        # Kharibdyss cap: the line here is display only; the script (druchii_tech_tree.lua, "Supremacy of the Seas")
+        # puts a custom faction bundle (SEAS_BUNDLE) with unit capacity +1 per Black Ark of the faction.
+        'replace': [
+            (E + 'fleetmaster_recruit_rank', 'faction_to_character_own_unseen', 2.0),   # Dreadlords' line scope
+            (E + 'corsairs_recruit_rank', 'faction_to_character_own_unseen', 2.0),
+            (E + 'corsairs_melee_attack', FORCE, 5.0),
+            (E + 'seas_kharibdyss_cap_display', 'faction_to_faction_own', 1.0),
+            (E + 'cards_seas', FORCE, 0.0),                 # v70: Kharibdyss card
+        ],
         'name': 'Supremacy of the Seas',              # v56 (author 2026-12-06); v51 Black Arks, was Placeholder 1
-        'description': 'Placeholder: to be decided.',
+        'description': ("The Black Arks rule the oceans of the world. Their captains are chosen from the cruellest of "
+                        "reavers, their Corsairs are blooded before they ever set foot on land, and in the flooded "
+                        "pens below their decks the Kharibdysses wait to be loosed."),
     },
     'wh2_main_tech_def_3_3_1': {                        # Deadly Accountability's node -> Bloodforged Platemail (v43: swapped
         'replace': [                                    # places with Placeholder 2; Cold Ones armour moved to Serrated Blades)
             (E + 'executioners_armour', FORCE, 10.0),       # v45 (author): Executioners only (was CA's Executioners + Black Guard)
+            (E + 'executioners_perfect_vigour', FORCE, 1.0),   # v59 (author 2026-12-07): replaces speed +10% (v58)
+            (E + 'executioners_missile_resistance', FORCE, 15.0),   # v58 (author 2026-12-07)
         ],
         'name': 'Bloodforged Platemail',
         'description': ("Black steel, mixed with sacrificial blood and etched with powerful runes, makes the best armour "
                         "produced in Naggarond."),
     },
     'wh2_main_tech_def_3_3_2': {                        # Blood & Death -> Placeholder 3 (income moved to Empire of Chains,
-        'replace': [(E + 'elite_leadership_khainite', FORCE, 5.0)],   # corruption -1 dropped; v47: the Khainite leadership
-                                                        # from Cult of Khaine Ascends). The Cult's own node (Endless
-        'name': 'Placeholder 3',                        # Debauchery, ..._3_3_2_slaanesh) is separate and stays vanilla.
-        'description': 'Placeholder: to be decided.',
+        'replace': [                                    # corruption -1 dropped; v66 (author 2026-12-07): the Khainite
+            # v67 (author 2026-12-07): Death Hag recruit rank +2 (CA's effects, as Khainite Fervour) and the rite charge
+            # (display; the script puts KHAINE_CHARGE_BUNDLE on while Sacrifice to Khaine is active). Third effect: TBD.
+            ('wh2_main_effect_agent_recruitment_xp_def_death_hag', 'faction_to_province_own_unseen', 2.0),
+            ('wh2_main_effect_agent_recruitment_xp_def_death_hag_hidden', FORCE, 2.0),
+            (E + 'khaine_rite_charge_display', 'faction_to_faction_own', 20.0),
+            (E + 'khaine_rite_ap_display', 'faction_to_faction_own', 20.0),     # v69 (author 2026-12-07)
+            (E + 'cards_brides', FORCE, 0.0),               # v70: Witch Elves, Sisters, Death Hag, Hellebron cards
+        ],
+                                                        # leadership went back to Cult of Khaine Ascends. The Cult's own node (Endless
+        'name': 'Brides of Khaine',                     # Debauchery, ..._3_3_2_slaanesh) is separate and stays vanilla.
+        # v68 (author 2026-12-07): name and lore; was Placeholder 3
+        'description': ("The Death Hags lead the Brides of Khaine to war. While the cauldrons boil and the sacrifices go "
+                        "on, the brides drink of their god and fall on the enemy in a frenzy no shield can stop."),
     },
     # Era 2 Society (v12, author 2026-12-01)
     'wh2_main_tech_def_1_3_0': {                        # Tempered in Blood: vanilla slaves +3% + diktats cost -5% (option B)
@@ -866,10 +981,11 @@ LORE = {
     'wh2_main_tech_def_3_1_0': "Fear the enemy if you must. Fear the Witch King more.",
     'wh2_main_tech_def_3_1_2': "Kill the general and the Black Guard will not break. They will only stop caring whether they live.",
     'wh2_main_tech_def_3_1_3': "A Cold One knows its rider by the smell of blood. A Dreadlord makes sure it never forgets.",
-    'wh2_main_tech_def_3_3_3': "Placeholder: to be decided.",
+    'wh2_main_tech_def_3_3_3': "Bar the doors, for the brides of Khaine walk abroad tonight.",
+    'wh2_main_tech_def_3_3_2': "Each Death Night the cauldrons boil, and the brides drink of their god.",   # v68 Brides of Khaine
     'wh2_main_tech_def_3_1_1': "Nothing stirs in the Chaos Wastes that the Convent does not see. Nothing stirs in Naggaroth that it does not report.",
     'wh2_main_tech_def_3_3_0': "Khaine's altars are never dry. The temples see to that, and the Witch King lets them.",
-    'wh2_main_tech_def_3_2_3': "Placeholder: to be decided.",
+    'wh2_main_tech_def_3_2_3': "Every sea is Naggaroth's sea. Every coast is a shore to be raided.",
     'wh2_main_tech_def_3_2_0': "The crowd cheers for the Hydra. The Beastmaster cheers for whatever is left standing.",
     'wh2_main_tech_def_3_2_1': ("Only the strongest beasts climb out of the deepest pits: dragons whose scarred hide turns "
                                 "aside steel, Hydras fit for a king, and Beastmasters cruel enough to master both."),   # v55
@@ -1081,6 +1197,31 @@ add('effect_bundles_tables', **dict(bundle_template, key=EXILES_BUNDLE, localise
                                     localised_description='', ui_icon='military.png', bundle_target='force', owner_only=True))
 loc[f'effect_bundles_localised_title_{EXILES_BUNDLE}'] = 'The Exiles'
 loc[f'effect_bundles_localised_description_{EXILES_BUNDLE}'] = 'The Shades and Dark Riders of this army watch every road and gully.'
+add('effect_bundles_tables', **dict(bundle_template, key=SEAS_BUNDLE, localised_title='Supremacy of the Seas',
+                                    localised_description='', ui_icon='military.png', bundle_target='faction', owner_only=True))
+loc[f'effect_bundles_localised_title_{SEAS_BUNDLE}'] = 'Supremacy of the Seas'
+loc[f'effect_bundles_localised_description_{SEAS_BUNDLE}'] = 'Each Black Ark carries Kharibdysses in its flooded pens.'
+assert any(r['unit'] == KHARIBDYSS_UNIT for r in table(db, 'main_units_tables'))
+add('effects_tables', effect=SEAS_KHARIBDYSS_CAP, icon='unit_capacity.png', priority=2, icon_negative='unit_capacity.png',
+    category='campaign', is_positive_value_good=True)       # as Druchii_Buildings_MOD's Black Guard cap effect
+add('effect_bonus_value_unit_record_junctions_tables', bonus_value_id='unit_cap', effect=SEAS_KHARIBDYSS_CAP,
+    unit_record_key=KHARIBDYSS_UNIT)
+loc[f'effects_description_{SEAS_KHARIBDYSS_CAP}'] = 'Unit capacity: %+n for Kharibdyss units (one per Black Ark)'
+add('effect_bundles_tables', **dict(bundle_template, key=DEATH_NIGHT_BUNDLE, localised_title='Death Night Cometh!',
+                                    localised_description='', ui_icon='military.png', bundle_target='faction', owner_only=True))
+loc[f'effect_bundles_localised_title_{DEATH_NIGHT_BUNDLE}'] = 'Death Night Cometh!'
+loc[f'effect_bundles_localised_description_{DEATH_NIGHT_BUNDLE}'] = 'While the sacrifices to Khaine go on, his chosen hunt.'
+for _eff, _scope, _val in (('wh2_main_effect_agent_action_success_chance_def_khainite_assassin', 'faction_to_character_own_unseen', 20.0),
+                           (E + 'death_night_witch_elves_stalk', 'faction_to_force_own', 1.0)):
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=DEATH_NIGHT_BUNDLE, effect_key=_eff,
+        effect_scope=_scope, value=_val, advancement_stage='start_turn_completed')
+add('effect_bundles_tables', **dict(bundle_template, key=KHAINE_CHARGE_BUNDLE, localised_title='Brides of Khaine',
+                                    localised_description='', ui_icon='military.png', bundle_target='faction', owner_only=True))
+loc[f'effect_bundles_localised_title_{KHAINE_CHARGE_BUNDLE}'] = 'Brides of Khaine'          # v68
+loc[f'effect_bundles_localised_description_{KHAINE_CHARGE_BUNDLE}'] = "Khaine's chosen charge home while the altars run red."
+for _eff in (E + 'khaine_rite_charge', E + 'khaine_rite_ap'):                  # v69: + armour-piercing
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=KHAINE_CHARGE_BUNDLE, effect_key=_eff,
+        effect_scope='faction_to_force_own', value=20.0, advancement_stage='start_turn_completed')
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BLACK_ARK_SIGHT_BUNDLE,
     effect_key='wh_main_effect_agent_field_line_of_sight_mod', effect_scope='force_to_general_own', value=25.0,
     advancement_stage='start_turn_completed')
@@ -1187,11 +1328,16 @@ for gate, new in gates.items():
 # the gates' own Black Ark growth (CA: +3 / +5 / +8).
 UPGRADE_IV = 'druchii_tech_def_4_0_0'
 UPGRADE_IV_REQUIRES = ('wh2_main_tech_def_3_1_0', 'wh2_main_tech_def_3_2_0', 'wh2_main_tech_def_3_3_0')
-copy_tech('wh2_main_tech_def_3_0_0', UPGRADE_IV, 'Upgrade IV',
-          "The empire of the Witch King stands complete, and the Druchii look beyond Naggaroth for what to take next.")
-loc[f'technologies_short_description_{UPGRADE_IV}'] = "Placeholder: to be decided."
-add('technology_effects_junction_tables', technology=UPGRADE_IV, effect='wh_main_effect_blackark_growth_tech',
-    effect_scope=FORCE, value=10.0)
+# v60 (author 2026-12-07): the gate opens Era 5 and is locked by script until the faction holds Lothern, capital of
+# Eataine (druchii_tech_tree.lua, "Era 5"; CA's tech lock as the Beastmen Herdstone techs, with a lock reason row).
+# Name, lore and effects are placeholders for now (the Black Ark growth +10 placeholder is gone).
+# v63 (author 2026-12-07): every Era 5 text is "TBA" and the gate is locked for everyone until Era 5 is designed
+# (ERA5_CLOSED in the script). Lothern lock reason for later: '[[col:red]]Capture and hold Lothern, capital of Eataine.[[/col]]'
+ERA5_TEXT = 'TBA'
+copy_tech('wh2_main_tech_def_3_0_0', UPGRADE_IV, ERA5_TEXT, ERA5_TEXT)
+loc[f'technologies_short_description_{UPGRADE_IV}'] = ERA5_TEXT
+add('technology_script_lock_reasons_tables', technology=UPGRADE_IV)
+loc[f'technology_script_lock_reasons_lock_reason_{UPGRADE_IV}'] = '[[col:red]]TBA: not available yet.[[/col]]'
 for req in UPGRADE_IV_REQUIRES:
     assert req in replaced, req
     add('technology_required_technology_junctions_tables', technology=UPGRADE_IV, required_technology=replaced[req])
@@ -1199,6 +1345,33 @@ assert not any(n['tier'] == 12 for n in nodes.values() if n['technology_node_set
 add('technology_nodes_tables', **dict(nodes['wh2_main_tech_def_3_0_0'], key='druchii_tech_node_def_4_0_0',
                                       technology_key=UPGRADE_IV, tier=12, research_points_required=100,
                                       cost_per_round=25000))
+# v61 Era 5 (author 2026-12-07): three branches of four placeholder techs under the Lothern gate, laid out as Era 4 three
+# tiers lower (heads tier 13 at indents 1/4/7, children tier 14 at indents 0-8; arrows gate -> heads -> children, as
+# CA's technology_node_links rows). Icons from the matching Era 4 tech. No effects yet. Only the gate is locked by the
+# script: once it is researched, losing Lothern does not lock the branches.
+ERA5_BRANCHES = {1: 'Military', 2: 'Beasts & Plunder', 3: 'Society'}
+ERA5_RP = {0: 1200, 1: 2000}                            # heads (halved to 600 by the v71 cost pass) / children
+                                                        # (v72 1400 -> 1800; v73, author 2026-12-07: 2000)
+ERA5_GATE_NODE = 'druchii_tech_node_def_4_0_0'
+link_template = next(l for l in table(db, 'technology_node_links_tables')
+                     if l['parent_key'] == nodes['wh2_main_tech_def_3_0_0']['key']
+                     and l['child_key'] == nodes['wh2_main_tech_def_3_1_0']['key'])
+assert not any(n['tier'] in (13, 14) for n in nodes.values())
+for b, branch in ERA5_BRANCHES.items():
+    head_node = f'druchii_tech_node_def_4_{b}_0'
+    for i in range(4):
+        vanilla = f'wh2_main_tech_def_3_{b}_{i}'
+        new = f'druchii_tech_def_4_{b}_{i}'
+        node = f'druchii_tech_node_def_4_{b}_{i}'
+        copy_tech(vanilla, new, ERA5_TEXT, ERA5_TEXT)            # v63: was 'Era 5 <branch> <n> (placeholder)'
+        loc[f'technologies_short_description_{new}'] = ERA5_TEXT
+        # v72 (author 2026-12-07): every Era 5 tech shows as locked for now (the script locks them all, ERA5_CLOSED)
+        add('technology_script_lock_reasons_tables', technology=new)
+        loc[f'technology_script_lock_reasons_lock_reason_{new}'] = '[[col:red]]TBA: not available yet.[[/col]]'
+        add('technology_nodes_tables', **dict(nodes[vanilla], key=node, technology_key=new, tier=nodes[vanilla]['tier'] + 3,
+                                              research_points_required=ERA5_RP[min(i, 1)], cost_per_round=0))
+        add('technology_node_links_tables', **dict(link_template, parent_key=ERA5_GATE_NODE if i == 0 else head_node,
+                                                   child_key=node))
 # A replaced tech that is itself a gate keeps its requirements (remapped).
 for tech, new in replaced.items():
     for req in requires.get(tech, []):
@@ -1229,6 +1402,45 @@ print('mount bundles:', MOUNT_BUNDLES)
 # --------------------------------------------------------------------------
 # Write
 # --------------------------------------------------------------------------
+# v71 (author 2026-12-07): research costs, one pass over every node of the tree (vanilla rows the mod did not touch get
+# an override row). Branch heads (tiers 1, 4, 7, 10, 13) cost half; Era 3 children (Dread Citadels, tier 8) +200 and
+# Era 4 children (Empire of Chains, tier 11, the Cult's own node included) +300. Gates and gold costs unchanged.
+HEAD_TIERS = {1, 4, 7, 10, 13}
+CHILD_BONUS = {8: 300, 11: 500}                        # v73 (author 2026-12-07): was +200 / +300
+_node_rows = {r['key']: r for r in out_tables['technology_nodes_tables']}
+for _vanilla in nodes.values():
+    if _vanilla['technology_node_set'] == NODE_SET and _vanilla['key'] not in _node_rows:
+        _row = dict(_vanilla)
+        if _row['tier'] in HEAD_TIERS or _row['tier'] in CHILD_BONUS:
+            add('technology_nodes_tables', **_row)
+            _node_rows[_row['key']] = out_tables['technology_nodes_tables'][-1]
+for _row in _node_rows.values():
+    if _row['technology_node_set'] != NODE_SET:
+        continue
+    if _row['tier'] in HEAD_TIERS:
+        _row['research_points_required'] = _row['research_points_required'] // 2
+    elif _row['tier'] in CHILD_BONUS:
+        _row['research_points_required'] += CHILD_BONUS[_row['tier']]
+
+# v62 (author 2026-12-07): icons swapped where the inherited CA icon clearly did not fit the tech's name and effects.
+# Only CA's Dark Elf tech icons (ui/campaign ui/technologies/wh2_def_tech_*), each still used once in the tree.
+ICONS = {
+    'druchii_tech_def_3_1_1': 'wh2_def_tech_under_the_yoke',            # Eyes of the Dark Convent: the eye sigil (was armour)
+    'druchii_tech_def_3_3_1': 'wh2_def_tech_bloodforged_platemail',     # Bloodforged Platemail: CA's own platemail icon
+    'druchii_tech_def_3_2_0': 'wh2_def_tech_harnessed_fury',            # Arenas of Naggaroth: the hydra (was the eye sigil)
+    'druchii_tech_def_3_2_2': 'wh2_def_tech_a_life_of_dread',           # The Exiles: the hooded shade (was the hydra)
+    'druchii_tech_def_3_3_0': 'wh2_def_tech_blood_and_death',           # Cult of Khaine Ascends: skull and blood cup (sacrifice)
+    'druchii_tech_def_2_2_1': 'wh2_def_tech_divide_and_conquer',        # Supremacy & Treachery: intrigue (was chained convict)
+    'druchii_tech_def_2_3_2': 'wh2_def_tech_masters_of_murder',         # Khainite Fervour: the assassin's dagger
+    'druchii_tech_def_2_3_3': 'wh2_def_tech_deadly_accountability',     # Soul Harvesters: the dark armoured rider
+    'druchii_tech_def_3_3_2': 'wh2_def_tech_recruit_convicts',          # Placeholder 3: leftover until it is designed
+}
+tech_rows = {r['key']: r for r in out_tables['technologies_tables']}
+for tech, icon in ICONS.items():
+    assert tech in tech_rows, tech
+    assert any(r['icon_name'] == icon for r in techs.values()), icon
+    tech_rows[tech]['icon_name'] = icon
+
 if not out_tables:
     print('tech tree: no changes yet (CHANGES is empty), nothing written')
     sys.exit(0)
