@@ -1575,6 +1575,11 @@ for _r in list(out_tables['units_to_groupings_military_permissions_tables']):
 # --------------------------------------------------------------------------
 # Write
 # --------------------------------------------------------------------------
+# The Cult's unit copies (Druchii_Cult-of-Pleasure_MOD, cult_unit_copies.py) join every set of this pack their
+# originals are in (army skills, Names of Power), so these bonuses reach them (2026-12-08).
+from cult_unit_copies import add_copies_to_own_sets
+print("Cult copies added to this pack's unit sets / unit effects:", add_copies_to_own_sets(add, out_tables))
+
 for table_name, rows in out_tables.items():
     path = os.path.join(root, 'db', table_name, FRAG)
     os.makedirs(os.path.dirname(path), exist_ok=True)
