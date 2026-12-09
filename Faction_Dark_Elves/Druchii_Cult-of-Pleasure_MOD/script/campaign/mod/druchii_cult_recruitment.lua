@@ -106,11 +106,24 @@ local function apply_caps(daemonette_cap, exalted_cap, seekers_cap, prince_cap)
 	return true
 end
 
+-- 5c. Fixed caps (author 2026-12-08): 6 each of the Cult's copies of Chaos Warriors and Chaos Knights of Slaanesh,
+-- Cold One Knights, Preytons and Pleasureseekers. The values are in the DB bundle (build_cult.py section 41); it is
+-- put on the Cult whenever the Den caps are checked (load, Cult turn start) if missing. Faction work only.
+local FIXED_CAPS_BUNDLE = "druchii_cult_regiment_caps"
+
+local function apply_fixed_caps(faction)
+	if not faction:has_effect_bundle(FIXED_CAPS_BUNDLE) then
+		cm:apply_effect_bundle(FIXED_CAPS_BUNDLE, FACTION_KEY, 0)
+		log("fixed caps bundle applied (6 Chaos Warriors, Chaos Knights, Cold One Knights, Preytons, Pleasureseekers)")
+	end
+end
+
 function update_den_caps()
 	local faction = cm:get_faction(FACTION_KEY)
 	if not faction or faction:is_null_interface() or faction:is_dead() then
 		return
 	end
+	apply_fixed_caps(faction)
 	local dens, houses, halls, palaces, executioners = count_dens(faction)
 	local d, e = BASE_DAEMONETTES + dens, BASE_EXALTED + halls
 	local s, p = BASE_SEEKERS + houses, BASE_PRINCE + palaces
@@ -218,6 +231,9 @@ local ARMY_UNITS = {
 local VANILLA_ORIGINALS = {
 	"wh3_main_sla_inf_daemonette_0", "wh3_main_sla_inf_daemonette_1", "wh3_main_sla_cav_seekers_of_slaanesh_0",
 	"wh2_main_def_inf_bleakswords_0", "wh2_main_def_inf_darkshards_0", "wh2_main_def_inf_dreadspears_0",
+	-- 2026-12-08 (author): copies with a fixed cap of 6 (section 5c)
+	"wh3_dlc20_chs_inf_chaos_warriors_msla", "wh3_dlc20_chs_cav_chaos_knights_msla", "wh2_main_def_cav_cold_one_knights_0",
+	"wh3_dlc27_sla_mon_preyton", "wh3_dlc27_sla_cav_pleasureseekers",
 }
 local TOOLTIP_OWN_REGIMENT = "druchii_cult_own_regiment"
 local ARMY_CAP = 6
@@ -240,7 +256,7 @@ local function daemon_caps()
 	local d, e, s, p = base_caps()
 	return { [DAEMONETTE] = d, [EXALTED] = e, [SEEKERS] = s, [PRINCE] = p }
 end
--- Levy units: 1 allowed per owned settlement of at least this tier (section 6).
+-- Levy units (section 6; the values are now fixed faction caps, 2026-12-09: only the keys are used).
 local PROVINCE_UNITS = {
 	druchii_cult_def_inf_bleakswords_0 = 1,
 	druchii_cult_def_inf_darkshards_0 = 2,
@@ -869,57 +885,30 @@ core:add_listener("druchii_cult_locks_panel", "PanelOpenedCampaign",
 	end, true)
 
 ---------------------------------------------------------------------------
--- 6. Levy caps: 1 Bleaksword per settlement, 1 Darkshards per tier 2+, 1 Dreadspears per tier 3+
+-- 6. Levy caps: 6 Bleakswords, 6 Darkshards, 3 Coven Guard for the whole faction
 ---------------------------------------------------------------------------
--- (v17; until v16: 2/1/1 per whole province.) Settlement tier = the number at the end of the
--- main settlement building (wh2_main_def_settlement_minor_2 -> 2, ..._major_4 -> 4). Values go on
--- a custom copy of the DB bundle druchii_cult_province_unit_caps (shown in the faction effects);
--- the limits are enforced by the locks in section 5, which read the saved caps. Counted at load,
--- at the Cult's turn start, when it gains or loses a settlement and when a settlement upgrade
--- completes.
+-- 2026-12-09 (author): fixed faction caps (until then: 1 Bleaksword per settlement, 1 Darkshards per tier 2+, 1 Coven
+-- Guard (Dreadspears copy) per tier 3+; v16 and earlier 2/1/1 per whole province). The values still go on a custom
+-- copy of the DB bundle druchii_cult_province_unit_caps (shown in the faction effects, "x/y" on the cards), so saves
+-- from before get the new values at the next load or Cult turn start. The locks in section 5 read the saved caps.
 local PROV_BUNDLE = "druchii_cult_province_unit_caps"
 local LEVY_EFFECTS = {
 	druchii_cult_effect_unit_cap_bleakswords = "druchii_cult_def_inf_bleakswords_0",
 	druchii_cult_effect_unit_cap_darkshards = "druchii_cult_def_inf_darkshards_0",
 	druchii_cult_effect_unit_cap_dreadspears = "druchii_cult_def_inf_dreadspears_0",
 }
-
-local function settlement_tier(region)
-	local ok, tier = pcall(function()
-		local slot = region:settlement():primary_slot()
-		if slot:is_null_interface() or not slot:has_building() then
-			return 0
-		end
-		return tonumber(string.match(slot:building():name(), "_(%d+)$")) or 0
-	end)
-	return ok and tier or 0
-end
-
--- {unit key = number of owned settlements of at least its tier}
-local function count_levy_caps(faction)
-	local caps = {}
-	for key in pairs(PROVINCE_UNITS) do
-		caps[key] = 0
-	end
-	local regions = faction:region_list()
-	for i = 0, regions:num_items() - 1 do
-		local tier = settlement_tier(regions:item_at(i))
-		for key, min_tier in pairs(PROVINCE_UNITS) do
-			if tier >= min_tier then
-				caps[key] = caps[key] + 1
-			end
-		end
-	end
-	return caps
-end
+local LEVY_CAPS = {
+	druchii_cult_def_inf_bleakswords_0 = 6,
+	druchii_cult_def_inf_darkshards_0 = 6,
+	druchii_cult_def_inf_dreadspears_0 = 3,   -- Coven Guard
+}
 
 function update_province_caps()
 	local faction = cm:get_faction(FACTION_KEY)
 	if not faction or faction:is_null_interface() or faction:is_dead() then
 		return
 	end
-	log("step: counting settlements by tier")
-	local caps = count_levy_caps(faction)
+	local caps = LEVY_CAPS
 	local changed = false
 	for key, cap in pairs(caps) do
 		if cm:get_saved_value("druchii_cult_levy_cap_" .. key) ~= cap then
@@ -946,35 +935,13 @@ function update_province_caps()
 		cm:set_saved_value("druchii_cult_levy_cap_" .. key, cap)
 	end
 	log("levy caps: Bleakswords " .. caps.druchii_cult_def_inf_bleakswords_0 .. ", Darkshards "
-		.. caps.druchii_cult_def_inf_darkshards_0 .. ", Dreadspears " .. caps.druchii_cult_def_inf_dreadspears_0)
+		.. caps.druchii_cult_def_inf_darkshards_0 .. ", Coven Guard " .. caps.druchii_cult_def_inf_dreadspears_0)
 	refresh_locks()
 end
 
 core:add_listener("druchii_cult_province_caps_turn", "FactionTurnStart",
 	function(context) return context:faction():name() == FACTION_KEY end,
 	function() update_province_caps() end, true)
-core:add_listener("druchii_cult_province_caps_region", "RegionFactionChangeEvent",
-	function(context)
-		local new_owner = context:region():owning_faction()
-		local previous = context:previous_faction()
-		return (not new_owner:is_null_interface() and new_owner:name() == FACTION_KEY)
-			or (not previous:is_null_interface() and previous:name() == FACTION_KEY)
-	end,
-	function() cm:callback(update_province_caps, 0.2) end, true)
--- A settlement upgrade changes its tier. Only from turn 2 (turn-1 load crash lesson); building
--- reads inside pcall.
-core:add_listener("druchii_cult_province_caps_building", "BuildingCompleted",
-	function(context)
-		if cm:model():turn_number() < 2 then
-			return false
-		end
-		local ok, result = pcall(function()
-			local building = context:building()
-			return building:faction():name() == FACTION_KEY and string.find(building:name(), "_settlement_") ~= nil
-		end)
-		return ok and result
-	end,
-	function() cm:callback(update_province_caps, 0.2) end, true)
 
 ---------------------------------------------------------------------------
 -- 7. Vanilla Conscription Halls / House of Assassins / Slave Gate / Beastmasters / Dread Manse -> the Cult's own (same tier)

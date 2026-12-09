@@ -162,7 +162,7 @@ loc['campaign_localised_strings_string_druchii_cult_cancel_temples'] = (
 loc['campaign_localised_strings_string_druchii_cult_cancel_refunded'] = 'The unit was removed from the queue and refunded.'
 # v21: levies (Bleakswords, Darkshards, Dreadspears) are cancelled and refunded too, like Daemonettes.
 loc['campaign_localised_strings_string_druchii_cult_cancel_levies'] = (
-    "The Cult's settlements have given all the levies of this regiment they can.")
+    "The Cult already has as many regiments of this kind as it will keep under arms.")
 loc['campaign_localised_strings_string_druchii_cult_cancel_halls'] = (
     'Dreadspears are only raised in provinces with Halls of Ravaging.')
 
@@ -365,14 +365,15 @@ for r in table(db, 'building_effects_junction_tables'):
 #    1 Darkshards per tier 2+ settlement, 1 Dreadspears per tier 3+ settlement (settlement tier =
 #    level of the main settlement building). Values set by the campaign script on a custom copy of
 #    this bundle; the limits themselves are the script's recruitment locks (section 5).
+#    2026-12-09 (author): fixed faction caps instead, 6 Bleakswords, 6 Darkshards, 3 Coven Guard (the Dreadspears
+#    copy, section 42); the script still sets them on the custom bundle (druchii_cult_recruitment.lua section 6).
 # --------------------------------------------------------------------------
 PROV_BUNDLE = 'druchii_cult_province_unit_caps'
 add('effect_bundles_tables', **dict(template_bundle, key=PROV_BUNDLE, localised_title='Cult Levies',
                                      localised_description='', ui_icon='slaanesh_points.png'))
 loc[f'effect_bundles_localised_title_{PROV_BUNDLE}'] = 'Cult Levies'
 loc[f'effect_bundles_localised_description_{PROV_BUNDLE}'] = (
-    'The Cult keeps only a few drilled regiments, raised from its settlements; greater settlements '
-    'muster finer troops.')
+    'The Cult keeps only a few drilled regiments of Druchii levies under arms at once.')
 for unit, name in [(BLEAKSWORDS, 'Bleakswords'), (DARKSHARDS, 'Darkshards'), (DREADSPEARS, 'Dreadspears')]:
     effect = f'druchii_cult_effect_unit_cap_{name.lower()}'
     add('effects_tables', effect=effect, icon='unit_capacity.png', priority=1, icon_negative='unit_capacity.png',
@@ -386,8 +387,7 @@ for unit, name in [(BLEAKSWORDS, 'Bleakswords'), (DARKSHARDS, 'Darkshards'), (DR
 loc['campaign_localised_strings_string_druchii_cult_requires_halls_of_ravaging'] = (
     '[[col:red]]Dreadspears are only raised in provinces with Halls of Ravaging.[[/col]]')
 loc['campaign_localised_strings_string_druchii_cult_province_cap_full'] = (
-    '[[col:red]]The Cult\'s settlements have given all the levies of this regiment they can. '
-    'Take or grow more settlements to raise more.[[/col]]')
+    '[[col:red]]The Cult already has as many regiments of this kind as it will keep under arms.[[/col]]')
 loc['campaign_localised_strings_string_druchii_cult_no_whole_province'] = (
     '[[col:red]]The Cult needs a greater settlement to raise this regiment.[[/col]]')
 
@@ -1711,8 +1711,7 @@ loc['campaign_localised_strings_string_druchii_cult_max_army'] = (
     _MAX + 'This army can hold no more daemon units (Daemonettes, Exalted Daemonettes and Seekers of Slaanesh '
     'together, including the recruitment queue).')
 loc['campaign_localised_strings_string_druchii_cult_max_levies'] = (
-    _MAX + "The Cult's settlements have given all the levies of this regiment they can. Take or grow more "
-    'settlements to raise more.')
+    _MAX + "The Cult already has as many regiments of this kind as it will keep under arms.")
 
 # --------------------------------------------------------------------------
 # 36. Banner of Ghrond (user 2026-11-29): Morathi's starting item (given by druchii_cult_start.lua on a new
@@ -1809,6 +1808,102 @@ loc[f'ancillaries_colour_text_{CONVENT_STAFF}'] = loc_vanilla.get(f'ancillaries_
 loc[f'ancillaries_explanation_text_{CONVENT_STAFF}'] = ''
 
 # --------------------------------------------------------------------------
+# 36c. Depraved Cultists (author 2026-12-09): the Cult's early-game horde of novice devotees. A new unit built on the
+#      Devotees of Slaanesh (their model, card, voices, Mark of Slaanesh attributes); the Devotees themselves are
+#      untouched. Dark Elf infantry: Bleakswords' melee attack/defence, charge and sword (Druchii_Units_MOD's
+#      Bleakswords where that pack changes them, asserted equal to CA's), Murderous Prowess; no shield, light armour
+#      (leather 15), lower morale. Expendable and (v2) Feral Rage on top of the Devotees' attributes. A bit faster than the
+#      Bleakswords: own battle entity (the Devotees' one with run 3.9 / walk 1.7 / charge 4.7; Bleakswords 3.3/1.5/4.1,
+#      Devotees 4.4/2.0/5.2). A loose horde: 160 men, 8 ranks deep, CA's chaotic loose spacing (as Clanrats).
+#      Cost 400 / upkeep 100 (Bleakswords 450 / 113). Recruited from Pleasure Cult tier 1 up (every level, Cult only),
+#      no cap. Joins the Cult roster before section 38 builds it.
+#      v2 (author 2026-12-09, after the first test): the 'rampage' attribute is the rampaging state itself, so both
+#      units rampaged from the start of the battle. Rampage now as CA's rampaging units (Squig Herds, Feral
+#      Manticores): the Feral Rage passives (40 s of rampage once below 75% health, again below 25%). Own card
+#      (unit_card DEPRAVED): the Devotees' card and info picture, mirrored, violet turned crimson and darkened
+#      (card_art.py, variant CARD_VARIANT), so the card no longer looks like the Devotees'; datacard lines
+#      Expendable and Rampage.
+#      v3 (author 2026-12-09): physical resistance 6% (drugged, they barely feel pain).
+#      v4 (author 2026-12-09): a faction cap of 6, in section 41's Regiments of the Cult bundle (campaign_cap 0).
+#      v5 (author 2026-12-09): no cap after all; cost 400/100 -> 550/138 (Savage Orc Boyz' price). Against Bleakswords
+#      (450/113: same melee attack/defence and sword, 120 men, plate 40 and a shield) they have a third more men, so
+#      a third more attacks and about 23% more total health, 6% physical resistance, a faster run, the Mark (Immune to
+#      Psychology, Strider) and Expendable; their costs are the missing armour and shield, morale 50 and Rampage taking
+#      control away once hurt. Slaanesh Marauders (450) and Clanrats (300, 160 men at 24/18) are clearly weaker.
+# --------------------------------------------------------------------------
+DEPRAVED = 'druchii_cult_inf_depraved_cultists'
+BLEAKSWORDS = 'wh2_main_def_inf_bleakswords_0'
+_dev_land, _bleak_land = land_units[DEVOTEES], land_units[BLEAKSWORDS]
+assert (_bleak_land['melee_attack'], _bleak_land['melee_defence'], _bleak_land['primary_melee_weapon']) == (36, 32, 'wh2_main_def_sword')
+DEPRAVED_ENTITY = DEPRAVED
+_ent = next(r for r in table(db, 'battle_entities_tables') if r['key'] == _dev_land['man_entity'])
+add('battle_entities_tables', **dict(_ent, key=DEPRAVED_ENTITY, walk_speed=1.7, run_speed=3.9, charge_speed=4.7))
+DEPRAVED_ATTRS = DEPRAVED
+add('unit_attributes_groups_tables', group_name=DEPRAVED_ATTRS)
+for _attr in sorted(groups[_dev_land['attribute_group']] | {'expendable'}):
+    add('unit_attributes_to_groups_junctions_tables', attribute=_attr, attribute_group=DEPRAVED_ATTRS)
+DEPRAVED_SHORT = 'druchii_cult_unit_short_text_inf_depraved_cultists'
+DEPRAVED_LONG = 'druchii_cult_unit_long_text_inf_depraved_cultists'
+add('unit_description_short_texts_tables', key=DEPRAVED_SHORT)
+add('unit_description_historical_texts_tables', key=DEPRAVED_LONG)
+add('land_units_tables', **dict(_dev_land, key=DEPRAVED, man_entity=DEPRAVED_ENTITY, attribute_group=DEPRAVED_ATTRS,
+                                melee_attack=_bleak_land['melee_attack'], melee_defence=_bleak_land['melee_defence'],
+                                charge_bonus=_bleak_land['charge_bonus'], primary_melee_weapon=_bleak_land['primary_melee_weapon'],
+                                armour='wh2_main_leather_15', shield='none', morale=50, bonus_hit_points=50,
+                                damage_mod_physical=6, damage_mod_missile=0,   # v3: +6% physical resistance
+                                rank_depth=8, spacing='wh2_main_inf_chaotic_formation_loose',
+                                short_description_text=DEPRAVED_SHORT, historical_description_text=DEPRAVED_LONG))
+add('main_units_tables', **dict(main_units[DEVOTEES], unit=DEPRAVED, land_unit=DEPRAVED, num_men=160, max_men_per_ship=160,
+                                 recruitment_cost=550, multiplayer_cost=550, upkeep_cost=138, tier=1, melee_cp=550.0,
+                                 campaign_cap=-1, in_encyclopedia=False, is_renown=False))   # v5: no cap
+add('unit_variants_tables', faction='', name=DEPRAVED, unit=DEPRAVED, variant=DEVOTEES, unit_card=DEPRAVED)
+import io
+import card_art
+Image = card_art.Image
+CARD_VARIANT = 'B'
+_ui_files = {f.lower(): f for f in ui_pack.files}
+for _folder in ('icons', 'infopics'):
+    _src = Image.open(io.BytesIO(ui_pack.read(_ui_files[f'ui/units/{_folder}/{DEVOTEES}.png'])))
+    _out = os.path.join(root, 'ui', 'units', _folder, f'{DEPRAVED}.png')
+    os.makedirs(os.path.dirname(_out), exist_ok=True)
+    card_art.variant(_src, CARD_VARIANT).save(_out)
+for _bullet in ('expendable', 'rampage'):
+    add('ui_unit_bullet_point_unit_overrides_tables', bullet_point=_bullet, unit_key=DEPRAVED)
+for _ability in ('wh2_main_faction_abilities_murderous_prowess', 'wh2_main_faction_abilities_murderous_prowess_indicator',
+                 'wh3_dlc24_unit_passive_feral_rage_i', 'wh3_dlc24_unit_passive_feral_rage_ii'):
+    add('land_units_to_unit_abilites_junctions_tables', ability=_ability, land_unit=DEPRAVED, culture='*')
+for r in table(db, 'campaign_map_attrition_unit_immunities_tables'):
+    if r['unit'] == BLEAKSWORDS:
+        add('campaign_map_attrition_unit_immunities_tables', **dict(r, unit=DEPRAVED))
+for r in table(db, 'unit_banner_unit_height_offsets_tables'):
+    if r['unit_record'] == DEVOTEES:
+        add('unit_banner_unit_height_offsets_tables', **dict(r, unit_record=DEPRAVED))
+for r in table(db, 'battle_currency_units_cost_values_tables'):
+    if r['item_type'] == BLEAKSWORDS:
+        add('battle_currency_units_cost_values_tables', **dict(r, item_type=DEPRAVED, cost_value=550.0))
+for r in table(db, 'cdir_military_generator_unit_qualities_tables'):
+    if r['unit_key'] == BLEAKSWORDS:
+        add('cdir_military_generator_unit_qualities_tables', **dict(r, unit_key=DEPRAVED))
+loc[f'land_units_onscreen_name_{DEPRAVED}'] = 'Depraved Cultists'
+loc[f'land_units_concealed_name_{DEPRAVED}'] = ''
+loc[f'unit_description_short_texts_text_{DEPRAVED_SHORT}'] = (
+    'Fresh converts drunk on their first taste of excess, thrown at the foe in a howling mob.')
+loc[f'unit_description_historical_texts_text_{DEPRAVED_LONG}'] = (
+    "Every Druchii city hides those who have grown bored of Khaine's cold rites. When the Cult of Pleasure comes "
+    "calling, they flock to its temples by the hundred: young nobles, slavers and failed acolytes, armed with "
+    "whatever blade they could steal. They have none of the discipline of a Druchii regiment and none of the "
+    "devotion of the Cult's true faithful, but they are many, they are eager, and the Cult cares little how many "
+    "of them come back.")
+# Section 2's Devotees row (CA's, Pleasure Cult tier 4) as the template ('template' is reused by section 27).
+_dev_row = next(r for r in allowed if r['building'] == 'wh2_main_def_pleasure_cult_4' and r['unit'] == DEVOTEES)
+for _n in range(1, 6):
+    _building = f'wh2_main_def_pleasure_cult_{_n}'
+    add('building_units_allowed_tables', **dict(_dev_row, building=_building, unit=DEPRAVED, faction=FACTION, enabled=True,
+                                                key=new_key(_building + DEPRAVED, taken)))
+add('units_to_groupings_military_permissions_tables', unit=DEPRAVED, military_group='wh3_main_def_morathi')
+print('Depraved Cultists:', DEPRAVED)
+
+# --------------------------------------------------------------------------
 # 37. Cult copies of the capped units (user 2026-11-29): Daemonettes, Exalted Daemonettes, Seekers, Bleakswords,
 #     Darkshards and Dreadspears, capped by the game itself (x/y on the card, the game's own lock). Details in
 #     cult_unit_copies.py. Runs last, so every earlier section's rows for the originals are mirrored.
@@ -1874,6 +1969,49 @@ loc[f'incidents_localised_title_{GHROND_CULT_INCIDENT}'] = 'The Faithful of Ghro
 loc[f'incidents_localised_description_{GHROND_CULT_INCIDENT}'] = (
     'Some of the followers you left in Ghrond have started their work in preparing for your return...')
 loc[f'incidents_button_text_{GHROND_CULT_INCIDENT}'] = ''
+
+# --------------------------------------------------------------------------
+# 41. Fixed faction caps of 6 (author 2026-12-08): Chaos Warriors of Slaanesh, Chaos Knights of Slaanesh, Cold One
+#     Knights, Preytons and Pleasureseekers, 6 each. These units have no cap in their data (campaign_cap -1), where
+#     the game ignores unit_cap effects, so the Cult recruits its own copies of them (cult_unit_copies.py,
+#     FIXED_CAP_SOURCES: campaign_cap 0, offered by the Cult's own buildings instead of the originals). Their caps
+#     are in their own bundle, put on the Cult by the campaign script (druchii_cult_recruitment.lua, section 5c),
+#     as the Dens of Indulgence bundle (a faction-start effect would show on the faction-select screen).
+# --------------------------------------------------------------------------
+from cult_unit_copies import FIXED_CAP_SOURCES, FIXED_CAP, COPIES as _COPIES
+FIXED_CAPS_BUNDLE = 'druchii_cult_regiment_caps'
+add('effect_bundles_tables', **dict(template_bundle, key=FIXED_CAPS_BUNDLE, localised_title='Regiments of the Cult',
+                                     localised_description='', ui_icon='unit_capacity.png'))
+loc[f'effect_bundles_localised_title_{FIXED_CAPS_BUNDLE}'] = 'Regiments of the Cult'
+loc[f'effect_bundles_localised_description_{FIXED_CAPS_BUNDLE}'] = (
+    "The Cult keeps only so many of its warriors, knights and beasts under arms at once.")
+for _src in FIXED_CAP_SOURCES:
+    _copy = _COPIES[_src]
+    _effect = 'druchii_cult_effect_unit_cap_' + _copy[len('druchii_cult_'):]
+    add('effects_tables', effect=_effect, icon='unit_capacity.png', priority=1, icon_negative='unit_capacity.png',
+        category='campaign', is_positive_value_good=True)
+    add('effect_bonus_value_unit_record_junctions_tables', bonus_value_id='unit_cap', effect=_effect, unit_record_key=_copy)
+    loc[f'effects_description_{_effect}'] = 'Unit capacity: %+n\n' + loc_vanilla[f'land_units_onscreen_name_{_src}']
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=FIXED_CAPS_BUNDLE, effect_key=_effect,
+        effect_scope='faction_to_faction_own', value=float(FIXED_CAP), advancement_stage='start_turn_completed')
+    assert any(r['unit'] == _copy and r['campaign_cap'] == 0 for r in out_tables['main_units_tables']), _copy
+print('fixed caps:', FIXED_CAP, 'each for', [_COPIES[s] for s in FIXED_CAP_SOURCES])
+
+# --------------------------------------------------------------------------
+# 42. Coven Guard (author 2026-12-09): the Cult's Dreadspears copy (cult_unit_copies.py) is named Coven Guard, and so
+#     are the Dreadspears in this pack's Cult-only texts (cap line, Halls of Ravaging messages, Guardian). Texts shared
+#     with other packs or other Dark Elves (tech tree, the army-wide melee lines also defined by the Morathi pack) keep
+#     "Dreadspears". The vanilla Dreadspears are untouched.
+# --------------------------------------------------------------------------
+COVEN_GUARD = 'Coven Guard'
+loc[f'land_units_onscreen_name_{UNIT_COPIES[DREADSPEARS]}'] = COVEN_GUARD
+for _k in ('effects_description_druchii_cult_effect_unit_cap_dreadspears',
+           'campaign_localised_strings_string_druchii_cult_cancel_halls',
+           'campaign_localised_strings_string_druchii_cult_requires_halls_of_ravaging',
+           'effects_description_druchii_cult_effect_guardian_dreadspears'):
+    assert 'Dreadspears' in loc[_k], _k
+    loc[_k] = loc[_k].replace('Dreadspears', COVEN_GUARD)
+print('Coven Guard:', UNIT_COPIES[DREADSPEARS])
 
 # --------------------------------------------------------------------------
 # Write

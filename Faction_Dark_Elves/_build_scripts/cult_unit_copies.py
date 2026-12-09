@@ -27,6 +27,11 @@ import os
 
 SOURCES = ['wh3_main_sla_inf_daemonette_0', 'wh3_main_sla_inf_daemonette_1', 'wh3_main_sla_cav_seekers_of_slaanesh_0',
            'wh2_main_def_inf_bleakswords_0', 'wh2_main_def_inf_darkshards_0', 'wh2_main_def_inf_dreadspears_0']
+# 2026-12-08 (author): a fixed faction cap of 6 each (FIXED_CAPS; build_cult.py section 41, applied by the script).
+FIXED_CAP_SOURCES = ['wh3_dlc20_chs_inf_chaos_warriors_msla', 'wh3_dlc20_chs_cav_chaos_knights_msla',
+                     'wh2_main_def_cav_cold_one_knights_0', 'wh3_dlc27_sla_mon_preyton', 'wh3_dlc27_sla_cav_pleasureseekers']
+FIXED_CAP = 6
+SOURCES += FIXED_CAP_SOURCES
 COPIES = {src: 'druchii_cult_' + src.split('_', 2)[2] for src in SOURCES}
 CULT_GROUP = 'wh3_main_def_morathi'
 VANILLA_BUILDING_PREFIXES = ('wh2_main_def_pleasure_cult_',)
@@ -186,3 +191,26 @@ def add_cult_roster(add, out_tables, db, table, faction):
     assert row['military_group'] == CULT_GROUP, row['military_group']
     add('factions_tables', **dict(row, military_group=ROSTER))
     return len(members)
+
+
+def add_copies_to_own_sets(add, out_tables):
+    """2026-12-08: for packs that list the originals in their own unit sets or unit-record effects (the characters
+    pack: army skills, Names of Power), add each Cult copy next to its original, so those bonuses reach the copies.
+    Only for packs that already need the Cult pack. Returns the number of rows added."""
+    n = 0
+    have = {(r['unit_set'], r['unit_record'], r['exclude']) for r in out_tables.get('unit_set_to_unit_junctions_tables', [])}
+    for r in list(out_tables.get('unit_set_to_unit_junctions_tables', [])):
+        c = COPIES.get(r['unit_record'])
+        if c and (r['unit_set'], c, r['exclude']) not in have:
+            have.add((r['unit_set'], c, r['exclude']))
+            add('unit_set_to_unit_junctions_tables', **dict(r, unit_record=c))
+            n += 1
+    have = {(r['effect'], r['bonus_value_id'], r['unit_record_key'])
+            for r in out_tables.get('effect_bonus_value_unit_record_junctions_tables', [])}
+    for r in list(out_tables.get('effect_bonus_value_unit_record_junctions_tables', [])):
+        c = COPIES.get(r['unit_record_key'])
+        if c and r['bonus_value_id'] != 'unit_cap' and (r['effect'], r['bonus_value_id'], c) not in have:
+            have.add((r['effect'], r['bonus_value_id'], c))
+            add('effect_bonus_value_unit_record_junctions_tables', **dict(r, unit_record_key=c))
+            n += 1
+    return n
