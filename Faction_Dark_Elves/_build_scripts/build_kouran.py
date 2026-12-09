@@ -9,7 +9,7 @@ that army, names him, gives him his two items and shows a large lore popup. He i
 
 Starting set (the author picks the rest from the options in docs/HANDOFF.md):
 - stats: melee attack 75 (Tyrion's), melee defence 55 and leadership 80 (Tyrion's -5); v6: hit points Caradryan's +10%,
-  armour 100, own halberd (damage 400), Contempt and Perfect Vigour;
+  armour 100, own halberd (damage 400), Contempt and Perfect Vigour; v8: upkeep 0 (Caradryan's);
 - one art set (the Master's _03 since v7; _02 in v6, _01 before), so he always looks the same;
 - tree: the Master's, with
     row 0: the four mount skills -> Captain of the Black Guard, The Tower of Grief, No Retreat, Gutter-Brawler;
@@ -166,6 +166,12 @@ for r in out_tables['land_units_tables']:
     r['primary_melee_weapon'] = KOURAN_WEAPON
 _weapons = {r['key'] for r in T('melee_weapons_tables')} | {r['key'] for r in out_tables['melee_weapons_tables']}
 assert all(r['primary_melee_weapon'] in _weapons for r in out_tables['land_units_tables'])
+# v8 (author 2026-12-08): no upkeep, as Caradryan (CA's legendary heroes have upkeep 0). Recruitment cost stays the
+# Master's.
+_CARADRYAN_MU = next(r for r in T('main_units_tables') if r['unit'] == 'wh3_dlc27_hef_cha_caradryan')
+assert _CARADRYAN_MU['upkeep_cost'] == 0, _CARADRYAN_MU
+for r in out_tables['main_units_tables']:
+    r['upkeep_cost'] = _CARADRYAN_MU['upkeep_cost']
 
 # Loc: every vanilla entry of a copied key, then his own names.
 for k, v in loc_vanilla.items():
