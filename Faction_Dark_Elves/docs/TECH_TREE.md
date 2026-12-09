@@ -141,17 +141,18 @@ Node set `def_mil`, shared by every Dark Elf faction (culture-wide; no faction t
 
 One pass at the end of build_tech_tree.py (`HEAD_TIERS`, `CHILD_BONUS`); the RP columns in the tables below are older.
 Branch heads cost half; Era 3 children +300, Era 4 children +500 (v73; the Cult's Endless Debauchery included); gates and
-gold unchanged. The Cult's Festivals of Ruin stays at CA's 600 (its Dark Elf twin Cauldrons of Blood is 800).
+gold unchanged. v74 (author 2026-12-08): the three heads each gate needs (Eras 1-4) +100 more (`GATE_HEAD_BONUS`).
+The Cult's Festivals of Ruin stays at CA's 600 (its Dark Elf twin Cauldrons of Blood is 800).
 
 | Era | Gate (RP + gold) | Head | Child | Era total RP | Vanilla era total |
 |---|---|---|---|---|---|
-| 1 | 400 | 200 | 600 | 6,400 | 7,000 |
-| 2 | 100 + 2,000 | 300 | 800 | 8,200 | 9,100 |
-| 3 | 100 + 5,000 | 400 | 1,300 | 13,000 | 11,500 |
-| 4 | 100 + 12,500 | 500 | 1,700 | 16,900 | 13,900 |
+| 1 | 400 | 300 | 600 | 6,700 | 7,000 |
+| 2 | 100 + 2,000 | 400 | 800 | 8,500 | 9,100 |
+| 3 | 100 + 5,000 | 500 | 1,300 | 13,300 | 11,500 |
+| 4 | 100 + 12,500 | 600 | 1,700 | 17,200 | 13,900 |
 | 5 (TBA) | 100 + 25,000 | 600 | 2,000 (v73) | 19,900 | - |
 
-Eras 1-4: 44,500 RP + 19,500 gold (vanilla 41,500 + 19,500).
+Eras 1-4: 45,700 RP + 19,500 gold (vanilla 41,500 + 19,500).
 
 ## Cult of Pleasure versions (author 2026-12-07)
 
@@ -250,10 +251,10 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 | | **Pit-Blooded** (Bewitch Dragon Eggs renamed, v52) | 1200 | Vanilla effects (Black Dragon armour +5, weapon strength +10%)<br>**Black Dragon physical resistance +5%** (v54)<br>**High Beastmaster recruit rank +2** (v54)<br>Unlocks the Royal Hydra cap (Units pack) |
 | | **The Exiles** (replaced Harnessed Fury; v56) | 1200 | **Per Dark Riders unit in an army: campaign line of sight +5%, ambush defence +5%**<br>**Per Shades unit: ambush success +3%** (script: custom force bundle `druchii_tech_bundle_exiles`, values follow the unit count)<br>**Shades recruit rank +2** |
 | | **Supremacy of the Seas** (replaced Bred in Captivity; v51 Black Arks, renamed v56; effects v57) | 1200 | **Fleetmaster recruit rank +2** (both Black Ark lord subtypes)<br>**Corsairs recruit rank +2, melee attack +5**<br>**Kharibdyss unit capacity +1 per Black Ark in the faction** (script: custom faction bundle `druchii_tech_bundle_supremacy_of_the_seas`, value = Black Arks; a lost Ark counts from the next turn start) |
-| Society | **Cult of Khaine Ascends** (replaced A Life of Dread) | 1000 | Executioners melee attack +5, weapon strength +5<br>**Sacrifice to Khaine slave cost -33%** (v58, own effect key so it adds to Hellebron's and other CA cost effects; was cooldown -5 turns)<br>**Every other rite +5 turns cooldown** (`effect_bonus_value_ritual_junctions`)<br>**Khainite units leadership +5** (v66, back from Placeholder 3) |
+| Society | **Cult of Khaine Ascends** (replaced A Life of Dread) | 1000 | Executioners melee attack +5, weapon strength +5<br>**Khainite units leadership +5** (v66, back from Placeholder 3)<br>(v74: slave cost -33% and other rites +5 cooldown moved to Death Night Cometh!) |
 | | **Bloodforged Platemail** (replaced Deadly Accountability's node) | 1200 | **Executioners armour +10**<br>**Executioners Perfect Vigour** (v59; replaced speed +10% from v58)<br>**Executioners missile resistance +15%** (v58) |
 | | **Brides of Khaine** (v68; was Placeholder 3, replaced Blood & Death) | 1200 | Death Hags recruit rank +2 (v67, CA's effects)<br>**While Sacrifice to Khaine is active** (script bundle `druchii_tech_bundle_khaine_rite_charge`, same mechanism as Death Night Cometh!): charge bonus +20% and armour-piercing weapon damage +20% (v69, AP part only) for Witch Elves, Sisters of Slaughter, every Death Hag and every Crone Hellebron (mounted too) (v66: the Khainite leadership went to Cult of Khaine Ascends). The Cult's Endless Debauchery node stays vanilla. |
-| | **Death Night Cometh!** (v64; was Outlaws 2, Study the Chaos Wastes' node) | 1200 | Khainite Assassins recruit rank +2 (CA's effects, as Khainite Fervour)<br>**While Sacrifice to Khaine is active** (script bundle `druchii_tech_bundle_death_night_cometh`, on while CA's rite bundle `wh2_main_ritual_def_khaine` is on; checked at turn start, after any rite, after the research): Khainite Assassin hero action success chance +20% (CA's effect, all the faction's spies), Stalk for Witch Elves (CA set `def_witchelves`: Witch Elves + Sisters of the Singing Doom), the on-foot Death Hag and the on-foot Crone Hellebron (v65) |
+| | **Death Night Cometh!** (v64; was Outlaws 2, Study the Chaos Wastes' node) | 1200 | Khainite Assassins recruit rank +2 (CA's effects, as Khainite Fervour)<br>**While Sacrifice to Khaine is active** (script bundle `druchii_tech_bundle_death_night_cometh`, on while CA's rite bundle `wh2_main_ritual_def_khaine` is on; checked at turn start, after any rite, after the research): Khainite Assassin hero action success chance +20% (CA's effect, all the faction's spies), Stalk for Witch Elves (CA set `def_witchelves`: Witch Elves + Sisters of the Singing Doom), the on-foot Death Hag and the on-foot Crone Hellebron (v65)<br>**Sacrifice to Khaine slave cost -33%** (v58, own effect key so it adds to Hellebron's and other CA cost effects) and **every other rite +5 turns cooldown** (`effect_bonus_value_ritual_junctions`): v74 (author 2026-12-08), moved here from Cult of Khaine Ascends |
 | Gate | **Era 5 (placeholder)** (was Upgrade IV; node `druchii_tech_def_4_0_0`, tier 12) | 100 + 25,000 gold | **No effects yet** (v60: Black Ark growth +10 placeholder removed)<br>Needs Dread Majesty, Arenas of Naggaroth, Cult of Khaine Ascends<br>**Locked by script unless the faction holds Lothern** (capital of Eataine; `cm:lock_technology`, red lock reason; checked at first tick, turn start and when Lothern changes hands; stays researched if Lothern is lost later) |
 
 ### Era 5 (v61, placeholders)

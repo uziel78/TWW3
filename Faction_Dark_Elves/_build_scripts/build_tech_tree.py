@@ -520,10 +520,14 @@ CHANGES = {
             (E + 'death_night_assassin_success_display', 'faction_to_faction_own', 20.0),
             (E + 'death_night_stalk_display', 'faction_to_faction_own', 1.0),
             (E + 'cards_death_night', FORCE, 0.0),          # v70: Witch Elves, Death Hag, Hellebron, Assassin cards
+            # v74 (author 2026-12-08): both moved here from Cult of Khaine Ascends
+            (E + 'khaine_rite_slave_cost', 'faction_to_faction_own_unseen', -33.0),   # v58 (author): was cooldown -5 (v44)
+            (E + 'other_rites_cooldown', 'faction_to_faction_own_unseen', 5.0),       # v44 (author)
         ],
         'name': 'Death Night Cometh!',                  # v64 (author 2026-12-07); v51 Outlaws 2, v44 Placeholder 2
         'description': ("On Death Night no door in Naggaroth stays barred. The Assassins of Khaine move unseen through "
-                        "the streets, and the Witch Elves stalk the dark for victims to drag to the Bloody-Handed God."),
+                        "the streets, and the Witch Elves stalk the dark for victims to drag to the Bloody-Handed God. "
+                        "Every other rite must wait on Khaine's, and his altars ask ever fewer slaves."),
     },
     'wh2_main_tech_def_3_2_0': {                        # Under the Yoke -> Arenas of Naggaroth (v49, author)
         'replace': [
@@ -588,12 +592,10 @@ CHANGES = {
         'replace': [                                    # v41 (author): Ceremonial Weapons' effects + the Khainite share of
             ('wh2_main_effect_force_stat_melee_attack_executioners', FORCE, 5.0),          # No Signs of Weakness
             ('wh2_main_effect_force_stat_weapon_strength_def_executioners', FORCE, 5.0),
-            (E + 'khaine_rite_slave_cost', 'faction_to_faction_own_unseen', -33.0),   # v58 (author): was cooldown -5 (v44)
-            (E + 'other_rites_cooldown', 'faction_to_faction_own_unseen', 5.0),       # v44 (author)
             (E + 'elite_leadership_khainite', FORCE, 5.0),  # v66 (author 2026-12-07): back from Placeholder 3
         ],
         'description': ("The temples of Khaine grow mighty across Naggaroth. Their Brides and Executioners march to war "
-                        "in ever greater numbers, and the slaves dragged to Khaine's altars come ever cheaper."),
+                        "in ever greater numbers."),                     # v74: slave-cost clause moved to Death Night Cometh!
     },
     'wh2_main_tech_def_3_2_3': {                        # Bred in Captivity -> Supremacy of the Seas (v57, author 2026-12-07)
         # Kharibdyss cap: the line here is display only; the script (druchii_tech_tree.lua, "Supremacy of the Seas")
@@ -1407,6 +1409,10 @@ print('mount bundles:', MOUNT_BUNDLES)
 # Era 4 children (Empire of Chains, tier 11, the Cult's own node included) +300. Gates and gold costs unchanged.
 HEAD_TIERS = {1, 4, 7, 10, 13}
 CHILD_BONUS = {8: 300, 11: 500}                        # v73 (author 2026-12-07): was +200 / +300
+# v74 (author 2026-12-08): the three heads each era gate needs (Eras 1-4) cost +100 more (after halving). Era 5's
+# heads unlock no further era.
+GATE_HEAD_TIERS = {1, 4, 7, 10}
+GATE_HEAD_BONUS = 100
 _node_rows = {r['key']: r for r in out_tables['technology_nodes_tables']}
 for _vanilla in nodes.values():
     if _vanilla['technology_node_set'] == NODE_SET and _vanilla['key'] not in _node_rows:
@@ -1419,6 +1425,8 @@ for _row in _node_rows.values():
         continue
     if _row['tier'] in HEAD_TIERS:
         _row['research_points_required'] = _row['research_points_required'] // 2
+        if _row['tier'] in GATE_HEAD_TIERS:
+            _row['research_points_required'] += GATE_HEAD_BONUS
     elif _row['tier'] in CHILD_BONUS:
         _row['research_points_required'] += CHILD_BONUS[_row['tier']]
 
