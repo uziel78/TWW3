@@ -51,6 +51,8 @@
 --   - Slavemaster (vanilla version): the Slave Market (wh2_main_def_slaves_2) is in the other Dark Elves' FILL list.
 --     The Cult version is confirmed, so the Cult's list no longer has it.
 --   - Ghrond Cult of Pleasure Minor Cult (Cult): nothing needed here (placed by the Cult script).
+--   - Depraved Cultists (Cult, 2026-12-09): 2 units join Morathi's army on the first tick (new campaign), after the
+--     Cult script has reshaped it (step "Depraved Cultists"). Also recruitable from any Pleasure Cult temple.
 -- =====================================================================================================
 
 local GOLD, SLAVES, LEVEL = 100000, 5000, 30
@@ -415,6 +417,30 @@ local function hellebron(faction)
 	log("Hellebron: " .. key .. " absorbs Har Ganeth (Crone Hellebron joins)")
 end
 
+-- Depraved Cultists (Cult, 2026-12-09): units for Morathi's starting army (new campaign; the 20-unit limit is respected).
+local TEST_CULT_UNITS = { "druchii_cult_inf_depraved_cultists", "druchii_cult_inf_depraved_cultists" }
+local MORATHI_SUBTYPE = "wh2_main_def_morathi"
+
+local function cult_units(faction)
+	local leader = faction:faction_leader()
+	if leader:is_null_interface() or leader:character_subtype_key() ~= MORATHI_SUBTYPE or not leader:has_military_force() then
+		log("Depraved Cultists: Morathi or her army not found, nothing added")
+		return
+	end
+	local char_str = cm:char_lookup_str(leader)
+	local size = leader:military_force():unit_list():num_items()
+	local added = 0
+	for _, unit_key in ipairs(TEST_CULT_UNITS) do
+		if size + added >= 20 then
+			log("Depraved Cultists: Morathi's army is full")
+			break
+		end
+		cm:grant_unit_to_character(char_str, unit_key)
+		added = added + 1
+	end
+	log("Depraved Cultists: +" .. added .. " units for Morathi (army was " .. size .. ")")
+end
+
 local function step(name, fn, ...)
 	local ok, err = pcall(fn, ...)
 	if not ok then
@@ -452,6 +478,8 @@ cm:add_first_tick_callback_new(function()
 	-- Morathi in the same turn-1 load crashed a few minutes later (first Cult run with this step). The Cult gets them at
 	-- the start of turn 2 (the turn-start listener below).
 	if key == CULT then
+		-- After the Cult script's own first-tick army swap.
+		cm:callback(function() step("Depraved Cultists", cult_units, cm:get_faction(key)) end, 1)
 		log("first tick: Cult - legendary items and followers wait for turn 2 (no turn-1 character changes)")
 	else
 		cm:callback(function() step("legendary items", equip_legendary, cm:get_faction(key), "first tick") end, 2.5)
