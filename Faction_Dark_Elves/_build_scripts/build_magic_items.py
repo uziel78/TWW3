@@ -9,7 +9,7 @@ effect (same effect = new value), and new effects added. Use own effect keys for
 Items:
   Black Staff (CA's wh2_main_anc_arcane_item_black_staff; 2026-12-02, author: the Cult's former "Convent Black
   Staff" folded into CA's item): spell intensity +10% (CA's) and +15% more for Lore of Dark Magic and Lore of
-  Slaanesh spells (v3, 2026-12-06), spell targeting range +25%, barrier +200, bound spell kept, legendary (score 200, v3). Every Dark Elf faction; it can still drop at random. Only Sorceresses and Supreme
+  Slaanesh spells (v3, 2026-12-06), spell targeting range +25%, barrier +200, bound spell kept, rare (score 150, CA's rare band; v4, author 2026-12-08: was legendary 200 in v3). Every Dark Elf faction; it can still drop at random. Only Sorceresses and Supreme
   Sorceresses may carry it (CA's whitelist table, as the Staff of Nagash is Arkhan-only): not Morathi. The Cult
   characters pack adds its two Slaanesh Sorceress copies to this whitelist. The Cult's Sacrifice to Slaanesh rite
   gives this item.
@@ -63,7 +63,8 @@ staff = next(r for r in table(db, 'ancillaries_tables') if r['key'] == BLACK_STA
 # v3 (author 2026-12-06, one rarity step up from rare 150): legendary 200. randomly_dropped stays CA's True, as on
 # CA's two random-drop 200 items, so it can still drop (rare at that score); the rite still gives it.
 assert staff['randomly_dropped'], staff
-add('ancillaries_tables', **dict(staff, uniqueness_score=200))
+# v4 (author 2026-12-08): back to rare (blue) 150, as v2 (CA's rare items score 130-150; CA's own 100 is uncommon).
+add('ancillaries_tables', **dict(staff, uniqueness_score=150))
 for s in STAFF_SUBTYPES:
     add('ancillaries_included_agent_subtypes_tables', agent_subtype=s, ancillary=BLACK_STAFF)
 vanilla_rows = [r for r in table(db, 'ancillary_to_effects_tables') if r['ancillary'] == BLACK_STAFF]
