@@ -86,6 +86,13 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   doesn't).
 - No faction-level flat income effect exists (`gdp_other` is region-scoped); use
   `cm:treasury_mod` from script.
+- The `rampage` unit attribute is the rampaging state itself, not "can rampage": a unit that has it in its attribute
+  group rampages from the first second of the battle. CA's rampaging units (Squig Herds, Feral Manticores, Stegadons)
+  get the Feral Rage passives instead (`wh3_dlc24_unit_passive_feral_rage_i` / `_ii`: 40 s of rampage, once each, when
+  health falls below 75% / 25%, via the auto-deactivate flags `health_above_75%` / `health_above_25%`), plus the card
+  line `rampage` (ui_unit_bullet_point_unit_overrides). (Depraved Cultists, 2026-12-09.)
+- A unit's card and info picture come from `unit_variants.unit_card`: `ui/units/icons/<unit_card>.png` (60x130) and
+  `ui/units/infopics/<unit_card>.png` (120x260). A new unit_card key with its own two PNGs gives a copied unit its own card.
 
 ## Frontend / UI
 - Frontend scripts can't reach the lord-effects panel of `campaign_select_new` once the lord

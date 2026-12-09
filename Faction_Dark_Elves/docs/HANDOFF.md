@@ -1,10 +1,20 @@
 # Handoff: Faction_Dark_Elves
 
-Last updated: 2026-12-06. Rewrite this file at the end of every session; history goes in
+Last updated: 2026-12-08. Rewrite this file at the end of every session; history goes in
 [MOD_HISTORY.md](MOD_HISTORY.md).
 
 ## State
 
+- **2026-12-08 batch (all untested):**
+  - Tech-Tree v74: the three heads each era gate needs (Eras 1-4) +100 RP (300/400/500/600); Sacrifice to Khaine
+    slave cost -33% and other rites +5 cooldown moved from Cult of Khaine Ascends to Death Night Cometh!.
+  - Magic-Items: Black Staff back to rare (150).
+  - Kouran v8: upkeep 0 (Caradryan's); recruitment stays 1,200.
+  - Cult: no confederation with other Dark Elves either way (druchii_cult_start.lua section 10; the Cult of Excess
+    and the Cult separatists stay open). Fixed caps of 6 on Cult copies of Chaos Warriors and Chaos Knights of
+    Slaanesh, Cold One Knights, Preytons and Pleasureseekers (cult_unit_copies.FIXED_CAP_SOURCES, build_cult.py
+    section 41, bundle druchii_cult_regiment_caps applied by druchii_cult_recruitment.lua 5c; originals locked).
+    The Cult-Characters pack now adds every Cult copy to its own sets (army skills, Names of Power).
 - **Cult tech tree (Druchii_Tech-Tree_MOD, 2026-12-07):** the Cult keeps the Druchii tree. A separate Slaanesh-style
   node set was tried and dropped: a faction's tree is fixed in the startpos (FACTION_TECHNOLOGY_MANAGER = def_mil for
   the Cult), so DB rows can't switch it. Instead 8 techs that need changing for the Cult have Cult-only copies named
@@ -95,6 +105,19 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-09: Cult levy caps are fixed: cards show x/6 Bleakswords, x/6 Darkshards, x/3 Coven Guard (Cult Levies
+  bundle; log line "levy caps: Bleakswords 6, Darkshards 6, Coven Guard 3").
+- 2026-12-09: the Cult's Dreadspears copy shows as "Coven Guard" (card, cap line, Halls of Ravaging messages, Guardian
+  line); other Dark Elves still have Dreadspears.
+- 2026-12-09: Depraved Cultists (`druchii_cult_inf_depraved_cultists`, build_cult.py section 36c): offered by every
+  Pleasure Cult level for the Cult only; a loose 160-man horde, 8 deep; a bit faster than Bleakswords.
+  v2 (after the first test): no rampage at battle start (Feral Rage now: rampage only below 75% / 25% health); own
+  crimson, mirrored card and info picture; datacard lines Expendable and Rampage. Card options A-D in card_art.py
+  (CARD_VARIANT in build_cult.py). v3: physical resistance 6%. v4/v5: no cap (the cap of 6 was removed again); cost 550 / upkeep 138. TEST pack: 2 of them in Morathi's starting army (log line
+  "Depraved Cultists: +2 units for Morathi").
+- 2026-12-08: Cult cards show x/6 for the five copies (and the originals are gone); no confederation offer between the
+  Cult and other Dark Elves; Death Night Cometh! tooltip shows the slave cost and cooldown lines; Black Staff blue;
+  Kouran's upkeep 0; era-head costs.
 - Royal Hydra: locked before Pit-Blooded, then x/3 on the card; +20% size visible; stats, cost 2000 / upkeep 500;
   offered at the Dragon Hatchery / Dragon Tower / Preyton's Pen; War Hydra skill and tech bonuses reach it.
 - Monster caps 4 / 6 / 6 (Black Dragon, War Hydra, Kharibdyss); Arenas lines on the Bloodwrack Shrine.
@@ -120,6 +143,23 @@ Last updated: 2026-12-06. Rewrite this file at the end of every session; history
   bundle values follow its Dark Riders/Shades (log `druchii_tech_tree_log.txt`), refresh after moving units between armies.
 - Dreadlord sword upgrade (Armour Destruction suggested), not built. The First Draich's icon may be missing.
 - Kouran legendary hero: on hold. CRASH 10's root cause is still unknown (avoided).
+
+## Ideas for later (Cult of Pleasure, researched only, author 2026-12-09)
+
+Ways to set the Cult further apart from the generic Dark Elves. Nothing built.
+- **Cult sites spread by Sorceresses, unlocked by tech.** CA's Ghrond Minor Cult can't be multiplied: one copy per Minor
+  Cult, owned by CA's minor-cult faction, one per region. Native route instead, as the Slaanesh/Khorne/Nurgle/Tzeentch
+  "Establish Cult" actions: a new wizard `agent_actions` row (success `wh3_main_agent_action_hinder_settlement_success_establish_cult`,
+  CA has it only for dignitary/runesmith), switched on by an `active` effect (`effect_bonus_value_agent_action_record_junctions`,
+  as the Vampire Coven) put in a tech; a campaign group limited to the Cult and its Sorceress subtypes
+  (`campaign_group_member_criteria_*`) pointing at our own CULT-type slot set (`campaign_group_agent_action_foreign_slots`),
+  whose buildings are modelled on the Ghrond one. Untested: a wizard using that action.
+- **Gates (Be'lakor's rifts).** Teleport networks are baked into the startpos, so a new Cult network won't exist in a
+  campaign. Workable: add the Cult to faction set `belakor` (network `wh3_main_teleportation_network_belakor`, shared with
+  Be'lakor) and open rifts by script (`cm:teleportation_network_open_node(province_key[, template])`), e.g. one per Cult
+  site after a tech. Alternative: a ritual teleport (`ritual_payload_teleport_armies`).
+- **Novice Devotees**: built 2026-12-09 as the Depraved Cultists (see Pending in-game tests). Rag-tag look still
+  possible later: our own variantmeshdefinition mixing existing human parts (Asset Editor work).
 
 ## Pick up here
 
