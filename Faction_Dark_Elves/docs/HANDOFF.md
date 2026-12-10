@@ -105,6 +105,29 @@ Last updated: 2026-12-08. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-10: the Cult's own tech tree draft (cult_tech_tree.py; table in docs/TECH_TREE.md): every Era 1-4 tech has
+  a Cult name, quote and effects; check names, effect lines and unit cards in the tooltips, that each era gate
+  unlocks the next era, and that the heroes' recruit-rank lines reach the Cult's own heroes. New campaign needed.
+- 2026-12-10: Cult tech names in Era 1's first branch: Dark Coven's Allure (was For Nagarythe!) and Draughts of
+  Delirious Delights (was Northern Watchtower Rotation), same effects, new quotes; the Cult's own Upgrade I needs Dark
+  Coven's Allure, so check Era 2 still unlocks. New campaign needed.
+- 2026-12-10: the Cult's first tech is "The Cult Settles" (own Cult-only node on Nagarythe Reborn!'s spot): growth +5
+  in every province, no slave income line; its three children still unlock from it. New campaign needed.
+- 2026-12-10: Cult of Excess (Arathar's army) gets 4 Depraved Cultists instead of 2 Devotees, and every second
+  Bleakswords (2nd, 4th, ...) in each starting army becomes Depraved Cultists (log: "Cult of Excess: N Bleakswords found, M swapped for
+  Depraved Cultists"); those Depraved Cultists get the fixed rank 3 the Devotees had.
+- 2026-12-10 batch: (1) Druchii Anointed's Devoted Murderers gives Depraved Cultists Frenzy too (effect text names
+  both); (2) Line Breaker (Morathi, Supreme Sorceress, High Beastmaster) covers Depraved Cultists; (3) Morathi starts
+  with 2 Depraved Cultists, 1 Devotees (Crossbows), Dark Riders (Shields), Anointed Blade Maidens, Cult Daemonettes
+  (TEST script still adds 2 more Depraved Cultists); faction-screen preview (Mixu) uses the copy keys now, check the
+  cards show; (4) caps: Sisters of Slaughter x/6, Bloodwrack Medusa x/6, Bloodwrack Shrine x/3, War Hydra x/3,
+  Pleasureseekers x/3, Preyton x/3 (Regiments of the Cult bundle), Seekers x/6 and Summoned Daemon Prince x/3 (Dens
+  bundle, fixed now). Sisters/Medusa/Shrine/War Hydra are new Cult copies: vanilla ones gone for the Cult; Medusa and
+  Shrine from the Sorcery chain, War Hydra also from Clar Karond's lairs; Arenas techs still reach the Shrine copy.
+- 2026-12-10: the Cult recruits Anointed Blade Maidens (its Witch Elves copy, `druchii_cult_def_inf_witch_elves_0`) at
+  Pleasure Cult tiers 3-5, card x/6; the vanilla Witch Elves are gone for the Cult; Pleasure Through Pain instead of
+  Frenzy; other Dark Elves still have Witch Elves. v2: melee attack 42 / defence 30, no Frenzy, Witchbrew or Madness of
+  Khaine line, Pleasure Through Pain on the unit, own text, violet mirrored card; Cult skill lines say Anointed Blade Maidens.
 - 2026-12-09: Cult levy caps are fixed: cards show x/6 Bleakswords, x/6 Darkshards, x/3 Coven Guard (Cult Levies
   bundle; log line "levy caps: Bleakswords 6, Darkshards 6, Coven Guard 3").
 - 2026-12-09: the Cult's Dreadspears copy shows as "Coven Guard" (card, cap line, Halls of Ravaging messages, Guardian
