@@ -431,6 +431,13 @@ NEW_EFFECTS = {
     E + 'hushalta_replenishment': ('wh_main_effect_force_all_campaign_replenishment_rate', 'basic', 'replenishment_percentage_bonus',
                                    None, "Hushalta (\"Mother's Milk\"): casualty replenishment rate %+n%"),   # v7: on Upgrade I
 }
+# The Cult of Pleasure's own tree (author 2026-12-10): its sets, groups and effects (cult_tech_tree.py)
+import cult_tech_tree as _cult_tree
+assert not set(_cult_tree.CULT_SETS) & set(UNIT_SETS) and not set(_cult_tree.CULT_GROUPS) & set(GROUPS)
+assert not set(_cult_tree.CULT_EFFECTS) & set(NEW_EFFECTS)
+UNIT_SETS.update(_cult_tree.CULT_SETS)
+GROUPS.update(_cult_tree.CULT_GROUPS)
+NEW_EFFECTS.update(_cult_tree.CULT_EFFECTS)
 
 # Bundles and slave factor for the script (Battle as Business). The Black Ark bundle is applied by the script to each
 # Black Ark army (force type SEA_LOCKED_HORDE, as Naggarond's Glorious Torment) and refreshed every turn.
@@ -1469,14 +1476,19 @@ CULT_STAR = {
     'druchii_tech_def_3_3_1': 'Har Ganeth Executioners only',
     'druchii_tech_def_3_3_3': 'Sacrifice to Khaine and Khainite Assassins',
 }
-CULT_COPY_ONLY = {UPGRADE_IV}                           # copied for a requirement, not starred
+# 2026-12-10: + Upgrade I, which needs the branch head For Nagarythe! (the Cult's is Dark Coven's Allure, CULT_OWN)
+CULT_COPY_ONLY = {UPGRADE_IV, 'druchii_tech_def_1_0_0'}   # copied for a requirement, not starred
+# Cult techs with their own name and effects (author 2026-12-10, first draft of the Cult's own tree): cult_tech_tree.py.
+# They replace the starred copies of the same techs.
+CULT_OWN = _cult_tree.CULT_OWN
+CULT_STAR = {t: why for t, why in CULT_STAR.items() if t not in CULT_OWN}
 
 
 def cult_key(tech):
-    return tech.replace('druchii_tech_', 'druchii_tech_cult_')
+    return 'druchii_tech_cult_' + tech.split('tech_', 1)[1]      # druchii_tech_def_X / wh2_main_tech_def_X -> druchii_tech_cult_def_X
 
 
-_cult = {t: cult_key(t) for t in list(CULT_STAR) + sorted(CULT_COPY_ONLY)}
+_cult = {t: cult_key(t) for t in list(CULT_STAR) + sorted(CULT_COPY_ONLY) + list(CULT_OWN)}
 _tech_rows = {r['key']: r for r in out_tables['technologies_tables']}
 _eff_rows = [r for r in out_tables['technology_effects_junction_tables']]
 _all_nodes = {r['key']: r for r in table(db, 'technology_nodes_tables') if r['technology_node_set'] == NODE_SET}
@@ -1486,17 +1498,35 @@ _links = {(l['parent_key'], l['child_key']): l for l in table(db, 'technology_no
 _links.update({(l['parent_key'], l['child_key']): l for l in out_tables.get('technology_node_links_tables', [])})
 _cult_nodes = {}
 for tech, new in _cult.items():
-    assert tech in _tech_rows, tech                     # all are the mod's own techs (no CA effects to inherit)
+    # the mod's own techs (no CA effects to inherit), or CULT_OWN ones (CA's row, own effects)
+    assert tech in _tech_rows or tech in CULT_OWN, tech
     generic = [n for n in _all_nodes.values() if n['technology_key'] == tech and not n['faction_key']]
     assert len(generic) == 1, (tech, generic)
     node = generic[0]
-    add('technologies_tables', **dict(_tech_rows[tech], key=new, unique_index=new_index(new)))
+    _row = _tech_rows.get(tech) or next(r for r in table(db, 'technologies_tables') if r['key'] == tech)
+    add('technologies_tables', **dict(_row, key=new, unique_index=new_index(new)))
     for field in ('onscreen_name', 'short_description', 'long_description'):
         text = loc.get(f'technologies_{field}_{tech}', loc_vanilla.get(f'technologies_{field}_{tech}', ''))
         loc[f'technologies_{field}_{new}'] = text + (' *' if field == 'onscreen_name' and tech in CULT_STAR else '')
-    for e in _eff_rows:
-        if e['technology'] == tech:
-            add('technology_effects_junction_tables', **dict(e, technology=new))
+    if tech in CULT_OWN:
+        own = CULT_OWN[tech]
+        loc[f'technologies_onscreen_name_{new}'] = own['name']
+        loc[f'technologies_short_description_{new}'] = own['lore']
+        if 'effects' in own:
+            for effect, scope, value in own['effects']:
+                add('technology_effects_junction_tables', technology=new, effect=effect, effect_scope=scope, value=value)
+            assert all(x[0] in known_effects and x[1] in known_scopes for x in own['effects']), (tech, own['effects'])
+        else:   # the generic tech's effects: CA's rows, with this mod's rows on the same key replacing or adding
+            _effs = {(e['effect'], e['effect_scope']): e for e in table(db, 'technology_effects_junction_tables')
+                     if e['technology'] == tech}
+            _effs.update({(e['effect'], e['effect_scope']): e for e in _eff_rows if e['technology'] == tech})
+            assert _effs, tech
+            for e in _effs.values():
+                add('technology_effects_junction_tables', **dict(e, technology=new))
+    else:
+        for e in _eff_rows:
+            if e['technology'] == tech:
+                add('technology_effects_junction_tables', **dict(e, technology=new))
     _cult_nodes[node['key']] = new.replace('druchii_tech_cult_', 'druchii_tech_cult_node_')
     add('technology_nodes_tables', **dict(node, key=_cult_nodes[node['key']], technology_key=new, faction_key=CULT_FACTION))
 for (parent, child), l in list(_links.items()):
@@ -1513,7 +1543,7 @@ for r in list(out_tables.get('technology_script_lock_reasons_tables', [])):
     if r['technology'] in _cult:
         add('technology_script_lock_reasons_tables', **dict(r, technology=_cult[r['technology']]))
         loc[f'technology_script_lock_reasons_lock_reason_{_cult[r["technology"]]}'] =             loc[f'technology_script_lock_reasons_lock_reason_{r["technology"]}']
-print('Cult versions:', len(CULT_STAR), 'starred,', len(CULT_COPY_ONLY), 'copied for requirements')
+print('Cult versions:', len(CULT_STAR), 'starred,', len(CULT_COPY_ONLY), 'copied for requirements,', len(CULT_OWN), 'own')
 
 if not out_tables:
     print('tech tree: no changes yet (CHANGES is empty), nothing written')
