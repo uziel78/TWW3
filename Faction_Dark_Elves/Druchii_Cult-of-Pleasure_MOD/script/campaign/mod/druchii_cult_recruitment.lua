@@ -17,7 +17,7 @@ local DEN_BUNDLE = "druchii_cult_den_daemonette_caps"
 local CAP_DAEMONETTES = "druchii_cult_effect_unit_cap_daemonettes"
 local CAP_EXALTED = "druchii_cult_effect_unit_cap_exalted_daemonettes"
 -- 2026-11-26 (author): Seekers of Slaanesh (3 +1 per House of Pleasure, tier 3+, between the
--- Daemonettes and the Exalted) and the Summoned Daemon Prince of Slaanesh (1 per tier 5).
+-- Daemonettes and the Exalted) and the Summoned Daemon Prince of Slaanesh (1 per tier 5). 2026-12-10: both fixed now, 6 Seekers and 3 Princes.
 local CAP_SEEKERS = "druchii_cult_effect_unit_cap_seekers"
 local CAP_PRINCE = "druchii_cult_effect_unit_cap_daemon_prince"
 local PLEASURE_CULT_TIER = {
@@ -28,7 +28,8 @@ local PLEASURE_CULT_TIER = {
 	wh2_main_def_pleasure_cult_5 = 5,
 }
 
-local BASE_DAEMONETTES, BASE_EXALTED, BASE_SEEKERS, BASE_PRINCE = 5, 2, 3, 0
+-- 2026-12-10 (author): Seekers and the Daemon Prince now have fixed caps (6 and 3), no longer raised by the temples.
+local BASE_DAEMONETTES, BASE_EXALTED, BASE_SEEKERS, BASE_PRINCE = 5, 2, 6, 3
 local ASSASSIN_CAP = "druchii_cult_effect_agent_cap_increase_coven_assassin"   -- 2026-12-06: Coven wording (build_cult.py section 9)
 local EXECUTIONERS_HALL = "druchii_cult_murder_2"   -- only counted for the log (no longer built since 2026-12-06)
 
@@ -107,14 +108,14 @@ local function apply_caps(daemonette_cap, exalted_cap, seekers_cap, prince_cap)
 end
 
 -- 5c. Fixed caps (author 2026-12-08): 6 each of the Cult's copies of Chaos Warriors and Chaos Knights of Slaanesh,
--- Cold One Knights, Preytons and Pleasureseekers. The values are in the DB bundle (build_cult.py section 41); it is
+-- Cold One Knights, Preytons, Pleasureseekers and (2026-12-10) Anointed Blade Maidens (Witch Elves copy). The values are in the DB bundle (build_cult.py section 41); it is
 -- put on the Cult whenever the Den caps are checked (load, Cult turn start) if missing. Faction work only.
 local FIXED_CAPS_BUNDLE = "druchii_cult_regiment_caps"
 
 local function apply_fixed_caps(faction)
 	if not faction:has_effect_bundle(FIXED_CAPS_BUNDLE) then
 		cm:apply_effect_bundle(FIXED_CAPS_BUNDLE, FACTION_KEY, 0)
-		log("fixed caps bundle applied (6 Chaos Warriors, Chaos Knights, Cold One Knights, Preytons, Pleasureseekers)")
+		log("fixed caps bundle applied (6 Chaos Warriors, Chaos Knights, Cold One Knights, Anointed Blade Maidens, Sisters of Slaughter, Bloodwrack Medusas; 3 Preytons, Pleasureseekers, Bloodwrack Shrines, War Hydras)")
 	end
 end
 
@@ -126,7 +127,7 @@ function update_den_caps()
 	apply_fixed_caps(faction)
 	local dens, houses, halls, palaces, executioners = count_dens(faction)
 	local d, e = BASE_DAEMONETTES + dens, BASE_EXALTED + halls
-	local s, p = BASE_SEEKERS + houses, BASE_PRINCE + palaces
+	local s, p = BASE_SEEKERS, BASE_PRINCE   -- fixed since 2026-12-10
 	local old = cm:get_saved_value("druchii_cult_den_caps_base")
 	if not (type(old) == "table" and old.d == d and old.e == e and old.s == s and old.p == p) then
 		cm:set_saved_value("druchii_cult_den_caps_base", { d = d, e = e, s = s, p = p })
@@ -234,6 +235,10 @@ local VANILLA_ORIGINALS = {
 	-- 2026-12-08 (author): copies with a fixed cap of 6 (section 5c)
 	"wh3_dlc20_chs_inf_chaos_warriors_msla", "wh3_dlc20_chs_cav_chaos_knights_msla", "wh2_main_def_cav_cold_one_knights_0",
 	"wh3_dlc27_sla_mon_preyton", "wh3_dlc27_sla_cav_pleasureseekers",
+	"wh2_main_def_inf_witch_elves_0",   -- 2026-12-10: the Cult's copy is the Anointed Blade Maidens (cap 6)
+	-- 2026-12-10 (author): Sisters of Slaughter 6, Bloodwrack Medusa 6, Bloodwrack Shrine 3, War Hydra 3
+	"wh2_dlc10_def_inf_sisters_of_slaughter", "wh2_dlc14_def_mon_bloodwrack_medusa_0",
+	"wh2_dlc14_def_veh_bloodwrack_shrine_0", "wh2_main_def_mon_war_hydra",
 }
 local TOOLTIP_OWN_REGIMENT = "druchii_cult_own_regiment"
 local ARMY_CAP = 6

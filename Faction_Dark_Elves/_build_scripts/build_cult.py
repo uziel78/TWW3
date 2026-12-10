@@ -751,8 +751,10 @@ loc[f'effects_description_{PTP_ON}'] = 'Passive ability: "Pleasure Through Pain"
 add('effect_bundles_tables', **dict(template_bundle, key=PTP_BUNDLE, localised_title='Pleasure Through Pain',
                                     localised_description='', ui_icon='slaanesh_points.png'))
 loc[f'effect_bundles_localised_title_{PTP_BUNDLE}'] = 'Pleasure Through Pain'
-loc[f'effect_bundles_localised_description_{PTP_BUNDLE}'] = "The Cult's Witch Elves revel in pain rather than rage."
-for effect, scope in [(FRENZY_OFF, 'faction_to_force_own_unseen'), (PTP_ON, 'faction_to_force_own')]:
+loc[f'effect_bundles_localised_description_{PTP_BUNDLE}'] = "The Cult's blades revel in pain rather than rage."
+# 2026-12-10: both unseen (the Anointed Blade Maidens have Pleasure Through Pain themselves; this covers only vanilla
+# Witch Elves left in older saves).
+for effect, scope in [(FRENZY_OFF, 'faction_to_force_own_unseen'), (PTP_ON, 'faction_to_force_own_unseen')]:
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=PTP_BUNDLE, effect_key=effect,
         effect_scope=scope, value=1.0, advancement_stage='start_turn_completed')
 
@@ -1901,6 +1903,38 @@ for _n in range(1, 6):
     add('building_units_allowed_tables', **dict(_dev_row, building=_building, unit=DEPRAVED, faction=FACTION, enabled=True,
                                                 key=new_key(_building + DEPRAVED, taken)))
 add('units_to_groupings_military_permissions_tables', unit=DEPRAVED, military_group='wh3_main_def_morathi')
+# Skills (author 2026-12-10). Devoted Murderers (CA's Druchii Anointed skill, which the Cult uses as it is): its Frenzy
+# effect gets a second unit-set ability row, for a Cult set holding only the Depraved Cultists, so they get the Frenzy
+# without joining CA's Devotees set (every other Devotees effect reads that set). Its text names both units; the
+# Depraved Cultists exist only in the Cult. Line Breaker (cult_army_skills.py, the Cult's copy in Morathi's and the
+# Cult characters' trees): the Cult's units join its set here, with the set row defined identically, as section 37.
+DEPRAVED_SET = 'druchii_cult_set_depraved_cultists'
+DM_FRENZY = 'wh3_dlc27_effect_enable_frenzy_sla_devotees'
+DM_FRENZY_DEPRAVED = 'druchii_cult_effect_enable_frenzy_depraved_cultists'
+assert any(r['character_skill_key'] == 'wh3_dlc27_skill_sla_druchii_anointed_unique_7' and r['effect_key'] == DM_FRENZY
+           for r in table(db, 'character_skill_level_to_effects_junctions_tables'))
+_frenzy = next(r for r in table(db, 'unit_set_unit_ability_junctions_tables') if r['key'] == DM_FRENZY)
+from cult_army_skills import EXTRA_SETS as _ARMY_SETS
+_LB_SET = _ARMY_SETS['wh2_main_skill_def_army_buff_basic_infantry'][0]
+for _set in (DEPRAVED_SET, _LB_SET):
+    add('unit_sets_tables', key=_set, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
+        max_unit_exp_level_inclusive=-1, special_category='')
+    add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
+        unit_record=DEPRAVED, unit_set=_set)
+add('unit_set_unit_ability_junctions_tables', **dict(_frenzy, key=DM_FRENZY_DEPRAVED, unit_set=DEPRAVED_SET))
+add('effect_bonus_value_unit_set_unit_ability_junctions_tables', bonus_value_id='enable', effect=DM_FRENZY,
+    unit_set_ability=DM_FRENZY_DEPRAVED)
+loc[f'effects_description_{DM_FRENZY}'] = 'Passive ability: "Frenzy" for Devotees of Slaanesh and Depraved Cultists units'
+# The Cult's own tech tree (Druchii_Tech-Tree_MOD, cult_tech_tree.py, 2026-12-10): its Depraved Cultists set is empty in that
+# pack (the unit lives here); the members are added here, with the set row identical to that pack's.
+from cult_tech_tree import CULT_SET_MEMBERS
+for _set, _members in CULT_SET_MEMBERS.items():
+    add('unit_sets_tables', key=_set, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
+        max_unit_exp_level_inclusive=-1, special_category='')
+    for _u in _members:
+        assert _u == DEPRAVED, _u
+        add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
+            unit_record=_u, unit_set=_set)
 print('Depraved Cultists:', DEPRAVED)
 
 # --------------------------------------------------------------------------
@@ -1928,6 +1962,14 @@ for _set in ('druchii_cult_set_daemonologist', 'druchii_cult_nop_daemons', 'druc
     for _u in _members:
         add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
             unit_record=UNIT_COPIES[_u], unit_set=_set)
+# 2026-12-10: Druchii_Tech-Tree_MOD's own Bloodwrack Shrine set (Arenas techs; its other sets are vanilla ones, which
+# the copies mirror) gets the Cult's Shrine copy the same way, with the set row identical to that pack's.
+_TECH_SHRINE_SET = 'druchii_tech_set_bloodwrack_shrine'
+if _TECH_SHRINE_SET not in {r['key'] for r in out_tables.get('unit_sets_tables', [])}:
+    add('unit_sets_tables', key=_TECH_SHRINE_SET, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
+        max_unit_exp_level_inclusive=-1, special_category='')
+add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
+    unit_record=UNIT_COPIES['wh2_dlc14_def_veh_bloodwrack_shrine_0'], unit_set=_TECH_SHRINE_SET)
 print('Cult unit copies:', {c: len(b) for c, b in _offered.items()}, 'buildings')
 # 38. The Cult's own roster group (user 2026-11-29: the vanilla Daemonettes / Exalted showed next to the copies);
 #     details in cult_unit_copies.add_cult_roster. A Cult copy of the Pleasure Cult chain was ruled out: CA's
@@ -1944,8 +1986,8 @@ assert os.path.exists(_units_pack), 'build Druchii_Units_MOD first (Royal Hydra)
 _up = Pack(_units_pack)
 assert any(r['unit'] == ROYAL_HYDRA for f in _up.files if f.replace('\\', '/').split('/')[1:2] == ['main_units_tables']
            for r in _parse_db('main_units_tables', _up.read(f))[1]), 'Royal Hydra missing from Druchii_Units_MOD.pack'
-assert any(r['building'] == 'druchii_cult_beasts_3' and r['unit'] == 'wh2_main_def_mon_war_hydra'
-           for r in out_tables['building_units_allowed_tables'])
+assert any(r['building'] == 'druchii_cult_beasts_3' and r['unit'] == UNIT_COPIES['wh2_main_def_mon_war_hydra']
+           for r in out_tables['building_units_allowed_tables'])   # the Cult's War Hydra copy since 2026-12-10
 add('units_to_groupings_military_permissions_tables', unit=ROYAL_HYDRA, military_group='druchii_cult_roster')
 _taken = {r['key'] for r in table(db, 'building_units_allowed_tables')} | {r['key'] for r in out_tables['building_units_allowed_tables']}
 add('building_units_allowed_tables', building='druchii_cult_beasts_3', unit=ROYAL_HYDRA, XP=0,
@@ -1972,13 +2014,15 @@ loc[f'incidents_button_text_{GHROND_CULT_INCIDENT}'] = ''
 
 # --------------------------------------------------------------------------
 # 41. Fixed faction caps of 6 (author 2026-12-08): Chaos Warriors of Slaanesh, Chaos Knights of Slaanesh, Cold One
-#     Knights, Preytons and Pleasureseekers, 6 each. These units have no cap in their data (campaign_cap -1), where
+#     Knights, Preytons and Pleasureseekers, 6 each (2026-12-10: and the Witch Elves copy, Anointed Blade Maidens). These units have no cap in their data (campaign_cap -1), where
 #     the game ignores unit_cap effects, so the Cult recruits its own copies of them (cult_unit_copies.py,
 #     FIXED_CAP_SOURCES: campaign_cap 0, offered by the Cult's own buildings instead of the originals). Their caps
 #     are in their own bundle, put on the Cult by the campaign script (druchii_cult_recruitment.lua, section 5c),
 #     as the Dens of Indulgence bundle (a faction-start effect would show on the faction-select screen).
 # --------------------------------------------------------------------------
-from cult_unit_copies import FIXED_CAP_SOURCES, FIXED_CAP, COPIES as _COPIES
+# 2026-12-10 (author): per-unit values (FIXED_CAPS): Sisters of Slaughter and Bloodwrack Medusa 6; Bloodwrack Shrine,
+#     War Hydra, Pleasureseekers and Preytons 3.
+from cult_unit_copies import FIXED_CAP_SOURCES, FIXED_CAPS, COPIES as _COPIES
 FIXED_CAPS_BUNDLE = 'druchii_cult_regiment_caps'
 add('effect_bundles_tables', **dict(template_bundle, key=FIXED_CAPS_BUNDLE, localised_title='Regiments of the Cult',
                                      localised_description='', ui_icon='unit_capacity.png'))
@@ -1991,11 +2035,11 @@ for _src in FIXED_CAP_SOURCES:
     add('effects_tables', effect=_effect, icon='unit_capacity.png', priority=1, icon_negative='unit_capacity.png',
         category='campaign', is_positive_value_good=True)
     add('effect_bonus_value_unit_record_junctions_tables', bonus_value_id='unit_cap', effect=_effect, unit_record_key=_copy)
-    loc[f'effects_description_{_effect}'] = 'Unit capacity: %+n\n' + loc_vanilla[f'land_units_onscreen_name_{_src}']
+    loc[f'effects_description_{_effect}'] = 'Unit capacity: %+n\n' + loc_vanilla[f"land_units_onscreen_name_{main_units[_src]['land_unit']}"]
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=FIXED_CAPS_BUNDLE, effect_key=_effect,
-        effect_scope='faction_to_faction_own', value=float(FIXED_CAP), advancement_stage='start_turn_completed')
+        effect_scope='faction_to_faction_own', value=float(FIXED_CAPS[_src]), advancement_stage='start_turn_completed')
     assert any(r['unit'] == _copy and r['campaign_cap'] == 0 for r in out_tables['main_units_tables']), _copy
-print('fixed caps:', FIXED_CAP, 'each for', [_COPIES[s] for s in FIXED_CAP_SOURCES])
+print('fixed caps:', {_COPIES[s]: FIXED_CAPS[s] for s in FIXED_CAP_SOURCES})
 
 # --------------------------------------------------------------------------
 # 42. Coven Guard (author 2026-12-09): the Cult's Dreadspears copy (cult_unit_copies.py) is named Coven Guard, and so
@@ -2004,6 +2048,54 @@ print('fixed caps:', FIXED_CAP, 'each for', [_COPIES[s] for s in FIXED_CAP_SOURC
 #     "Dreadspears". The vanilla Dreadspears are untouched.
 # --------------------------------------------------------------------------
 COVEN_GUARD = 'Coven Guard'
+# 2026-12-10 (author): the Cult's Witch Elves copy (a fixed cap of 6, section 41) is named Anointed Blade Maidens, with
+# its cap line. Shared texts (the army-wide melee lines the Morathi pack also defines) keep "Witch Elves".
+BLADE_MAIDENS = 'Anointed Blade Maidens'
+_we_copy = UNIT_COPIES['wh2_main_def_inf_witch_elves_0']
+loc[f'land_units_onscreen_name_{_we_copy}'] = BLADE_MAIDENS
+_k = 'effects_description_druchii_cult_effect_unit_cap_' + _we_copy[len('druchii_cult_'):]
+assert loc[_k].endswith('Witch Elves'), loc[_k]
+loc[_k] = loc[_k].replace('Witch Elves', BLADE_MAIDENS)
+# v2 (author 2026-12-10): no Frenzy, Witchbrew or Khaine references; Pleasure Through Pain on the unit itself (so the
+# copy leaves section 14's set, whose effects stay for any vanilla Witch Elves an old save still has); melee attack +4
+# and melee defence +4; own texts; own card (the Witch Elves' art mirrored, the blue sky turned violet: card_art.py E).
+_we_land = next(r for r in out_tables['land_units_tables'] if r['key'] == _we_copy)
+assert (_we_land['melee_attack'], _we_land['melee_defence']) == (38, 26), (_we_land['melee_attack'], _we_land['melee_defence'])
+_we_land.update(melee_attack=42, melee_defence=30)
+_drop = {'wh_main_unit_passive_frenzy', 'wh3_dlc24_unit_abilities_witchbrew'}
+_rows = out_tables['land_units_to_unit_abilites_junctions_tables']
+_n = len(_rows)
+_rows[:] = [r for r in _rows if not (r['land_unit'] == _we_copy and r['ability'] in _drop)]
+assert _n - len(_rows) == 2, _n - len(_rows)
+add('land_units_to_unit_abilites_junctions_tables', ability='wh3_dlc27_unit_passive_pleasure_through_pain', land_unit=_we_copy, culture='*')
+_rows = out_tables['unit_set_to_unit_junctions_tables']
+_n = len(_rows)
+_rows[:] = [r for r in _rows if not (r['unit_set'] == PTP_SET and r['unit_record'] == _we_copy)]
+assert _n - len(_rows) == 1
+_rows = out_tables['ui_unit_bullet_point_unit_overrides_tables']
+_n = len(_rows)
+_rows[:] = [r for r in _rows if not (r['unit_key'] == _we_copy and r['bullet_point'] == 'madness_of_khaine')]
+assert _n - len(_rows) == 1
+BM_SHORT = 'druchii_cult_unit_short_text_inf_anointed_blade_maidens'
+BM_LONG = 'druchii_cult_unit_long_text_inf_anointed_blade_maidens'
+add('unit_description_short_texts_tables', key=BM_SHORT)
+add('unit_description_historical_texts_tables', key=BM_LONG)
+_we_land.update(short_description_text=BM_SHORT, historical_description_text=BM_LONG)
+loc[f'unit_description_short_texts_text_{BM_SHORT}'] = (
+    'Sworn to the Cult in blood and pleasure, they dance through the enemy and savour every wound.')
+loc[f'unit_description_historical_texts_text_{BM_LONG}'] = (
+    "Once they danced for the Lord of Murder. Now they dance for Morathi, and for the Prince who whispers behind her. "
+    "The Anointed Blade Maidens are the Cult's chosen warrior-priestesses, anointed with the oils of its temples and "
+    "taught that pain, given or taken, is only another kind of pleasure. They fight half-naked and laughing, their "
+    "envenomed blades a blur, and the deeper they are cut the more eagerly they press on.")
+_we_variant = next(r for r in out_tables['unit_variants_tables'] if r['unit'] == _we_copy)
+_we_variant['unit_card'] = _we_copy
+for _folder in ('icons', 'infopics'):
+    _src = Image.open(io.BytesIO(ui_pack.read(_ui_files[f'ui/units/{_folder}/wh2_main_def_witch_elves.png'])))
+    _out = os.path.join(root, 'ui', 'units', _folder, f'{_we_copy}.png')
+    os.makedirs(os.path.dirname(_out), exist_ok=True)
+    card_art.variant(_src, 'E').save(_out)
+print('Anointed Blade Maidens:', _we_copy)
 loc[f'land_units_onscreen_name_{UNIT_COPIES[DREADSPEARS]}'] = COVEN_GUARD
 for _k in ('effects_description_druchii_cult_effect_unit_cap_dreadspears',
            'campaign_localised_strings_string_druchii_cult_cancel_halls',

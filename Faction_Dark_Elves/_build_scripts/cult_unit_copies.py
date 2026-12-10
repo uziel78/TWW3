@@ -29,12 +29,22 @@ SOURCES = ['wh3_main_sla_inf_daemonette_0', 'wh3_main_sla_inf_daemonette_1', 'wh
            'wh2_main_def_inf_bleakswords_0', 'wh2_main_def_inf_darkshards_0', 'wh2_main_def_inf_dreadspears_0']
 # 2026-12-08 (author): a fixed faction cap of 6 each (FIXED_CAPS; build_cult.py section 41, applied by the script).
 FIXED_CAP_SOURCES = ['wh3_dlc20_chs_inf_chaos_warriors_msla', 'wh3_dlc20_chs_cav_chaos_knights_msla',
-                     'wh2_main_def_cav_cold_one_knights_0', 'wh3_dlc27_sla_mon_preyton', 'wh3_dlc27_sla_cav_pleasureseekers']
-FIXED_CAP = 6
+                     'wh2_main_def_cav_cold_one_knights_0', 'wh3_dlc27_sla_mon_preyton', 'wh3_dlc27_sla_cav_pleasureseekers',
+                     # 2026-12-10 (author): Witch Elves, named Anointed Blade Maidens for the Cult (build_cult.py section 42)
+                     'wh2_main_def_inf_witch_elves_0',
+                     # 2026-12-10 (author): Sisters of Slaughter, Bloodwrack Medusa and Shrine, War Hydra
+                     'wh2_dlc10_def_inf_sisters_of_slaughter', 'wh2_dlc14_def_mon_bloodwrack_medusa_0',
+                     'wh2_dlc14_def_veh_bloodwrack_shrine_0', 'wh2_main_def_mon_war_hydra']
+FIXED_CAP = 6   # default; per-unit values in FIXED_CAPS
+# 2026-12-10 (author): Pleasureseekers and Preytons 3 (were 6), Bloodwrack Shrine 3, War Hydra 3.
+FIXED_CAPS = {s: FIXED_CAP for s in FIXED_CAP_SOURCES}
+FIXED_CAPS.update({'wh3_dlc27_sla_cav_pleasureseekers': 3, 'wh3_dlc27_sla_mon_preyton': 3,
+                   'wh2_dlc14_def_veh_bloodwrack_shrine_0': 3, 'wh2_main_def_mon_war_hydra': 3})
 SOURCES += FIXED_CAP_SOURCES
 COPIES = {src: 'druchii_cult_' + src.split('_', 2)[2] for src in SOURCES}
 CULT_GROUP = 'wh3_main_def_morathi'
-VANILLA_BUILDING_PREFIXES = ('wh2_main_def_pleasure_cult_',)
+# 2026-12-10: the Sorcery chain (Bloodwrack Medusa, Shrine) and Clar Karond's lairs (War Hydra) too
+VANILLA_BUILDING_PREFIXES = ('wh2_main_def_pleasure_cult_', 'wh2_main_def_sorcery_', 'wh2_main_special_clar_karond_lairs')
 
 # Definition tables: column holding the unit key (or land unit key).
 DEFINITION = {
@@ -77,8 +87,12 @@ def add_cult_unit_copies(add, out_tables, loc, loc_vanilla, db, table, new_key, 
     src = set(SOURCES)
     land_keys = {}
     mu = {r['unit']: r for r in table(db, 'main_units_tables')}
-    for s in SOURCES:
-        assert mu[s]['land_unit'] == s, (s, mu[s]['land_unit'])     # land unit key = unit key for all six
+    # The land unit key is the unit key for most sources; the War Hydra's is wh2_main_def_mon_war_hydra_0 (2026-12-10).
+    land_of = {s: mu[s]['land_unit'] for s in SOURCES}
+    land_src = set(land_of.values())
+    land_copy = {l: 'druchii_cult_' + l.split('_', 2)[2] for l in land_src}
+    assert all(land_copy[land_of[s]] == COPIES[s] for s in SOURCES if land_of[s] == s)
+    copy_of = dict(COPIES, **land_copy)
     # Druchii_Units_MOD changes (land units, bullet lines) apply to the copies too.
     up_land = {r['key']: r for r in _pack_rows(units_pack, parse_db, 'land_units_tables')} if units_pack else {}
     up_bullets = [r for r in _pack_rows(units_pack, parse_db, 'ui_unit_bullet_point_unit_overrides_tables')] if units_pack else []
@@ -87,20 +101,22 @@ def add_cult_unit_copies(add, out_tables, loc, loc_vanilla, db, table, new_key, 
 
     # 1. definition rows
     for t, col in DEFINITION.items():
-        rows = [r for r in table(db, t) if r[col] in src]
+        # land unit keys: land_units, the land unit junctions and unit_variants (its 'unit' is a land unit)
+        keys_in = land_src if col == 'land_unit' or t in ('land_units_tables', 'unit_variants_tables') else src
+        rows = [r for r in table(db, t) if r[col] in keys_in]
         if t == 'land_units_tables':
             rows = [up_land.get(r['key'], r) for r in rows]
         if t == 'ui_unit_bullet_point_unit_overrides_tables':
             have = {(r['bullet_point'], r['unit_key']) for r in rows}
             rows += [r for r in up_bullets if r['unit_key'] in src and (r['bullet_point'], r['unit_key']) not in have]
         for r in rows:
-            row = dict(r, **{col: COPIES[r[col]]})
+            row = dict(r, **{col: copy_of[r[col]]})
             if t == 'main_units_tables':
-                row.update(land_unit=COPIES[r['land_unit']], campaign_cap=0, in_encyclopedia=False)
+                row.update(land_unit=land_copy[r['land_unit']], campaign_cap=0, in_encyclopedia=False)
             elif t == 'unit_variants_tables':
                 # The variant's name is its key and isn't always the unit key (wh2_main_def_inf_bleakswords): a
                 # copy keeping it would replace the vanilla unit's variant for every faction.
-                row['name'] = COPIES.get(r['name']) or 'druchii_cult_' + r['name'].split('_', 2)[2]
+                row['name'] = copy_of.get(r['name']) or 'druchii_cult_' + r['name'].split('_', 2)[2]
             elif t == 'land_units_tables':
                 w = row['primary_melee_weapon']
                 if w and w not in vanilla_weapons:
@@ -110,9 +126,9 @@ def add_cult_unit_copies(add, out_tables, loc, loc_vanilla, db, table, new_key, 
             keys = key_columns(t)
             assert keys and any(row[k] != r[k] for k in keys), ('copy would override a vanilla row', t, keys, r)
             add(t, **row)
-    for s, c in COPIES.items():
+    for l, c in land_copy.items():
         for kind in ('onscreen_name', 'concealed_name'):
-            v = loc_vanilla.get(f'land_units_{kind}_{s}')
+            v = loc_vanilla.get(f'land_units_{kind}_{l}')
             if v is not None:
                 loc[f'land_units_{kind}_{c}'] = v
     assert all(any(r['unit'] == c for r in out_tables['main_units_tables']) for c in COPIES.values())

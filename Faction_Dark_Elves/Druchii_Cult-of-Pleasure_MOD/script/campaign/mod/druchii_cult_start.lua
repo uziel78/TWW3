@@ -21,12 +21,14 @@ local UNITS_TO_REMOVE = {
 -- Result: see the header (v43: the vanilla Daemonettes are swapped for the Cult's own copy).
 -- If this changes, update the faction-screen preview list in
 -- script/frontend/mod/druchii_cult_of_pleasure_frontend.lua too.
+-- 2026-12-10 (author): the two Devotees of Slaanesh became Depraved Cultists, and the Dark Riders (Repeater
+-- Crossbows) an Anointed Blade Maidens unit (the Cult's Witch Elves copy).
 local UNITS_TO_ADD = {
-	"wh3_dlc27_sla_inf_devotees_of_slaanesh",
-	"wh3_dlc27_sla_inf_devotees_of_slaanesh",
+	"druchii_cult_inf_depraved_cultists",   -- Depraved Cultists x2
+	"druchii_cult_inf_depraved_cultists",
 	"wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows",
 	"wh2_main_def_cav_dark_riders_1",   -- Dark Riders (Shields)
-	"wh2_main_def_cav_dark_riders_2",   -- Dark Riders (Repeater Crossbows)
+	"druchii_cult_def_inf_witch_elves_0",   -- Anointed Blade Maidens
 	"druchii_cult_sla_inf_daemonette_0",   -- v43: the Cult's own Daemonettes (capped by the game)
 }
 
@@ -138,12 +140,17 @@ end
 -- (2026-11-26, author: was 2 Bleakswords, 1 Darkshards, 2 Dark Riders (Repeater Crossbows).)
 -- 2026-11-28 (author): one Darkshards (Shields) -> Devotees of Slaanesh (granted by script, so the
 -- Cult of Excess needs no recruitment access; fixed rank 3 in make_excess_veterans).
-local EXCESS_DEVOTEES = "wh3_dlc27_sla_inf_devotees_of_slaanesh"
+-- 2026-12-10 (author): the 2 Devotees became 4 Depraved Cultists, and in each starting army every second Bleakswords
+-- (the 2nd, 4th, ...) is swapped for Depraved Cultists too (swap_excess_bleakswords below).
+local EXCESS_DEPRAVED = "druchii_cult_inf_depraved_cultists"
+local EXCESS_BLEAKSWORDS = "wh2_main_def_inf_bleakswords_0"
 local EXCESS_EXTRA_UNITS = {
 	"wh2_main_def_inf_darkshards_1",          -- Darkshards (Shields) x2
 	"wh2_main_def_inf_darkshards_1",
-	EXCESS_DEVOTEES,                          -- Devotees of Slaanesh x2 (2026-11-28: +1, author)
-	EXCESS_DEVOTEES,
+	EXCESS_DEPRAVED,                          -- Depraved Cultists x4 (were 2 Devotees of Slaanesh, 2026-12-10)
+	EXCESS_DEPRAVED,
+	EXCESS_DEPRAVED,
+	EXCESS_DEPRAVED,
 	"wh2_main_def_cav_dark_riders_0",         -- Dark Riders x2 (2026-11-28, author)
 	"wh2_main_def_cav_dark_riders_0",
 	"wh2_main_def_art_reaper_bolt_thrower",   -- Reaper Bolt Throwers x2
@@ -161,10 +168,45 @@ local ARMY_SIZE_MAX = 20
 local EXCESS_UNIT_RANK_MIN = 1
 local EXCESS_UNIT_RANK_MAX = 4
 local EXCESS_CHARACTER_LEVEL = 6
--- 2026-11-28 (author): fixed ranks for some units (Devotees: rank 3, the third bronze chevron), and
+-- 2026-11-28 (author): fixed ranks for some units (Devotees: rank 3, the third bronze chevron; since 2026-12-10 the
+-- Depraved Cultists that replaced them, and the ones swapped in for Bleakswords), and
 -- Arathar (the faction leader) at level 3 instead of 6.
-local EXCESS_FIXED_RANK = { [EXCESS_DEVOTEES] = 3 }
+local EXCESS_FIXED_RANK = { [EXCESS_DEPRAVED] = 3 }
 local EXCESS_LEADER_LEVEL = 6   -- 2026-11-28 (author): back to 6 (was 3 for one build)
+
+-- In each of the Cult of Excess's starting armies (garrisons left alone), every second Bleakswords unit (the 2nd, 4th,
+-- ...; the first stays) becomes a Depraved Cultists unit in the same army (2026-12-10, author). New campaign only,
+-- before the veterans step.
+local function swap_excess_bleakswords()
+	local faction = cm:get_faction(EXCESS_FACTION_KEY)
+	if not faction or faction:is_null_interface() or faction:is_dead() then
+		log("Cult of Excess not found, Bleakswords unchanged")
+		return
+	end
+	local found, swaps = 0, {}
+	local forces = faction:military_force_list()
+	for i = 0, forces:num_items() - 1 do
+		local force = forces:item_at(i)
+		if not force:is_armed_citizenry() and force:has_general() then
+			local units = force:unit_list()
+			local in_army = 0
+			for j = 0, units:num_items() - 1 do
+				if units:item_at(j):unit_key() == EXCESS_BLEAKSWORDS then
+					found = found + 1
+					in_army = in_army + 1
+					if in_army % 2 == 0 then
+						table.insert(swaps, cm:char_lookup_str(force:general_character()))
+					end
+				end
+			end
+		end
+	end
+	for _, char_str in ipairs(swaps) do
+		cm:remove_unit_from_character(char_str, EXCESS_BLEAKSWORDS)
+		cm:grant_unit_to_character(char_str, EXCESS_DEPRAVED)
+	end
+	log("Cult of Excess: " .. found .. " Bleakswords found, " .. #swaps .. " swapped for Depraved Cultists")
+end
 
 local function make_excess_veterans()
 	local faction = cm:get_faction(EXCESS_FACTION_KEY)
@@ -578,10 +620,14 @@ cm:add_first_tick_callback_new(function()
 		cm:set_saved_value(DIPLOMACY_PENDING, true)
 		log("start diplomacy deferred to the end of the human player's turn 1")
 	end
-	-- Arathar's army: +3 Darkshards (Shields), +2 Reaper Bolt Throwers.
+	-- Arathar's army: +2 Darkshards (Shields), +4 Depraved Cultists, +2 Dark Riders, +2 Reaper Bolt Throwers; then every second Bleakswords in each army becomes Depraved Cultists.
 	ok, err = pcall(reinforce_faction_leader, EXCESS_FACTION_KEY, EXCESS_EXTRA_UNITS, "Cult of Excess leader")
 	if not ok then
 		log("ERROR on first tick (Cult of Excess army): " .. tostring(err))
+	end
+	ok, err = pcall(swap_excess_bleakswords)
+	if not ok then
+		log("ERROR on first tick (Cult of Excess Bleakswords): " .. tostring(err))
 	end
 	-- Cult of Excess (2026-11-28, author): a Sorceress (Lore of Dark Magic) in Arathar's army (created and
 	-- embedded, CA's calls; the veterans step below raises her to level 6), and Arathar is

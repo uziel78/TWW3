@@ -42,7 +42,7 @@ FLAYED = ['wh2_main_def_inf_witch_elves_0', 'wh2_dlc10_def_inf_sisters_of_the_si
 UNIT_SETS = {'devotees': (DEVOTEES, 'Devotees of Slaanesh'), 'daemons': (DAEMONS, 'Daemons of Slaanesh (not the Daemon Prince)'),
              'beasts': (BEASTS, 'Chaos Furies, War Hydra, Preyton and Bloodwrack Medusa'),
              'spawn': (SPAWN, 'Spawn of Slaanesh'), 'champions': (CHAMPIONS, 'Chaos Warriors and Chaos Knights of Slaanesh'),
-             'flayed': (FLAYED, 'Witch Elves and Devotees of Slaanesh')}
+             'flayed': (FLAYED, 'Anointed Blade Maidens and Devotees of Slaanesh')}
 
 # New effects -------------------------------------------------------------------------------------
 # kind 'set': (template effect, bonus_value_id, unit set, text)  -> effect_bonus_value_ids_unit_sets
@@ -170,7 +170,7 @@ DILEMMAS = {
     ],
     REV: [
         ('the_faithful', 'The Faithful', "Two of the Cult's congregations vie to serve her: the Brides of Khaine with their knives, or the Devotees who find rapture in every wound.",
-         ('The Brides of Khaine', 'Witch Elves and Sisters of Slaughter fight for her.'),
+         ('The Brides of Khaine', 'Anointed Blade Maidens and Sisters of Slaughter fight for her.'),
          ('The Devotees', 'Devotees of Slaanesh join her as veterans and revel in pain.')),
         ('the_poisoners', 'The Poisoners', 'The assassins of the Cult offer her their art: the arrow from the dark, or the poison on the blade.',
          ('The arrow', 'Her Shades become feared marksmen.'),
@@ -186,7 +186,7 @@ DILEMMAS = {
          ('Share the pain', 'Her whole army fights through its wounds.')),
         ('the_masque', 'The Masque', 'For the great masque, she may wear the face of the siren, or the smile of the flayed.',
          ("The siren's face", 'Her beauty distracts the foe, and her presence carries further.'),
-         ('The flayed smile', 'Her Witch Elves and Devotees terrify and butcher infantry.')),
+         ('The flayed smile', 'Her Blade Maidens and Devotees terrify and butcher infantry.')),
     ],
     ARI: [
         ('spoils', 'The Spoils', 'After the sack, she must choose what to take: the treasures of the city, or its people.',

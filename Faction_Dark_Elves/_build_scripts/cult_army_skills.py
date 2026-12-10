@@ -25,6 +25,7 @@ EXTRA_SETS = {   # vanilla skill -> (new unit set, units)
     'wh2_main_skill_def_army_buff_basic_infantry': ('druchii_cult_set_line_breaker', [
         'wh3_dlc27_sla_inf_devotees_of_slaanesh', 'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows',
         'wh2_main_def_inf_witch_elves_0', 'wh2_dlc10_def_inf_sisters_of_slaughter']),
+        # (+ Depraved Cultists, 2026-12-10: the Cult pack adds its own unit to this set, build_cult.py section 36c)
     'wh2_main_skill_def_army_buff_missile': ('druchii_cult_set_sheafmaster', [
         'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows']),
     'wh2_main_skill_def_army_buff_beasts': ('druchii_cult_set_lash_master', [
@@ -33,7 +34,8 @@ EXTRA_SETS = {   # vanilla skill -> (new unit set, units)
 }
 UNITS_TEXT = {
     'wh2_main_skill_def_army_buff_basic_infantry':
-        'Dreadspears, Bleakswords, Darkshards, Devotees of Slaanesh, Witch Elves and Sisters of Slaughter units',
+        'Dreadspears, Bleakswords, Darkshards, Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and '
+        'Sisters of Slaughter units',
     'wh2_main_skill_def_army_buff_missile': 'Darkshards, Devotees of Slaanesh (Crossbows) and Reaper Bolt Thrower units',
     'wh2_main_skill_def_army_buff_beasts':
         'War Hydra, Bloodwrack Medusa, Bloodwrack Shrine, Preyton, Chaos Furies and Spawn of Slaanesh units',
@@ -168,7 +170,7 @@ DAEMONS_TXT = 'Daemon units'
 WILL_TXT = 'Dark Riders, Shades, Doomfire Warlocks and Scourgerunner Chariot units'
 WILL_MISSILE_TXT = 'Dark Riders (Repeater Crossbows), Shades and Scourgerunner Chariot units'
 CHOSEN_TXT = 'Chaos Warriors of Slaanesh, Chaos Knights of Slaanesh, Cold One Knights and Pleasureseekers units'
-BLADES_TXT = 'Devotees of Slaanesh, Witch Elves and Sisters of Slaughter units'
+BLADES_TXT = 'Devotees of Slaanesh, Anointed Blade Maidens and Sisters of Slaughter units'
 WS = ('melee_damage_mod_mult', 'melee_damage_ap_mod_mult')
 RANK7 = {   # vanilla skill -> new skill; effects: (effect, template, bonus ids, unit set, value, text)
     'wh2_main_skill_def_army_buff_cull_the_unworthy': dict(

@@ -7,15 +7,15 @@
 -- only works while it is enabled; without it this does nothing and the screen keeps showing
 -- the vanilla army. Mixu's screen shows one card per unit type, so counts aren't shown.
 
--- Keep in sync with the army in script/campaign/mod/druchii_cult_of_pleasure.lua.
+-- Keep in sync with the army in script/campaign/mod/druchii_cult_start.lua.
 local FACTION_KEY = "wh2_main_def_cult_of_pleasure"
 local STARTING_UNITS = {
-	"wh3_dlc27_sla_inf_devotees_of_slaanesh",            -- Devotees of Slaanesh x2
-	"wh3_dlc27_sla_inf_devotees_of_slaanesh",
+	"druchii_cult_inf_depraved_cultists",                -- Depraved Cultists x2
+	"druchii_cult_inf_depraved_cultists",
 	"wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows",  -- Devotees of Slaanesh (Crossbows)
-	"wh3_main_sla_inf_daemonette_0",                     -- Daemonettes of Slaanesh
+	"druchii_cult_sla_inf_daemonette_0",                 -- Daemonettes of Slaanesh (the Cult's copy)
 	"wh2_main_def_cav_dark_riders_1",                    -- Dark Riders (Shields)
-	"wh2_main_def_cav_dark_riders_2",                    -- Dark Riders (Repeater Crossbows)
+	"druchii_cult_def_inf_witch_elves_0",                -- Anointed Blade Maidens
 }
 
 core:add_ui_created_callback(function()
