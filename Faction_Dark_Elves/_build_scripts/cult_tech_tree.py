@@ -7,43 +7,58 @@ the generic tech's effects. Costs, positions and arrows are the generic tree's.
 
 Focus (author): sorcery, tradable resources and luxuries, agents and diplomacy over a standing army; no Black Arks.
 Branches:  indent 0-2 The Faithful (the Cult's followers: Devotees, Depraved Cultists, Anointed Blade Maidens,
-           Sisters of Slaughter, levies, lords and heroes); indent 3-5 Indulgence & Trade (luxuries, resources, trade,
+           Brides of Ecstasy, levies, lords and heroes); indent 3-5 Indulgence & Trade (luxuries, resources, trade,
            slaves, the Cult's daemons and beasts); indent 6-8 The Coven (sorcery, heroes, diplomacy, corruption).
 Kept as they are: Pit-Blooded (Druchii_Units_MOD keys the Royal Hydra cap on its key), and CA's own Cult techs
 Festivals of Ruin and Endless Debauchery (already Cult-only nodes).
 
-Unit sets: CA's where one fits (the Cult's copied units sit in every CA set their originals are in, cult_unit_copies.py).
-The Depraved Cultists exist only in the Cult pack, so their set is empty here and the Cult pack fills it
-(CULT_SET_MEMBERS), the same way as the Shrine copy (build_cult.py section 37).
+Unit sets: the units the Cult recruits as its own copies (cult_unit_copies.py: Anointed Blade Maidens, Coven Guard,
+Daemonettes...) and the Depraved Cultists exist only in the Cult pack, so their sets are empty here and the Cult pack
+fills them (CULT_SET_MEMBERS). Own sets with only the Cult's units, not CA's sets (2026-12-10, author: the tooltips
+showed the vanilla Witch Elves and Dreadspears cards next to the Cult's Blade Maidens and Coven Guard). CA's sets only
+for units the Cult recruits as they are (Devotees of Slaanesh, Chaos Furies, Fiends, Spawn of Slaanesh).
 """
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cult_unit_copies import COPIES
+
 S = 'druchii_tech_set_'
 E = 'druchii_tech_effect_cult_'
 
-# Own sets (vanilla members only; CULT_SET_MEMBERS adds the Cult pack's units)
+# Own sets: vanilla members here (CULT_SETS), the Cult pack's units added by the Cult pack (CULT_SET_MEMBERS).
 CULT_SETS = {
-    S + 'cult_depraved': [],
-    S + 'cult_devotees_melee': ['wh3_dlc27_sla_inf_devotees_of_slaanesh'],
     S + 'cult_devotees_crossbows': ['wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows'],
 }
-CULT_SET_MEMBERS = {S + 'cult_depraved': ['druchii_cult_inf_depraved_cultists']}   # added by the Cult pack
+CULT_SET_MEMBERS = {                                    # set -> the Cult pack's units (its copies by original key)
+    S + 'cult_depraved': ['druchii_cult_inf_depraved_cultists'],
+    S + 'cult_brides': [COPIES['wh2_main_def_inf_witch_elves_0'], COPIES['wh2_dlc10_def_inf_sisters_of_slaughter']],
+    S + 'cult_levies': [COPIES['wh2_main_def_inf_bleakswords_0'], COPIES['wh2_main_def_inf_dreadspears_0']],
+    S + 'cult_darkshards': [COPIES['wh2_main_def_inf_darkshards_0']],
+    S + 'cult_daemonettes': [COPIES['wh3_main_sla_inf_daemonette_0'], COPIES['wh3_main_sla_inf_daemonette_1']],
+    S + 'cult_seekers': [COPIES['wh3_main_sla_cav_seekers_of_slaanesh_0']],
+    S + 'cult_pleasureseekers': [COPIES['wh3_dlc27_sla_cav_pleasureseekers']],
+    S + 'cult_monsters': [COPIES['wh3_dlc27_sla_mon_preyton'], COPIES['wh2_main_def_mon_war_hydra']],
+    S + 'cult_bloodwrack': [COPIES['wh2_dlc14_def_mon_bloodwrack_medusa_0'], COPIES['wh2_dlc14_def_veh_bloodwrack_shrine_0']],
+    S + 'cult_warriors': [COPIES['wh3_dlc20_chs_inf_chaos_warriors_msla']],
+}
+for _s in CULT_SET_MEMBERS:
+    CULT_SETS.setdefault(_s, [])                        # empty in the Tech-Tree pack
 
-DEVOTEES = 'wh3_dlc27_sla_devotees_of_slaanesh'          # both Devotees units
-BRIDES = 'def_witchelves_and_sisters_of_slaughter'      # Anointed Blade Maidens (Witch Elves copy), Sisters of Slaughter
+DEVOTEES = 'wh3_dlc27_sla_devotees_of_slaanesh'          # both Devotees units (CA's set; the Cult recruits CA's units)
 CULT_GROUPS = {
     S + 'cult_devoted': (DEVOTEES, S + 'cult_depraved'),
-    S + 'cult_devoted_melee': (S + 'cult_devotees_melee', S + 'cult_depraved'),
-    S + 'cult_brides': (BRIDES,),
-    S + 'cult_faithful': (DEVOTEES, S + 'cult_depraved', BRIDES),
-    S + 'cult_levies': ('def_swordmen', 'def_crossbowmen', 'def_spearmen'),
-    S + 'cult_crossbows': (S + 'cult_devotees_crossbows', 'def_crossbowmen'),
+    S + 'cult_brides_group': (S + 'cult_brides',),
+    S + 'cult_faithful': (DEVOTEES, S + 'cult_depraved', S + 'cult_brides'),
+    S + 'cult_levies_group': (S + 'cult_levies', S + 'cult_darkshards'),
+    S + 'cult_crossbows': (S + 'cult_devotees_crossbows', S + 'cult_darkshards'),
     S + 'cult_roost': ('sla_furies_spawn_fiends',),
-    S + 'cult_beasts': ('sla_furies_spawn_fiends', 'def_hydra', 'wh3_dlc27_sla_preyton'),
-    S + 'cult_daemonettes': ('sla_daemonettes',),
-    S + 'cult_daemons': ('sla_daemonettes', 'sla_seekers'),
-    S + 'cult_seekers': ('sla_seekers', 'wh3_dlc27_sla_pleasureseekers'),
-    S + 'cult_monsters': ('wh3_dlc27_sla_preyton', 'def_hydra'),
-    S + 'cult_bloodwrack': ('wh2_dlc14_def_bloodwrack_medusa', S + 'bloodwrack_shrine'),
-    S + 'cult_warriors': ('wh3_dlc20_sla_warriors',),
+    S + 'cult_beasts': ('sla_furies_spawn_fiends', S + 'cult_monsters'),
+    S + 'cult_daemonettes_group': (S + 'cult_daemonettes',),
+    S + 'cult_daemons': (S + 'cult_daemonettes', S + 'cult_seekers'),
+    S + 'cult_seekers_group': (S + 'cult_seekers', S + 'cult_pleasureseekers'),
+    S + 'cult_monsters_group': (S + 'cult_monsters',),
+    S + 'cult_bloodwrack_group': (S + 'cult_bloodwrack',),
+    S + 'cult_warriors_group': (S + 'cult_warriors',),
 }
 
 _FORCE = 'faction_to_force_own_unseen'
@@ -66,7 +81,7 @@ _T_MISSILE = 'wh2_main_effect_force_stat_missile_damage_def_darkshard_corsairs'
 _T_AGENT = 'wh2_dlc14_effect_agent_recruitment_xp_def_master'
 
 _DEVOTED = 'Devotees of Slaanesh and Depraved Cultists units'
-_BRIDES = 'Anointed Blade Maidens and Sisters of Slaughter units'
+_BRIDES = 'Anointed Blade Maidens and Brides of Ecstasy units'
 # key -> (template, kind, bonus, set or group, text): build_tech_tree.py's NEW_EFFECTS format
 CULT_EFFECTS = {
     E + 'devoted_cost': (_T_COST, 'set', 'cost_mod', S + 'cult_devoted', 'Recruitment cost: %+n% for ' + _DEVOTED),
@@ -76,28 +91,30 @@ CULT_EFFECTS = {
     E + 'devoted_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_devoted', 'Upkeep: %+n% for ' + _DEVOTED),
     E + 'devoted_physical': (_T_PHYS, 'set', 'unit_damage_resistance_physical_mod', S + 'cult_devoted',
                              'Physical resistance: %+n% for ' + _DEVOTED),
-    E + 'devoted_melee_attack': (_T_MA, 'set', 'melee_attack_mod', S + 'cult_devoted_melee',
-                                 'Melee attack: %+n for Devotees of Slaanesh (not Crossbows) and Depraved Cultists units'),
-    E + 'devoted_charge': (_T_CHARGE, 'set', 'charge_bonus', S + 'cult_devoted_melee',
-                           'Charge bonus: %+n% for Devotees of Slaanesh (not Crossbows) and Depraved Cultists units'),
-    E + 'devoted_speed': (_T_SPEED, 'set', 'mod_land_movement_battle', S + 'cult_devoted_melee',
-                          'Speed: %+n% for Devotees of Slaanesh (not Crossbows) and Depraved Cultists units'),
-    E + 'devoted_weapon': (_T_WS, 'set', ('melee_damage_mod_mult', 'melee_damage_ap_mod_mult'), S + 'cult_devoted_melee',
-                           'Weapon strength: %+n% for Devotees of Slaanesh (not Crossbows) and Depraved Cultists units'),
+    E + 'devoted_melee_attack': (_T_MA, 'set', 'melee_attack_mod', S + 'cult_devoted',
+                                 'Melee attack: %+n for ' + _DEVOTED),
+    E + 'devoted_charge': (_T_CHARGE, 'set', 'charge_bonus', S + 'cult_devoted',
+                           'Charge bonus: %+n% for ' + _DEVOTED),
+    E + 'devoted_speed': (_T_SPEED, 'set', 'mod_land_movement_battle', S + 'cult_devoted',
+                          'Speed: %+n% for ' + _DEVOTED),
+    E + 'devoted_weapon': (_T_WS, 'set', ('melee_damage_mod_mult', 'melee_damage_ap_mod_mult'), S + 'cult_devoted',
+                           'Weapon strength: %+n% for ' + _DEVOTED),
     E + 'faithful_vigour': (_T_VIG, 'set', 'unit_fatigue_resistance_mod', S + 'cult_faithful',
                             'Vigour loss reduction: %+n% for Devotees of Slaanesh, Depraved Cultists, Anointed Blade '
-                            'Maidens and Sisters of Slaughter units'),
+                            'Maidens and Brides of Ecstasy units'),
     E + 'faithful_leadership': (_T_LD, 'set', 'morale', S + 'cult_faithful',
                                 'Leadership: %+n for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and '
-                                'Sisters of Slaughter units'),
-    E + 'brides_weapon': (_T_WS, 'set', ('melee_damage_mod_mult', 'melee_damage_ap_mod_mult'), S + 'cult_brides',
+                                'Brides of Ecstasy units'),
+    E + 'brides_weapon': (_T_WS, 'set', ('melee_damage_mod_mult', 'melee_damage_ap_mod_mult'), S + 'cult_brides_group',
                           'Weapon strength: %+n% for ' + _BRIDES),
-    E + 'brides_melee_defence': (_T_MD, 'set', 'melee_defence_mod', S + 'cult_brides', 'Melee defence: %+n for ' + _BRIDES),
-    E + 'brides_melee_attack': (_T_MA, 'set', 'melee_attack_mod', S + 'cult_brides', 'Melee attack: %+n for ' + _BRIDES),
-    E + 'brides_rank': (_T_RANK, 'set', 'unit_xp_mod', S + 'cult_brides', 'Recruit rank: %+n for ' + _BRIDES),
-    E + 'levies_cost': (_T_COST, 'set', 'cost_mod', S + 'cult_levies',
+    E + 'brides_melee_defence': (_T_MD, 'set', 'melee_defence_mod', S + 'cult_brides_group', 'Melee defence: %+n for ' + _BRIDES),
+    E + 'brides_melee_attack': (_T_MA, 'set', 'melee_attack_mod', S + 'cult_brides_group', 'Melee attack: %+n for ' + _BRIDES),
+    E + 'brides_ward': (_T_WARD, 'set', 'unit_damage_resistance_all_mod', S + 'cult_brides_group',
+                        'Ward save: %+n% for ' + _BRIDES),
+    E + 'brides_rank': (_T_RANK, 'set', 'unit_xp_mod', S + 'cult_brides_group', 'Recruit rank: %+n for ' + _BRIDES),
+    E + 'levies_cost': (_T_COST, 'set', 'cost_mod', S + 'cult_levies_group',
                         'Recruitment cost: %+n% for Bleakswords, Darkshards and Coven Guard units'),
-    E + 'levies_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_levies',
+    E + 'levies_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_levies_group',
                           'Upkeep: %+n% for Bleakswords, Darkshards and Coven Guard units'),
     E + 'crossbows_ammo': (_T_AMMO, 'set', 'ammo_mod', S + 'cult_crossbows',
                            'Ammunition: %+n% for Devotees of Slaanesh (Crossbows) and Darkshards units'),
@@ -110,25 +127,25 @@ CULT_EFFECTS = {
                        'Recruitment cost: %+n% for Chaos Furies, Fiends and Spawn of Slaanesh units'),
     E + 'beasts_rank': (_T_RANK, 'set', 'unit_xp_mod', S + 'cult_beasts',
                         'Recruit rank: %+n for Chaos Furies, Fiends, Spawn of Slaanesh, War Hydra and Preyton units'),
-    E + 'daemonettes_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_daemonettes', 'Upkeep: %+n% for Daemonettes units'),
-    E + 'daemonettes_leadership': (_T_LD, 'set', 'morale', S + 'cult_daemonettes', 'Leadership: %+n for Daemonettes units'),
+    E + 'daemonettes_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_daemonettes_group', 'Upkeep: %+n% for Daemonettes units'),
+    E + 'daemonettes_leadership': (_T_LD, 'set', 'morale', S + 'cult_daemonettes_group', 'Leadership: %+n for Daemonettes units'),
     E + 'daemons_rank': (_T_RANK, 'set', 'unit_xp_mod', S + 'cult_daemons',
                          'Recruit rank: %+n for Daemonettes and Seekers of Slaanesh units'),
     E + 'daemons_leadership': (_T_LD, 'set', 'morale', S + 'cult_daemons',
                                'Leadership: %+n for Daemonettes and Seekers of Slaanesh units'),
-    E + 'seekers_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_seekers',
+    E + 'seekers_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_seekers_group',
                            'Upkeep: %+n% for Seekers of Slaanesh and Pleasureseekers units'),
-    E + 'seekers_speed': (_T_SPEED, 'set', 'mod_land_movement_battle', S + 'cult_seekers',
+    E + 'seekers_speed': (_T_SPEED, 'set', 'mod_land_movement_battle', S + 'cult_seekers_group',
                           'Speed: %+n% for Seekers of Slaanesh and Pleasureseekers units'),
-    E + 'monsters_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_monsters', 'Upkeep: %+n% for Preyton and War Hydra units'),
+    E + 'monsters_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_monsters_group', 'Upkeep: %+n% for Preyton and War Hydra units'),
     E + 'monsters_cost': (_T_COST, 'set', 'cost_mod', S + 'cult_monsters',
                           'Recruitment cost: %+n% for Preyton and War Hydra units'),
-    E + 'bloodwrack_ward': (_T_WARD, 'set', 'unit_damage_resistance_all_mod', S + 'cult_bloodwrack',
+    E + 'bloodwrack_ward': (_T_WARD, 'set', 'unit_damage_resistance_all_mod', S + 'cult_bloodwrack_group',
                             'Ward save: %+n% for Bloodwrack Medusa and Bloodwrack Shrine units'),
-    E + 'bloodwrack_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_bloodwrack',
+    E + 'bloodwrack_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_bloodwrack_group',
                               'Upkeep: %+n% for Bloodwrack Medusa and Bloodwrack Shrine units'),
-    E + 'warriors_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_warriors', 'Upkeep: %+n% for Chaos Warriors of Slaanesh units'),
-    E + 'warriors_leadership': (_T_LD, 'set', 'morale', S + 'cult_warriors', 'Leadership: %+n for Chaos Warriors of Slaanesh units'),
+    E + 'warriors_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_warriors_group', 'Upkeep: %+n% for Chaos Warriors of Slaanesh units'),
+    E + 'warriors_leadership': (_T_LD, 'set', 'morale', S + 'cult_warriors_group', 'Leadership: %+n for Chaos Warriors of Slaanesh units'),
     # heroes, by agent type (the Cult's own hero types: wizard Sorceress, spy Coven Assassin, champion Depraved Noble,
     # dignitary Cultist of Slaanesh)
     E + 'assassin_rank': (_T_AGENT, 'agent', ('recruitment_level', 'spy'), None, 'Hero recruit rank: %+n for Coven Assassins'),
@@ -439,5 +456,18 @@ CULT_OWN = {
         'name': 'Night of a Thousand Pleasures',
         'lore': "On that night, every Druchii city remembers who it truly worships.",
         'effects': [_e(HERO_SUCCESS, 10.0), _e(SLAANESH, 1.0), _e(REL_CHAOS, 10.0)],
+    },
+}
+
+# CA's own Cult-only node Festivals of Ruin: same effects, but the ward save on the Cult's Anointed Blade Maidens and
+# Brides of Ecstasy (the Cult's Sisters of Slaughter) instead of CA's Witch Elves set (author 2026-12-10: no Witch Elves in the Cult's tree).
+# A 'replace' entry of build_tech_tree.py's CHANGES (new tech on CA's node).
+CULT_CHANGES = {
+    'wh2_main_tech_def_1_3_3_slaanesh': {
+        'replace': [
+            (E + 'brides_ward', _FORCE, 5.0),
+            ('wh3_main_effect_corruption_slaanesh_technology', 'faction_to_province_own', 1.0),       # vanilla
+        ],
+        'name': 'Festivals of Ruin',
     },
 }

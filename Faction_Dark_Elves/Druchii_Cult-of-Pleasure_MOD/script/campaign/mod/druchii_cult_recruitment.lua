@@ -907,13 +907,45 @@ local LEVY_CAPS = {
 	druchii_cult_def_inf_darkshards_0 = 6,
 	druchii_cult_def_inf_dreadspears_0 = 3,   -- Coven Guard
 }
+-- 2026-12-11 (author): while the Cult owns Ghrond, Morathi's own city, with its Convent of Sorcery standing:
+-- +9 Coven Guard, +6 Bleakswords, +6 Darkshards (the Cult's shieldless copy). Tooltip line on the Convent
+-- (build_cult.py GHROND_LEVY_TEXT). (First put on the Rapture Pits in Har Ganeth the same day; moved by the author.)
+local GHROND_REGION = "wh3_main_combi_region_ghrond"
+local GHROND_CONVENT = { "wh2_main_special_ghrond_convent_of_sorcery_1", "wh2_main_special_ghrond_convent_of_sorcery_2" }
+local GHROND_LEVY_BONUS = {
+	druchii_cult_def_inf_dreadspears_0 = 9,   -- Coven Guard
+	druchii_cult_def_inf_bleakswords_0 = 6,
+	druchii_cult_def_inf_darkshards_0 = 6,
+}
+
+local function holds_ghrond_convent()
+	local region = cm:get_region(GHROND_REGION)
+	if not region or region:is_null_interface() or region:owning_faction():is_null_interface()
+		or region:owning_faction():name() ~= FACTION_KEY then
+		return false
+	end
+	for _, key in ipairs(GHROND_CONVENT) do
+		if region:building_exists(key) then
+			return true
+		end
+	end
+	return false
+end
 
 function update_province_caps()
 	local faction = cm:get_faction(FACTION_KEY)
 	if not faction or faction:is_null_interface() or faction:is_dead() then
 		return
 	end
-	local caps = LEVY_CAPS
+	local caps = {}
+	for key, cap in pairs(LEVY_CAPS) do
+		caps[key] = cap
+	end
+	if holds_ghrond_convent() then
+		for key, bonus in pairs(GHROND_LEVY_BONUS) do
+			caps[key] = caps[key] + bonus
+		end
+	end
 	local changed = false
 	for key, cap in pairs(caps) do
 		if cm:get_saved_value("druchii_cult_levy_cap_" .. key) ~= cap then
@@ -947,49 +979,114 @@ end
 core:add_listener("druchii_cult_province_caps_turn", "FactionTurnStart",
 	function(context) return context:faction():name() == FACTION_KEY end,
 	function() update_province_caps() end, true)
+-- The Convent of Sorcery finished, or a settlement changed hands (Ghrond won or lost): recount at once
+-- (from turn 2, the turn-1 load lesson; building reads in pcall).
+core:add_listener("druchii_cult_ghrond_convent_built", "BuildingCompleted",
+	function(context)
+		if cm:model():turn_number() < 2 then
+			return false
+		end
+		local ok, result = pcall(function()
+			local building = context:building()
+			return building:faction():name() == FACTION_KEY
+				and string.find(building:name(), "ghrond_convent_of_sorcery", 1, true) ~= nil
+		end)
+		return ok and result
+	end,
+	function() cm:callback(function() pcall(update_province_caps) end, 0.2) end, true)
+core:add_listener("druchii_cult_ghrond_region", "RegionFactionChangeEvent",
+	function(context)
+		if cm:model():turn_number() < 2 then
+			return false
+		end
+		local ok, result = pcall(function()
+			local owner, previous = context:region():owning_faction(), context:previous_faction()
+			return (not owner:is_null_interface() and owner:name() == FACTION_KEY)
+				or (not previous:is_null_interface() and previous:name() == FACTION_KEY)
+		end)
+		return ok and result
+	end,
+	function() cm:callback(function() pcall(update_province_caps) end, 0.4) end, true)
 
 ---------------------------------------------------------------------------
 -- 7. Vanilla Conscription Halls / House of Assassins / Slave Gate / Beastmasters / Dread Manse -> the Cult's own (same tier)
 ---------------------------------------------------------------------------
 -- The vanilla chains are disabled for the Cult in the DB; any vanilla one it owns (at the start,
 -- or in a captured settlement) is swapped for the Cult version of the same tier.
+-- Cult settlement chains (2026-12-11, build_cult.py section 43): the Cult's own major / minor settlement and
+-- walls chains (cultist garrisons). {vanilla pattern, Cult prefix, primary}: a primary slot building is swapped in
+-- place (CA's Vermintide endgame does the same; a primary slot is never dismantled), walls are dismantled first
+-- like the other chains here. Another Dark Elf faction that takes a Cult settlement gets the vanilla ones back
+-- (the copies are disabled for everyone but the Cult). Reverse: delete this block, its two uses below and the
+-- listener "druchii_cult_settlement_returned"; log: docs/COP_GARRISON_LOG.md.
+local SETTLEMENT_SWAPS = {
+	{ "wh2_main_def_settlement_major_", "druchii_cult_settlement_major_", true },
+	{ "wh2_main_def_settlement_minor_", "druchii_cult_settlement_minor_", true },
+	{ "wh2_main_def_defence_minor_", "druchii_cult_defence_minor_", false },
+	{ "wh2_main_def_defence_norsca_", "druchii_cult_defence_norsca_", false },
+}
+
+-- to_cult: vanilla -> Cult (true) or Cult -> vanilla (false). Returns true if the slot was swapped.
+local function swap_settlement_building(region, slot, name, to_cult)
+	for _, swap in ipairs(SETTLEMENT_SWAPS) do
+		local from, to = swap[1], swap[2]
+		if not to_cult then
+			from, to = swap[2], swap[1]
+		end
+		local tier = string.match(name, "^" .. from .. "(%d)$")
+		if tier then
+			log("step: swapping " .. name .. " at " .. region:name())
+			if not swap[3] then
+				cm:region_slot_instantly_dismantle_building(slot)
+			end
+			cm:region_slot_instantly_upgrade_building(slot, to .. tier)
+			log(region:name() .. ": " .. name .. " -> " .. to .. tier)
+			return true
+		end
+	end
+	return false
+end
+
 local function convert_barracks(region)
 	local slots = region:slot_list()
 	for i = 0, slots:num_items() - 1 do
 		local slot = slots:item_at(i)
 		if slot:has_building() then
 			local name = slot:building():name()
-			local tier = string.match(name, "^wh2_main_def_barracks_(%d)$")
-			local murder_tier = string.match(name, "^wh2_main_def_murder_(%d)$")
-			local gate_tier = string.match(name, "^wh2_main_def_defence_major_(%d)$")
-			local beasts_tier = string.match(name, "^wh2_main_def_beasts_(%d)$")
-			local manse_tier = string.match(name, "^wh2_main_def_coldones_(%d)$")
-			if manse_tier then
-				log("step: converting Dread Manse tier " .. manse_tier .. " at " .. region:name())
-				cm:region_slot_instantly_dismantle_building(slot)
-				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_coldones_" .. manse_tier)
-				log(region:name() .. ": Dread Manse tier " .. manse_tier .. " converted to the Cult version")
-			elseif beasts_tier then
-				log("step: converting Beastmasters tier " .. beasts_tier .. " at " .. region:name())
-				cm:region_slot_instantly_dismantle_building(slot)
-				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_beasts_" .. beasts_tier)
-				log(region:name() .. ": Beastmasters tier " .. beasts_tier .. " converted to the Cult version")
-			elseif gate_tier then
-				log("step: converting Slave Gate tier " .. gate_tier .. " at " .. region:name())
-				cm:region_slot_instantly_dismantle_building(slot)
-				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_defence_major_" .. gate_tier)
-				log(region:name() .. ": Slave Gate tier " .. gate_tier .. " converted to the Cult version")
-			elseif murder_tier then
-				log("step: converting House of Assassins tier " .. murder_tier .. " at " .. region:name())
-				cm:region_slot_instantly_dismantle_building(slot)
-				-- 2026-12-06: the Cult chain has one level (the Veiled Sanctum); an Executioner's Hall becomes one too.
-				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_murder_1")
-				log(region:name() .. ": House of Assassins tier " .. murder_tier .. " converted to the Cult version")
-			elseif tier then
-				log("step: converting Halls tier " .. tier .. " at " .. region:name())
-				cm:region_slot_instantly_dismantle_building(slot)
-				cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_barracks_" .. tier)
-				log(region:name() .. ": Conscription Halls tier " .. tier .. " converted to the Cult version")
+			-- (Cult settlement chains, see SETTLEMENT_SWAPS)
+			if not swap_settlement_building(region, slot, name, true) then
+				local tier = string.match(name, "^wh2_main_def_barracks_(%d)$")
+				local murder_tier = string.match(name, "^wh2_main_def_murder_(%d)$")
+				local gate_tier = string.match(name, "^wh2_main_def_defence_major_(%d)$")
+				local beasts_tier = string.match(name, "^wh2_main_def_beasts_(%d)$")
+				local manse_tier = string.match(name, "^wh2_main_def_coldones_(%d)$")
+				if manse_tier then
+					log("step: converting Dread Manse tier " .. manse_tier .. " at " .. region:name())
+					cm:region_slot_instantly_dismantle_building(slot)
+					cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_coldones_" .. manse_tier)
+					log(region:name() .. ": Dread Manse tier " .. manse_tier .. " converted to the Cult version")
+				elseif beasts_tier then
+					log("step: converting Beastmasters tier " .. beasts_tier .. " at " .. region:name())
+					cm:region_slot_instantly_dismantle_building(slot)
+					cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_beasts_" .. beasts_tier)
+					log(region:name() .. ": Beastmasters tier " .. beasts_tier .. " converted to the Cult version")
+				elseif gate_tier then
+					log("step: converting Slave Gate tier " .. gate_tier .. " at " .. region:name())
+					cm:region_slot_instantly_dismantle_building(slot)
+					cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_defence_major_" .. gate_tier)
+					log(region:name() .. ": Slave Gate tier " .. gate_tier .. " converted to the Cult version")
+				elseif murder_tier then
+					log("step: converting House of Assassins tier " .. murder_tier .. " at " .. region:name())
+					cm:region_slot_instantly_dismantle_building(slot)
+					-- 2026-12-06: the Cult chain has one level (the Veiled Sanctum); an Executioner's Hall becomes one too.
+					cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_murder_1")
+					log(region:name() .. ": House of Assassins tier " .. murder_tier .. " converted to the Cult version")
+				elseif tier then
+					log("step: converting Halls tier " .. tier .. " at " .. region:name())
+					cm:region_slot_instantly_dismantle_building(slot)
+					cm:region_slot_instantly_upgrade_building(slot, "druchii_cult_barracks_" .. tier)
+					log(region:name() .. ": Conscription Halls tier " .. tier .. " converted to the Cult version")
+				end
 			end
 		end
 	end
@@ -1046,6 +1143,30 @@ core:add_listener("druchii_cult_barracks_captured", "RegionFactionChangeEvent",
 			local region = cm:get_region(region_key)
 			if region and not region:is_null_interface() and region:owning_faction():name() == FACTION_KEY then
 				convert_barracks(region)
+			end
+		end, 0.3)
+	end, true)
+-- A Cult settlement taken by another Dark Elf faction: its settlement / walls copies back to the vanilla chains.
+core:add_listener("druchii_cult_settlement_returned", "RegionFactionChangeEvent",
+	function(context)
+		local owner = context:region():owning_faction()
+		return not owner:is_null_interface() and owner:name() ~= FACTION_KEY
+			and owner:culture() == "wh2_main_def_dark_elves"
+	end,
+	function(context)
+		local region_key = context:region():name()
+		cm:callback(function()
+			local region = cm:get_region(region_key)
+			if not region or region:is_null_interface() or region:owning_faction():is_null_interface()
+				or region:owning_faction():name() == FACTION_KEY then
+				return
+			end
+			local slots = region:slot_list()
+			for i = 0, slots:num_items() - 1 do
+				local slot = slots:item_at(i)
+				if slot:has_building() then
+					swap_settlement_building(region, slot, slot:building():name(), false)
+				end
 			end
 		end, 0.3)
 	end, true)

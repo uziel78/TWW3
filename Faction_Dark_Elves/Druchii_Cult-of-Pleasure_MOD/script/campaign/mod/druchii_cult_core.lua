@@ -141,6 +141,11 @@ cm:add_first_tick_callback(function()
 		-- No Feral Manticore either (2026-11-27, author).
 		cm:add_event_restricted_unit_record_for_faction("wh2_dlc10_def_mon_feral_manticore_0", FACTION_KEY,
 			"druchii_cult_no_feral_manticore")
+		-- No Khaine Regiments of Renown (2026-12-11, author; also excluded in the DB).
+		for _, ror in ipairs({"wh2_dlc10_def_inf_sisters_of_the_singing_doom_ror_0", "wh2_dlc10_def_inf_blades_of_the_blood_queen_ror_0",
+				"wh2_dlc14_def_inf_harpies_ror_0", "wh2_dlc10_def_inf_the_hellebronai_ror_0"}) do
+			cm:add_event_restricted_unit_record_for_faction(ror, FACTION_KEY, "druchii_cult_no_khaine_ror")
+		end
 	end)
 	run_step("sorceress_coven", function()
 		-- +6 Sorceress hero capacity (2026-11-28, author: +2 per lore the Cult keeps; DB bundle, permanent).

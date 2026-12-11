@@ -953,6 +953,9 @@ CHANGES = {
     },
 }
 
+assert not set(CHANGES) & set(_cult_tree.CULT_CHANGES)
+CHANGES.update(_cult_tree.CULT_CHANGES)                 # the Cult's version of CA's Festivals of Ruin
+
 # Lore lines (v27, author: "a bit evil and twisted"). The tooltip quote is the tech's SHORT description (CA leaves
 # the long one empty); written for the tech actually on the node (new key, gate copy or the vanilla key).
 LORE = {

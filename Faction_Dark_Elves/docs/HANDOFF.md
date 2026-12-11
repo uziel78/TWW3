@@ -105,6 +105,47 @@ Last updated: 2026-12-08. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-11: Quintex (any Cult major settlement with a Slave Gate): garrison shows the Cult's shieldless Darkshards,
+  no Darkshards (Shields). New campaign: the short-victory rewards screen lists Purveyor of Excess (log "victory config:
+  Cult short-victory follower -> Purveyor of Excess"); campaigns started before still show the Privateer there.
+- 2026-12-11: the Cult's Beastmasters chain (all three levels) shows Slaanesh's Sensuous Caress picture, not the dragon.
+- 2026-12-11: Cult short victory: the reward follower shows as "Purveyor of Excess" with the Cult quote (log
+  "Black Ark Privateer -> Purveyor of Excess"); same effects as CA's Black Ark Privateer; other Dark Elves keep the Privateer.
+- 2026-12-11: Ghrond's levies: with Ghrond and its Convent of Sorcery the cards show x/12 Bleakswords, Darkshards and
+  Coven Guard (log "levy caps: Bleakswords 12, Darkshards 12, Coven Guard 12"), back to 6/6/3 if Ghrond is lost;
+  Cult-only tooltip line on the Convent. Other Dark Elves see no new line.
+- 2026-12-11: the Cult's own settlement and walls chains with cultist garrisons (build_cult.py section 43, Lua
+  SETTLEMENT_SWAPS; full list and revert steps in docs/COP_GARRISON_LOG.md). Check: the starting settlements swap
+  (log "swapping wh2_main_def_settlement_..."), same city model and slots, the garrison panel shows Cult units (CA's
+  count per tier), upgrades, captured / resettled settlements become the Cult chain, another Dark Elf faction taking a
+  Cult settlement gets the vanilla chain back. Pleasure Cult garrison: Blade Maidens and Cult Daemonettes.
+- 2026-12-11: Coven Guard halfway between Dreadspears and Silverin Guard (armour 55, leadership 70, magic resistance
+  15, spear 21/7/17, cost 650 / upkeep 163); details in docs/COP_GARRISON_LOG.md.
+- 2026-12-11: no Khaine Regiments of Renown for the Cult (Sisters of the Singing Doom, Blades of the Blood Queen, The
+  Crows of Khaine, The Hellebronai): exclusion set + script lock with the message "This regiment serves Khaine, not
+  the Cult of Pleasure." Check the RoR panel (locked or gone) and that other Dark Elves still get them. Coven
+  Assassin: own long text (no Khaine).
+- 2026-12-11: the Cult's own landmarks: The Rapture Pits (Har Ganeth, instead of Hellebron's Palace) and The Veiled
+  Pavilion (Tor Yvresse, instead of the Warden's Tower). Check the Cult sees only its own landmark in each slot (other
+  Dark Elves still the vanilla ones), names, quotes, icons and effect lines; the TEST script's max-buildings builds both.
+- 2026-12-11: the Cult's own medicine chain (druchii_cult_resource_medicine: Herb Gatherer's Camp, Exotic Hothouse,
+  Alchemy Workshop): its unit lines name the Anointed Blade Maidens and Brides of Ecstasy, and the Workshop's recruit
+  rank goes to the Cultist instead of the Death Hag. Check a herb settlement offers the Cult copy only (the vanilla
+  chain must not show for the Cult) and that other Dark Elves still get the vanilla one. Buildings the Cult already
+  has in old saves stay vanilla.
+- 2026-12-11: Brides of Ecstasy (the Cult's Sisters of Slaughter copy): name and texts; whip with CA's Charmed instead
+  of poison; Exquisite Torment (passive, replaces Trial of Blades: enemies within 20 m leadership -6, melee defence -6;
+  Lash of Slaanesh icon); Dance of the Seven Veils (active, one use, 24 s; Dance of Dreaming icon: own melee defence
+  +15, missile block +25%; enemies within 25 m leadership -8, melee attack -6). Check both icons, that the aura and
+  the enemy part of the Dance actually hit nearby enemies, and the renamed texts in the Cult tech tree, Line Breaker,
+  Rapture of Blades and the Names of Power choice The Faithful (option now The Anointed).
+- 2026-12-10: Anointed Blade Maidens v3: no Poisoned Attacks (own weapon copy), and a
+  Possession button (Witchbrew's timing: one use, 24 s; Daemonic Possession icon): speed and charge speed +25%,
+  base damage +50%, armour-piercing damage x2, physical resistance +10%, ward save 15%, Unbreakable, Perfect Vigour, Magical Attacks only while it runs. Check the icon,
+  the stat panel (no poison; magical only while possessed) and the buffs while it runs.
+- 2026-12-10: Cult tech tree fixes: no vanilla Witch Elves or Dreadspears unit cards or texts in the Cult's techs (own
+  sets of the Cult's units; Festivals of Ruin's ward save now names Anointed Blade Maidens and Sisters of Slaughter),
+  and the Devotees' melee lines (melee attack, charge, speed, weapon strength) now cover the Crossbows too.
 - 2026-12-10: the Cult's own tech tree draft (cult_tech_tree.py; table in docs/TECH_TREE.md): every Era 1-4 tech has
   a Cult name, quote and effects; check names, effect lines and unit cards in the tooltips, that each era gate
   unlocks the next era, and that the heroes' recruit-rank lines reach the Cult's own heroes. New campaign needed.

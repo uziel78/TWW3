@@ -416,6 +416,15 @@ loc['campaign_localised_strings_string_druchii_cult_no_feral_manticore'] = (
     '[[col:red]]The Cult of Pleasure does not keep Feral Manticores.[[/col]]')
 loc['campaign_localised_strings_string_druchii_cult_no_kharibdyss'] = (
     '[[col:red]]The Cult of Pleasure does not keep Kharibdysses.[[/col]]')
+# The four Khaine Regiments of Renown (author 2026-12-11): CA gives them to every Dark Elf faction; out for the Cult
+# like the Executioners (exclusion set + the script's lock, druchii_cult_core.lua "no_executioners").
+KHAINE_RORS = ['wh2_dlc10_def_inf_sisters_of_the_singing_doom_ror_0', 'wh2_dlc10_def_inf_blades_of_the_blood_queen_ror_0',
+               'wh2_dlc14_def_inf_harpies_ror_0', 'wh2_dlc10_def_inf_the_hellebronai_ror_0']
+for _u in KHAINE_RORS:
+    assert any(r['unit'] == _u for r in table(db, 'main_units_tables')), _u
+    add('factionwide_recruitment_unit_exclusions_units_sets_junctions_tables', set=EXCLUSION_SET, unit=_u)
+loc['campaign_localised_strings_string_druchii_cult_no_khaine_ror'] = (
+    '[[col:red]]This regiment serves Khaine, not the Cult of Pleasure.[[/col]]')
 add('faction_factionwide_recruitment_unit_exclusions_set_junctions_tables', faction=FACTION, set=EXCLUSION_SET)
 loc['campaign_localised_strings_string_druchii_cult_no_executioners'] = (
     '[[col:red]]The Cult of Pleasure does not raise Executioners.[[/col]]')
@@ -1032,10 +1041,11 @@ for option, value in [('VAR_CHANCE', '100'), ('GEN_TARGET_NONE', '')]:
         target='default')
 
 # --------------------------------------------------------------------------
-# 21. Cultist garrisons: Pleasure Cult buildings add Devotees, Witch Elves and Daemonettes
+# 21. Cultist garrisons: Pleasure Cult buildings add Devotees, Anointed Blade Maidens and Daemonettes
 # --------------------------------------------------------------------------
 # Settlement garrisons come from the shared Dark Elf settlement and walls chains (no faction column,
-# and no effect can add garrison units), so those stay. The Pleasure Cult chain is in practice the
+# and no effect can add garrison units); since 2026-12-11 the Cult has its own copies of those chains with
+# cultist garrisons (section 43). The Pleasure Cult chain is in practice the
 # Cult's own (plus its separatists and Ssildra Tor), so its levels get cultist garrison units on top
 # (add-only rows). The Conscription Halls and the Dread Manse give no garrison units in vanilla.
 def garrison_group(key, unit):
@@ -1047,8 +1057,12 @@ def garrison_group(key, unit):
 
 G_DEVOTEES = garrison_group('druchii_cult_garrison_devotees', 'wh3_dlc27_sla_inf_devotees_of_slaanesh')
 G_DEVOTEES_XBOW = garrison_group('druchii_cult_garrison_devotees_crossbows', 'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows')
-G_WITCH_ELVES = 'wh2_main_def_inf_witch_elves_0'        # vanilla groups
-G_DAEMONETTES = 'wh3_main_sla_inf_daemonette_0'
+# 2026-12-11 (author): the Cult's own copies (Anointed Blade Maidens, Daemonettes; cult_unit_copies.py) instead of
+# CA's groups wh2_main_def_inf_witch_elves_0 / wh3_main_sla_inf_daemonette_0 (units the Cult can't recruit).
+# Reverse: point these two back at those vanilla group keys. Log: docs/COP_GARRISON_LOG.md.
+from cult_unit_copies import COPIES as _GARRISON_COPIES
+G_WITCH_ELVES = garrison_group('druchii_cult_garrison_blade_maidens', _GARRISON_COPIES['wh2_main_def_inf_witch_elves_0'])
+G_DAEMONETTES = garrison_group('druchii_cult_garrison_daemonettes', _GARRISON_COPIES['wh3_main_sla_inf_daemonette_0'])
 CULT_GARRISONS = {
     1: [G_DEVOTEES],
     2: [G_DEVOTEES, G_DEVOTEES],
@@ -1217,7 +1231,7 @@ for gr in table(db, 'campaign_group_rituals_tables'):
 #   effect_swap = {vanilla effect: (new effect, new scope)} keeps the value.
 # --------------------------------------------------------------------------
 def cult_chain_copy(vanilla, cult, garrison_swap=None, unit_swap=None, names=None, short_texts=None,
-                    units=None, effect_swap=None):
+                    units=None, effect_swap=None, garrisons=None):
     rc = lambda v: v.replace(vanilla, cult, 1) if isinstance(v, str) and v.startswith(vanilla + '_') else v
     for r in table(db, 'building_chains_tables'):
         if r['key'] == vanilla:
@@ -1266,7 +1280,26 @@ def cult_chain_copy(vanilla, cult, garrison_swap=None, unit_swap=None, names=Non
             if (building, unit) not in seen:      # CA lists a few units twice on one level
                 seen.add((building, unit))
                 add('building_units_allowed_tables', **dict(r, building=building, unit=unit, key=new_key(building + unit, taken)))
+    if garrisons is not None:
+        # garrisons = {cult level: [(unit, count), ...]} (the level's own group) or {cult level: group key}
+        # (shares that group); replaces the vanilla garrison rows (section 43).
+        vanilla_levels = {rc(r['building_level']) for r in table(db, 'building_level_armed_citizenry_junctions_tables')
+                          if r['building_level'].startswith(vanilla + '_')}
+        assert set(garrisons) == vanilla_levels, (sorted(garrisons), sorted(vanilla_levels))
+        for level, comp in garrisons.items():
+            group = comp if isinstance(comp, str) else level
+            if not isinstance(comp, str):
+                add('armed_citizenry_unit_groups_tables', unit_group=group)
+                for unit, count in comp:
+                    for n in range(count):
+                        add('armed_citizenry_units_to_unit_groups_junctions_tables', unit=unit, unit_group=group,
+                            priority=GARRISON_PRIORITY[unit],
+                            id=zlib.crc32(f'druchii_cult_garrison_{group}_{unit}_{n}'.encode()) & 0x7fffffff)
+            add('building_level_armed_citizenry_junctions_tables', building_level=level, unit_group=group,
+                id=zlib.crc32(f'druchii_cult_garrison_level_{level}'.encode()) & 0x7fffffff)
     for r in table(db, 'building_level_armed_citizenry_junctions_tables'):
+        if garrisons is not None:
+            break
         if r['building_level'].startswith(vanilla + '_'):
             group = rc(r['unit_group'])
             if group == r['unit_group']:          # a shared group (not named after the level): keep it
@@ -1310,7 +1343,10 @@ def cult_chain_copy(vanilla, cult, garrison_swap=None, unit_swap=None, names=Non
 
 cult_chain_copy('wh2_main_def_defence_major', 'druchii_cult_defence_major',
                 garrison_swap={'wh2_main_def_inf_shades_0': 'wh3_dlc27_sla_inf_devotees_of_slaanesh',
-                               'wh2_main_def_inf_shades_1': 'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows'})
+                               'wh2_main_def_inf_shades_1': 'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows',
+                               # 2026-12-11 (author, seen in Quintex): the Cult's shieldless Darkshards instead of
+                               # CA's Darkshards (Shields). Reverse: delete this line. Log: docs/COP_GARRISON_LOG.md.
+                               'wh2_main_def_inf_darkshards_1': _GARRISON_COPIES['wh2_main_def_inf_darkshards_0']})
 cult_chain_copy('wh2_main_def_beasts', 'druchii_cult_beasts',
                 # Kharibdyss dropped (user 2026-11-26: not in the Cult's roster; also excluded, section 8).
                 unit_swap={'wh2_main_def_inf_harpies': FURIES, 'wh2_main_def_mon_black_dragon': PREYTON,
@@ -1321,6 +1357,13 @@ cult_chain_copy('wh2_main_def_beasts', 'druchii_cult_beasts',
                 short_texts={
                     'druchii_cult_beasts_1': "Daemonic Furies of the Dark Prince gather to roost above the Cult's temples.",
                     'druchii_cult_beasts_3': "The Cult's Beastmasters break the monstrous Preytons to Slaanesh's will."})
+# 2026-12-11 (author): Slaanesh's monster-chain picture (Sensuous Caress, the chain that recruits Preytons) on all
+# three Cult levels instead of CA's Dark Elf dragon (dark_elves_beasts). Reverse: delete these lines.
+BEASTS_ICON = 'slaanesh_military_support_sensuous_caress'
+_beasts_rows = [r for r in out_tables['building_culture_variants_tables'] if r['building'].startswith('druchii_cult_beasts_')]
+assert len({r['building'] for r in _beasts_rows}) == 3 and all(r['icon'] == 'dark_elves_beasts' for r in _beasts_rows), _beasts_rows
+for _r in _beasts_rows:
+    _r['icon'] = BEASTS_ICON
 # 25d (2026-11-28, removed the same day): a Cult copy of the Sorcery chain (Sorceress' Abode) with its own
 #     Sorceress recruitment effect made the Abode disappear for the Cult in game (author), so it's gone;
 #     the vanilla Abode stays. The disabled lores (section 16) aren't permitted for the Cult anyway.
@@ -1925,14 +1968,16 @@ add('unit_set_unit_ability_junctions_tables', **dict(_frenzy, key=DM_FRENZY_DEPR
 add('effect_bonus_value_unit_set_unit_ability_junctions_tables', bonus_value_id='enable', effect=DM_FRENZY,
     unit_set_ability=DM_FRENZY_DEPRAVED)
 loc[f'effects_description_{DM_FRENZY}'] = 'Passive ability: "Frenzy" for Devotees of Slaanesh and Depraved Cultists units'
-# The Cult's own tech tree (Druchii_Tech-Tree_MOD, cult_tech_tree.py, 2026-12-10): its Depraved Cultists set is empty in that
-# pack (the unit lives here); the members are added here, with the set row identical to that pack's.
+# The Cult's own tech tree (Druchii_Tech-Tree_MOD, cult_tech_tree.py, 2026-12-10): its sets of the Cult's own units (Depraved
+# Cultists and the unit copies, cult_unit_copies.COPIES) are empty in that pack (the units live here); the members are
+# added here, with the set row identical to that pack's.
 from cult_tech_tree import CULT_SET_MEMBERS
+from cult_unit_copies import COPIES as _TREE_COPIES
 for _set, _members in CULT_SET_MEMBERS.items():
     add('unit_sets_tables', key=_set, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
         max_unit_exp_level_inclusive=-1, special_category='')
     for _u in _members:
-        assert _u == DEPRAVED, _u
+        assert _u == DEPRAVED or _u in _TREE_COPIES.values(), _u
         add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
             unit_record=_u, unit_set=_set)
 print('Depraved Cultists:', DEPRAVED)
@@ -2087,7 +2132,292 @@ loc[f'unit_description_historical_texts_text_{BM_LONG}'] = (
     "Once they danced for the Lord of Murder. Now they dance for Morathi, and for the Prince who whispers behind her. "
     "The Anointed Blade Maidens are the Cult's chosen warrior-priestesses, anointed with the oils of its temples and "
     "taught that pain, given or taken, is only another kind of pleasure. They fight half-naked and laughing, their "
-    "envenomed blades a blur, and the deeper they are cut the more eagerly they press on.")
+    "consecrated blades a blur, and the deeper they are cut the more eagerly they press on. In the thick of battle "
+    "they open themselves to the Prince's daemons, and for a few heartbeats something far older fights in their skin.")
+
+# v3 (author 2026-12-10): no Poisoned Attacks (their own copy of the weapon), and Possession: Witchbrew's timing
+# (active, self, one use, 24 s) with its own icon (CA's Daemonic Possession) and Slaanesh-daemon buffs (Daemonettes:
+# fast, armour-piercing, hard to hurt). Magical Attacks only while possessed (author): the phase's imbue_magical.
+BM_WEAPON = 'druchii_cult_def_dual_swords_anointed_blade_maidens'
+_w_src = _we_land['primary_melee_weapon']
+_w_row = next((r for r in out_tables.get('melee_weapons_tables', []) if r['key'] == _w_src), None)     or next(r for r in table(db, 'melee_weapons_tables') if r['key'] == _w_src)
+assert _w_row['contact_phase'] == 'wh_main_unit_contact_poison' and not _w_row['is_magical'], _w_row
+add('melee_weapons_tables', **dict(_w_row, key=BM_WEAPON, contact_phase=''))
+_we_land['primary_melee_weapon'] = BM_WEAPON
+POSSESSION = 'druchii_cult_unit_abilities_possession'
+POSSESSION_STATS = [                                    # (stat, value, how)
+    ('scalar_speed', 1.25, 'mult'),                     # speed +25%
+    ('scalar_charge_speed', 1.25, 'mult'),
+    ('stat_melee_damage_base', 1.5, 'mult'),            # base damage +50% (author 2026-12-11)
+    ('stat_melee_damage_ap', 2.0, 'mult'),              # armour-piercing damage x2 (author 2026-12-11; was x1.5)
+    ('stat_resistance_physical', 10.0, 'add'),          # physical resistance 20% -> 30%
+    ('stat_resistance_all', 15.0, 'add'),               # ward save 15%
+]
+POSSESSION_ATTRS = ['unbreakable', 'fatigue_immune']    # fatigue_immune = Perfect Vigour
+_WB = 'wh3_dlc24_unit_abilities_witchbrew'
+_uids = {r['unique_id'] for r in table(db, 'unit_special_abilities_tables')} |     {r['unique_id'] for r in out_tables.get('unit_special_abilities_tables', [])}
+_uid = zlib.crc32(POSSESSION.encode()) & 0x7fffffff
+while _uid in _uids:
+    _uid += 1
+add('unit_abilities_tables', **dict(next(r for r in table(db, 'unit_abilities_tables') if r['key'] == _WB),
+                                    key=POSSESSION, icon_name='wh3_main_army_abilities_daemonic_possession'))
+add('unit_special_abilities_tables', **dict(next(r for r in table(db, 'unit_special_abilities_tables') if r['key'] == _WB),
+                                            key=POSSESSION, unique_id=_uid))
+_link = next(r for r in table(db, 'special_ability_to_special_ability_phase_junctions_tables') if r['special_ability'] == _WB)
+add('special_ability_phases_tables', **dict(next(r for r in table(db, 'special_ability_phases_tables') if r['id'] == _link['phase']),
+                                            id=POSSESSION, imbue_magical=True))
+add('special_ability_to_special_ability_phase_junctions_tables', **dict(_link, special_ability=POSSESSION, phase=POSSESSION))
+for _r in table(db, 'special_ability_to_auto_deactivate_flags_tables'):
+    if _r['special_ability'] == _WB:
+        add('special_ability_to_auto_deactivate_flags_tables', **dict(_r, special_ability=POSSESSION))
+for _stat, _value, _how in POSSESSION_STATS:
+    add('special_ability_phase_stat_effects_tables', phase=POSSESSION, stat=_stat, value=_value, how=_how)
+for _attr in POSSESSION_ATTRS:
+    add('special_ability_phase_attribute_effects_tables', phase=POSSESSION, attribute=_attr, attribute_type='positive')
+add('land_units_to_unit_abilites_junctions_tables', ability=POSSESSION, land_unit=_we_copy, culture='*')
+loc[f'unit_abilities_onscreen_name_{POSSESSION}'] = 'Possession'
+loc[f'unit_abilities_tooltip_text_{POSSESSION}'] = (
+    "The Maidens open themselves to the Prince's daemons. For a short while they move faster, cut deeper, strike "
+    "with daemonic power and neither tire nor break, and wounds that would fell them slide off flesh that is no longer only theirs.")
+loc[f'special_ability_phases_onscreen_name_{POSSESSION}'] = 'Possessed!'
+
+# Brides of Ecstasy (author 2026-12-11): the Cult's Sisters of Slaughter copy. Name, Cult texts; the whip's poison
+# becomes CA's Charmed contact effect (the Exalted Daemonettes' claws: melee attack -8 for 10 s); Trial of Blades
+# (Khaine's arena) becomes Exquisite Torment, an Allure of Slaanesh-style passive (enemies close by lose leadership
+# and melee defence); and an active Dance of the Seven Veils (Witchbrew's timing: one use, 24 s): they become hard
+# to touch while every enemy around them falters.
+BRIDES_OF_ECSTASY = 'Brides of Ecstasy'
+_si_copy = UNIT_COPIES[SISTERS]
+loc[f'land_units_onscreen_name_{_si_copy}'] = BRIDES_OF_ECSTASY
+_k = 'effects_description_druchii_cult_effect_unit_cap_' + _si_copy[len('druchii_cult_'):]
+assert loc[_k].endswith('Sisters of Slaughter'), loc[_k]
+loc[_k] = loc[_k].replace('Sisters of Slaughter', BRIDES_OF_ECSTASY)
+_si_land = next(r for r in out_tables['land_units_tables'] if r['key'] == _si_copy)
+BE_SHORT = 'druchii_cult_unit_short_text_inf_brides_of_ecstasy'
+BE_LONG = 'druchii_cult_unit_long_text_inf_brides_of_ecstasy'
+add('unit_description_short_texts_tables', key=BE_SHORT)
+add('unit_description_historical_texts_tables', key=BE_LONG)
+_si_land.update(short_description_text=BE_SHORT, historical_description_text=BE_LONG)
+loc[f'unit_description_short_texts_text_{BE_SHORT}'] = (
+    'Dancers of the temple pits who fight with lash and buckler; their foes forget to strike back.')
+loc[f'unit_description_historical_texts_text_{BE_LONG}'] = (
+    "In the pleasure-pits beneath the Cult's temples the Brides of Ecstasy dance for Morathi's court, and those who "
+    "are thrown in with them rarely know whether they scream from pain or from delight. The Brides fight as they "
+    "dance: barely touched, never hurried, their silken lashes leaving foes dazed and aching for the next stroke. "
+    "Where they stand, the line holds, for no one who has seen them dance can bear to look away.")
+# the whip: no poison, CA's Charmed instead
+BE_WEAPON = 'druchii_cult_def_sisters_of_slaughter_silken_lash'
+_w_src = _si_land['primary_melee_weapon']
+_w_row = next((r for r in out_tables.get('melee_weapons_tables', []) if r['key'] == _w_src), None) \
+    or next(r for r in table(db, 'melee_weapons_tables') if r['key'] == _w_src)
+assert _w_row['contact_phase'] == 'wh_main_unit_contact_poison', _w_row
+add('melee_weapons_tables', **dict(_w_row, key=BE_WEAPON, contact_phase='wh2_dlc11_unit_contact_charmed'))
+_si_land['primary_melee_weapon'] = BE_WEAPON
+# Trial of Blades -> Exquisite Torment
+_rows = out_tables['land_units_to_unit_abilites_junctions_tables']
+_n = len(_rows)
+_rows[:] = [r for r in _rows if not (r['land_unit'] == _si_copy and r['ability'] == 'wh2_dlc10_unit_passive_the_trial_of_blades')]
+assert _n - len(_rows) == 1, _n - len(_rows)
+_V_UA = {r['key']: r for r in table(db, 'unit_abilities_tables')}
+_V_USA = {r['key']: r for r in table(db, 'unit_special_abilities_tables')}
+_V_PH = {r['id']: r for r in table(db, 'special_ability_phases_tables')}
+_V_J = table(db, 'special_ability_to_special_ability_phase_junctions_tables')
+def _uid_for(key):
+    taken = {r['unique_id'] for r in _V_USA.values()} | {r['unique_id'] for r in out_tables.get('unit_special_abilities_tables', [])}
+    u = zlib.crc32(key.encode()) & 0x7fffffff
+    while u in taken:
+        u += 1
+    return u
+def _phase(key, template, stats, attrs=(), **override):
+    add('special_ability_phases_tables', **dict(_V_PH[template], id=key, **override))
+    for _stat, _value, _how in stats:
+        add('special_ability_phase_stat_effects_tables', phase=key, stat=_stat, value=_value, how=_how)
+    for _attr in attrs:
+        add('special_ability_phase_attribute_effects_tables', phase=key, attribute=_attr, attribute_type='positive')
+TORMENT = 'druchii_cult_unit_passive_exquisite_torment'
+TORMENT_RANGE = 20.0                                    # Allure of Slaanesh: 35 m; the Brides' reach is close combat
+TORMENT_STATS = [('stat_morale', -6.0, 'add'), ('stat_melee_defence', -6.0, 'add')]
+_ALLURE = 'wh3_main_lord_passive_allure_of_slaanesh'
+add('unit_abilities_tables', **dict(_V_UA[_ALLURE], key=TORMENT, requires_effect_enabling=False, is_unit_upgrade=False,
+                                    icon_name='wh3_main_spell_slaanesh_lash_of_slaanesh'))
+add('unit_special_abilities_tables', **dict(_V_USA[_ALLURE], key=TORMENT, unique_id=_uid_for(TORMENT), effect_range=TORMENT_RANGE))
+_link = next(j for j in _V_J if j['special_ability'] == _ALLURE)
+_phase(TORMENT, _link['phase'], TORMENT_STATS)
+add('special_ability_to_special_ability_phase_junctions_tables', **dict(_link, special_ability=TORMENT, phase=TORMENT))
+add('land_units_to_unit_abilites_junctions_tables', ability=TORMENT, land_unit=_si_copy, culture='*')
+loc[f'unit_abilities_onscreen_name_{TORMENT}'] = 'Exquisite Torment'
+loc[f'unit_abilities_tooltip_text_{TORMENT}'] = (
+    "Every kiss of the Brides' lashes is agony and delight at once. Foes who fight them lose their nerve and their guard.")
+loc[f'special_ability_phases_onscreen_name_{TORMENT}'] = 'Exquisite Torment'
+# Dance of the Seven Veils: Witchbrew's timing; self phase + enemies-around phase (Plaguereaper's layout)
+DANCE = 'druchii_cult_unit_abilities_dance_of_the_seven_veils'
+DANCE_RANGE = 25.0
+DANCE_SELF = [('stat_melee_defence', 15.0, 'add'), ('stat_missile_block_chance', 25.0, 'add')]
+DANCE_ENEMY = [('stat_morale', -8.0, 'add'), ('stat_melee_attack', -6.0, 'add')]
+_WB = 'wh3_dlc24_unit_abilities_witchbrew'
+_PR = _V_USA['wh3_dlc29_item_abilities_plaguereaper']
+add('unit_abilities_tables', **dict(_V_UA[_WB], key=DANCE, icon_name='wh3_dlc27_lord_abilities_the_dance_of_dreaming'))
+add('unit_special_abilities_tables', **dict(_V_USA[_WB], key=DANCE, unique_id=_uid_for(DANCE), effect_range=DANCE_RANGE,
+                                            num_effected_enemy_units=-1, update_targets_every_frame=True,
+                                            always_affect_self=True, targetting_aoe=_PR['targetting_aoe']))
+_wb_link = next(j for j in _V_J if j['special_ability'] == _WB)
+_phase(DANCE, _wb_link['phase'], DANCE_SELF)
+add('special_ability_to_special_ability_phase_junctions_tables', **dict(_wb_link, special_ability=DANCE, phase=DANCE, order=1))
+DANCE_HEX = DANCE + '_enemies'
+_phase(DANCE_HEX, _link['phase'], DANCE_ENEMY, duration=_V_PH[_wb_link['phase']]['duration'])
+add('special_ability_to_special_ability_phase_junctions_tables', order=2, phase=DANCE_HEX, special_ability=DANCE,
+    target_self=False, target_friends=False, target_enemies=True)
+add('land_units_to_unit_abilites_junctions_tables', ability=DANCE, land_unit=_si_copy, culture='*')
+loc[f'unit_abilities_onscreen_name_{DANCE}'] = 'Dance of the Seven Veils'
+loc[f'unit_abilities_tooltip_text_{DANCE}'] = (
+    "The Brides shed veil after veil as they dance. Blows slide past them, and every foe nearby falters, "
+    "unable to tear their eyes away.")
+loc[f'special_ability_phases_onscreen_name_{DANCE}'] = 'Seven Veils!'
+loc[f'special_ability_phases_onscreen_name_{DANCE_HEX}'] = '[[col:red]]Entranced![[/col]]'
+print('Brides of Ecstasy:', _si_copy)
+
+# The Cult's medicine chain (author 2026-12-11: building trees should name the Blade Maidens and Brides): CA's
+# Herb Gatherer's Camp -> Exotic Hothouse -> Alchemy Workshop is shared by every Dark Elf faction, and its unit lines
+# say Witch Elves and Sisters of Slaughter. A Cult-only copy of the chain (same levels, costs, slots and effects; the
+# Coven House pattern: vanilla levels disabled for the Cult, the copy disabled for everyone else) whose three unit
+# effects are copies on the tech tree's Blade Maidens + Brides set (cult_tech_tree, filled in section 36c); the
+# Alchemy Workshop's Death Hag recruit rank goes to the Cultist (the Cult's Death Hag, section 17).
+from cult_tech_tree import S as _TS
+VANILLA_MEDICINE = 'wh2_main_def_resource_medicine'
+CULT_MEDICINE = 'druchii_cult_resource_medicine'
+CULT_BRIDES_SET = _TS + 'cult_brides'
+MEDICINE_EFFECTS = {   # vanilla effect -> (Cult effect, text)
+    'wh2_main_effect_building_recruitment_cost_reduction_def_resource_medicine':
+        ('druchii_cult_effect_building_recruitment_cost_brides', 'Recruitment cost: %+n% for Anointed Blade Maidens and Brides of Ecstasy units'),
+    'wh2_main_effect_building_unit_xp_levels_def_resource_medicine':
+        ('druchii_cult_effect_building_unit_xp_levels_brides', 'Recruit rank: %+n for Anointed Blade Maidens and Brides of Ecstasy units'),
+    'wh2_main_effect_buildling_upkeep_reduction_def_resource_medicine':
+        ('druchii_cult_effect_building_upkeep_brides', 'Upkeep: %+n% for Anointed Blade Maidens and Brides of Ecstasy units'),
+}
+_eff_rows = {r['effect']: r for r in table(db, 'effects_tables')}
+_bonus_ids = {}
+for r in table(db, 'effect_bonus_value_ids_unit_sets_tables'):
+    if r['effect'] in MEDICINE_EFFECTS:
+        _bonus_ids.setdefault(r['effect'], set()).add(r['bonus_value_id'])
+for _v, (_c, _txt) in MEDICINE_EFFECTS.items():
+    add('effects_tables', **dict(_eff_rows[_v], effect=_c))
+    assert len(_bonus_ids[_v]) == 1, _bonus_ids[_v]
+    add('effect_bonus_value_ids_unit_sets_tables', bonus_value_id=_bonus_ids[_v].pop(), effect=_c, unit_set=CULT_BRIDES_SET)
+    loc[f'effects_description_{_c}'] = _txt
+_rm = lambda v: v.replace(VANILLA_MEDICINE, CULT_MEDICINE, 1) if isinstance(v, str) and v.startswith(VANILLA_MEDICINE + '_') else v
+for r in table(db, 'building_chains_tables'):
+    if r['key'] == VANILLA_MEDICINE:
+        add('building_chains_tables', **dict(r, key=CULT_MEDICINE))
+for r in table(db, 'building_levels_tables'):
+    if r['chain'] == VANILLA_MEDICINE:
+        add('building_levels_tables', **dict(r, level_name=_rm(r['level_name']), chain=CULT_MEDICINE))
+for r in table(db, 'building_upgrades_junction_tables'):
+    if r['from'].startswith(VANILLA_MEDICINE + '_'):
+        add('building_upgrades_junction_tables', **{'from': _rm(r['from']), 'to': _rm(r['to'])})
+for r in table(db, 'building_chain_availability_sets_tables'):
+    if r['building_chain'] == VANILLA_MEDICINE and r['id'] == 'wh2_main_bas_def':
+        add('building_chain_availability_sets_tables', **dict(r, building_chain=CULT_MEDICINE))
+for t, col in [('building_chain_set_items_tables', 'chain'), ('building_set_to_building_junctions_tables', 'building_chain'),
+               ('cai_construction_system_building_values_tables', 'building_chain')]:
+    for r in table(db, t):
+        if r[col] == VANILLA_MEDICINE:
+            add(t, **dict(r, **{col: CULT_MEDICINE}))
+_n_var = 0
+for r in table(db, 'building_culture_variants_tables'):
+    if r['building'].startswith(VANILLA_MEDICINE + '_'):
+        assert r['faction'] == '' and not r['disables'], r
+        _new = _rm(r['building'])
+        add('building_culture_variants_tables', **dict(r, faction=FACTION, disables=True))           # vanilla off for the Cult
+        add('building_culture_variants_tables', **dict(r, building=_new, disables=True))             # copy off for others
+        add('building_culture_variants_tables', **dict(r, building=_new, faction=FACTION, disables=False))
+        _name = loc_vanilla[f"building_culture_variants_name_{r['building']}"]
+        loc[f"building_culture_variants_name_{_new}"] = _name
+        loc[f"building_culture_variants_name_{_new}{FACTION}"] = _name
+        _n_var += 1
+assert _n_var == 3, _n_var
+for r in table(db, 'building_effects_junction_tables'):
+    if r['building'].startswith(VANILLA_MEDICINE + '_'):
+        _e = MEDICINE_EFFECTS.get(r['effect'], (r['effect'],))[0]
+        if _e == 'wh2_main_effect_agent_recruitment_xp_def_death_hag':        # the Cult has the Cultist instead
+            _e = 'wh3_main_effect_agent_recruitment_xp_sla_cultist'
+        add('building_effects_junction_tables', **dict(r, building=_rm(r['building']), effect=_e))
+assert not any(r['building'].startswith(VANILLA_MEDICINE + '_') for r in table(db, 'building_units_allowed_tables'))
+print('Cult medicine chain:', CULT_MEDICINE)
+
+# The Cult's own landmarks (author 2026-12-11): instead of Hellebron's Palace (Har Ganeth) and the Dark Elves' Warden's
+# Tower (Tor Yvresse), the Cult builds The Rapture Pits and The Veiled Pavilion in the same landmark slots. Each is a
+# one-level chain copied from the vanilla one (cost, time, settlement level, one per world, slot set, AI values),
+# with the vanilla landmark disabled for the Cult and the Cult one disabled for everyone else (Coven House pattern).
+# Effects: CA's (effect, scope) pairs as CA's own buildings use them; damaged = half (whole numbers), ruined = 0.
+_FS, _FF, _PP = 'faction_to_faction_own_unseen', 'faction_to_force_own', 'province_to_province_own_unseen'
+# 2026-12-11 (author): Ghrond's levies. While the Cult owns Ghrond (Morathi's own city) with its Convent of Sorcery
+# standing: faction limit +9 Coven Guard, +6 Bleakswords, +6 Darkshards. The levy caps are set by the campaign script
+# (druchii_cult_recruitment.lua, GHROND_LEVY_BONUS), so this effect is the tooltip line only (a copy of CA's dummy
+# text effect, no bonus value), on CA's Dark Elf Convent levels for the Cult only (IsFactionMorathi, as section 23).
+# (First on the Rapture Pits, Har Ganeth, the same day; moved by the author.) Reverse: drop this and the Lua part.
+GHROND_LEVY_TEXT = 'druchii_cult_effect_ghrond_levies'
+add('effects_tables', **dict(next(r for r in table(db, 'effects_tables')
+                                  if r['effect'] == 'wh3_main_ritual_def_slave_action_1_reward_dummy'),
+                             effect=GHROND_LEVY_TEXT, icon='unit_capacity.png', icon_negative='unit_capacity.png'))
+loc[f'effects_description_{GHROND_LEVY_TEXT}'] = (
+    'Faction limit while the Cult holds Ghrond: +9 Coven Guard, +6 Bleakswords, +6 Darkshards')
+for _lvl in ('wh2_main_special_ghrond_convent_of_sorcery_1', 'wh2_main_special_ghrond_convent_of_sorcery_2'):
+    assert any(r['level_name'] == _lvl for r in table(db, 'building_levels_tables')), _lvl
+    add('building_effects_junction_tables', building=_lvl, effect=GHROND_LEVY_TEXT, effect_scope=_FS, value=2.0,
+        value_damaged=1.0, value_ruined=0.0, context_requirement='IsFactionMorathi')
+CULT_LANDMARKS = {
+    'wh2_main_special_har_ganeth_hellebron_palace': dict(
+        key='druchii_cult_special_har_ganeth_rapture_pits', name='The Rapture Pits',
+        icon='slaanesh_military_support_devine_circus',
+        lore=("Hellebron's killing-floors now host other rites. In the Rapture Pits the Brides of Ecstasy dance and the "
+              "Blade Maidens are anointed, and the screams that rise from them are not all of pain."),
+        effects=[('druchii_cult_effect_building_recruitment_cost_brides', _PP, -30.0),
+                 ('druchii_cult_effect_building_unit_xp_levels_brides', _PP, 3.0),
+                 ('druchii_cult_effect_building_upkeep_brides', _FF, -5.0),
+                 ('wh3_main_effect_agent_cap_increase_sla_cultist', _FS, 1.0),
+                 ('wh3_main_effect_corruption_slaanesh_buildings', 'region_to_province_own_unseen', 5.0),
+                 ('wh3_main_effect_economy_gdp_mod_slaves', 'region_to_region_own_text', 15.0),
+                 ('wh_main_effect_public_order_base', _PP, 10.0)]),
+    'wh2_main_special_yvresse_amphitheatre_def': dict(
+        key='druchii_cult_special_tor_yvresse_veiled_pavilion', name='The Veiled Pavilion',
+        icon='slaanesh_military_scented_pavilion',
+        lore=("Yvresse's mists have been woven into dream-silk. Behind its veils Morathi's sorceresses keep court on "
+              "Ulthuan's own shore, and envoys of every realm come to bargain, and to linger."),
+        effects=[('wh2_main_effect_agent_cap_increase_def_sorceress', _FS, 1.0),
+                 ('wh2_main_effect_agent_recruitment_xp_def_sorceress', _PP, 3.0),
+                 ('wh3_main_effect_winds_of_magic_pool_cap', 'building_to_force_in_region_and_adjacent_regions', 15.0),
+                 ('wh_main_faction_political_diplomacy_mod', 'building_to_faction_own', 10.0),
+                 ('wh_main_effect_public_order_base', _PP, 10.0)]),
+}
+_proven = {(r['effect'], r['effect_scope']) for r in table(db, 'building_effects_junction_tables')}
+for _van, _lm in CULT_LANDMARKS.items():
+    _new = _lm['key']
+    _lvl = next(r for r in table(db, 'building_levels_tables') if r['level_name'] == _van)
+    assert _lvl['chain'] == _van and sum(r['chain'] == _van for r in table(db, 'building_levels_tables')) == 1, _van
+    add('building_chains_tables', **dict(next(r for r in table(db, 'building_chains_tables') if r['key'] == _van), key=_new))
+    add('building_levels_tables', **dict(_lvl, level_name=_new, chain=_new))
+    for r in table(db, 'building_chain_availability_sets_tables'):
+        if r['building_chain'] == _van and r['id'] == 'wh2_main_bas_def':
+            add('building_chain_availability_sets_tables', **dict(r, building_chain=_new))
+    for t, col in [('building_chain_set_items_tables', 'chain'), ('building_set_to_building_junctions_tables', 'building_chain'),
+                   ('cai_construction_system_building_values_tables', 'building_chain')]:
+        for r in table(db, t):
+            if r[col] == _van:
+                add(t, **dict(r, **{col: _new}))
+    _var = [r for r in table(db, 'building_culture_variants_tables') if r['building'] == _van]
+    assert len(_var) == 1 and _var[0]['faction'] == '' and not _var[0]['disables'], _var
+    _v = dict(_var[0], icon=_lm['icon'], short_description=_new)
+    add('building_culture_variants_tables', **dict(_var[0], faction=FACTION, disables=True))      # vanilla off for the Cult
+    add('building_culture_variants_tables', **dict(_v, building=_new, disables=True))              # Cult's off for others
+    add('building_culture_variants_tables', **dict(_v, building=_new, faction=FACTION, disables=False))
+    loc[f'building_culture_variants_name_{_new}'] = _lm['name']
+    loc[f'building_culture_variants_name_{_new}{FACTION}'] = _lm['name']
+    loc[f'building_short_description_texts_short_description_{_new}'] = _lm['lore']
+    for _eff, _scope, _value in _lm['effects']:
+        assert (_eff, _scope) in _proven or _eff.startswith('druchii_cult_'), (_eff, _scope)
+        add('building_effects_junction_tables', building=_new, effect=_eff, effect_scope=_scope, value=_value,
+            value_damaged=float(int(_value / 2)), value_ruined=0.0, context_requirement='')
+    print('Cult landmark:', _lm['name'], _new)
 _we_variant = next(r for r in out_tables['unit_variants_tables'] if r['unit'] == _we_copy)
 _we_variant['unit_card'] = _we_copy
 for _folder in ('icons', 'infopics'):
@@ -2104,6 +2434,150 @@ for _k in ('effects_description_druchii_cult_effect_unit_cap_dreadspears',
     assert 'Dreadspears' in loc[_k], _k
     loc[_k] = loc[_k].replace('Dreadspears', COVEN_GUARD)
 print('Coven Guard:', UNIT_COPIES[DREADSPEARS])
+# Coven Guard stats (author 2026-12-11): the Cult's specialists, halfway between CA's Dreadspears and the High Elves'
+# Silverin Guard in stats and in cost/upkeep (rounded). Keeps the Dreadspears' anti-large charge defence and charge
+# reflection, their shield and formation. Own weapon copy for the spear values. Reverse: delete this block.
+COVEN_GUARD_STATS = dict(armour='wh2_main_plate_55', melee_attack=27, melee_defence=42, morale=70, charge_bonus=6,
+                         bonus_hit_points=57, damage_mod_magic=15)          # Dreadspears / Silverin: 40/75 plate,
+COVEN_GUARD_WEAPON = dict(damage=21, ap_damage=7, bonus_v_large=17)        # 26/28, 42/42, 66/75, 8/4, 55/60, 0/30;
+COVEN_GUARD_COST = dict(recruitment_cost=650, upkeep_cost=163, multiplayer_cost=650)   # spear 19/24, 6/8, 14/20;
+#                                                                             cost 450/850, upkeep 113/213
+_cg = UNIT_COPIES[DREADSPEARS]
+_cg_land = next(r for r in out_tables['land_units_tables'] if r['key'] == _cg)
+assert (_cg_land['armour'], _cg_land['melee_attack'], _cg_land['morale']) == ('wh2_main_plate_40', 26, 66), _cg_land
+_cg_land.update(COVEN_GUARD_STATS)
+_w_src = _cg_land['primary_melee_weapon']
+_w_row = next((r for r in out_tables.get('melee_weapons_tables', []) if r['key'] == _w_src), None)     or next(r for r in table(db, 'melee_weapons_tables') if r['key'] == _w_src)
+assert (_w_row['damage'], _w_row['ap_damage'], _w_row['bonus_v_large']) == (19, 6, 14), _w_row
+CG_WEAPON = 'druchii_cult_def_spear_coven_guard'
+add('melee_weapons_tables', **dict(_w_row, key=CG_WEAPON, **COVEN_GUARD_WEAPON))
+_cg_land['primary_melee_weapon'] = CG_WEAPON
+_cg_main = next(r for r in out_tables['main_units_tables'] if r['unit'] == _cg)
+assert (_cg_main['recruitment_cost'], _cg_main['upkeep_cost']) == (450, 113), _cg_main
+_cg_main.update(COVEN_GUARD_COST)
+for _r in out_tables.get('battle_currency_units_cost_values_tables', []):
+    if _r['item_type'] == _cg:
+        print('Coven Guard battle cost', _r['cost_value'], '->', float(COVEN_GUARD_COST['recruitment_cost']))
+        _r['cost_value'] = float(COVEN_GUARD_COST['recruitment_cost'])
+
+# --------------------------------------------------------------------------
+# 43. The Cult's own settlement and walls chains with cultist garrisons (author 2026-12-11)
+# --------------------------------------------------------------------------
+# A settlement's garrison is the sum of its buildings' garrison groups (no faction column), so the Cult got
+# CA's Dark Elf garrison (Dreadspears, shield Darkshards, Shades, Executioners, Dark Riders: units it can't
+# recruit). Same method as section 25: Cult-only copies of the major and minor settlement chains and of the
+# walls (minor and Norscan), the vanilla chains disabled for the Cult, the campaign script swapping the vanilla
+# buildings it owns or captures (same tier; the primary slot in place, as CA's Vermintide endgame does) and
+# swapping them back if another Dark Elf faction takes the settlement. The primary chains also need their slot
+# unlocks, city models, downgrade rows and AI synergies (cult_primary_extras). Garrisons keep CA's size per tier:
+# the Cult's Bleakswords and (shieldless) Darkshards as the line, Devotees and Depraved Cultists as the cult, and
+# a few specialists from tier 2-3 up (Coven Guard, Anointed Blade Maidens, Brides of Ecstasy, Daemonettes).
+# Dreadspears recruitment rows of the settlement levels are dropped (the Coven Guard come from the Halls).
+# Special settlements (Naggarond, Har Ganeth...) keep their vanilla chains and garrisons.
+# Reverse: delete this section and the Lua block "Cult settlement chains"; log docs/COP_GARRISON_LOG.md.
+G_BLEAK = _GARRISON_COPIES['wh2_main_def_inf_bleakswords_0']
+G_DARK = _GARRISON_COPIES['wh2_main_def_inf_darkshards_0']
+G_COVEN = _GARRISON_COPIES['wh2_main_def_inf_dreadspears_0']
+G_MAIDENS = _GARRISON_COPIES['wh2_main_def_inf_witch_elves_0']
+G_BRIDES = _GARRISON_COPIES['wh2_dlc10_def_inf_sisters_of_slaughter']
+G_DAEMON = _GARRISON_COPIES['wh3_main_sla_inf_daemonette_0']
+G_DEV, G_XBOW = DEVOTEES, 'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows'
+G_DEPRAVED = DEPRAVED
+# CA's priorities where the unit replaces one of theirs (Bleakswords 450, Darkshards 550, Shades 950,
+# Executioners 1200, Witch Elves 850)
+GARRISON_PRIORITY = {G_DEPRAVED: 400, G_BLEAK: 450, G_DEV: 500, G_DARK: 550, G_XBOW: 600, G_COVEN: 700,
+                     G_MAIDENS: 850, G_BRIDES: 950, G_DAEMON: 1200}
+_known = {r['unit'] for r in out_tables['main_units_tables']} | {r['unit'] for r in table(db, 'main_units_tables')}
+assert set(GARRISON_PRIORITY) <= _known, set(GARRISON_PRIORITY) - _known
+SETTLEMENT_GARRISONS = {
+    # vanilla: 2 Bleakswords, 1 Darkshards, 2 Dreadspears
+    'druchii_cult_settlement_minor_1': [(G_BLEAK, 2), (G_DARK, 1), (G_DEV, 1), (G_DEPRAVED, 1)],
+    # vanilla: 2 Bleakswords, 2 Darkshards, 2 Dreadspears
+    'druchii_cult_settlement_minor_2': [(G_BLEAK, 2), (G_DARK, 2), (G_DEV, 1), (G_DEPRAVED, 1)],
+    # vanilla: 2 Bleakswords, 2 Darkshards, 2 Dreadspears, 1 Witch Elves
+    'druchii_cult_settlement_minor_3': [(G_BLEAK, 2), (G_DARK, 2), (G_DEV, 1), (G_DEPRAVED, 1), (G_MAIDENS, 1)],
+    # vanilla: 3 Bleakswords, 3 Darkshards, 2 Dreadspears
+    'druchii_cult_settlement_major_1': [(G_BLEAK, 3), (G_DARK, 3), (G_DEV, 1), (G_DEPRAVED, 1)],
+    # vanilla: 3 Bleakswords, 3 Darkshards (shields), 4 Dreadspears
+    'druchii_cult_settlement_major_2': [(G_BLEAK, 3), (G_DARK, 3), (G_DEV, 2), (G_DEPRAVED, 1), (G_COVEN, 1)],
+    # vanilla: 3 Bleakswords, 4 Darkshards (shields), 3 Dreadspears, 1 Shades
+    'druchii_cult_settlement_major_3': [(G_BLEAK, 3), (G_DARK, 3), (G_DEV, 2), (G_XBOW, 1), (G_COVEN, 1), (G_MAIDENS, 1)],
+    # vanilla: 2 Bleakswords, 4 Darkshards (shields), 3 Dreadspears, 1 Shades, 1 Executioners
+    'druchii_cult_settlement_major_4': [(G_BLEAK, 2), (G_DARK, 3), (G_DEV, 2), (G_XBOW, 1), (G_COVEN, 1), (G_MAIDENS, 1),
+                                        (G_BRIDES, 1)],
+    # vanilla: 2 Bleakswords, 4 Darkshards (shields), 3 Dreadspears, 2 Shades, 1 Executioners
+    'druchii_cult_settlement_major_5': [(G_BLEAK, 2), (G_DARK, 3), (G_DEV, 2), (G_XBOW, 1), (G_COVEN, 1), (G_MAIDENS, 1),
+                                        (G_BRIDES, 1), (G_DAEMON, 1)],
+    # walls, vanilla: 2 Bleakswords, 2 Darkshards, 1 Dark Riders
+    'druchii_cult_defence_minor_1': [(G_BLEAK, 2), (G_DARK, 2), (G_DEPRAVED, 1)],
+    # walls, vanilla: 2 Bleakswords, 1 Darkshards, 2 Shades, 1 Dark Riders
+    'druchii_cult_defence_minor_2': [(G_BLEAK, 2), (G_DARK, 1), (G_XBOW, 1), (G_DEV, 1), (G_DEPRAVED, 1)],
+    # Norscan walls share the walls' level-1 group, as in vanilla
+    'druchii_cult_defence_norsca_1': 'druchii_cult_defence_minor_1',
+}
+# Counts per tier stay CA's
+for _lvl, _comp in SETTLEMENT_GARRISONS.items():
+    if not isinstance(_comp, str):
+        print('garrison', _lvl, sum(c for _, c in _comp))
+
+
+def cult_primary_extras(vanilla, cult):
+    """The rows a settlement / walls chain has that cult_chain_copy doesn't copy."""
+    rc = lambda v: v.replace(vanilla, cult, 1) if isinstance(v, str) and v.startswith(vanilla + '_') else v
+    for r in table(db, 'campaign_building_chain_slot_unlocks_tables'):
+        if r['building_chain'] == vanilla:
+            add('campaign_building_chain_slot_unlocks_tables', **dict(r, building_chain=cult))
+    for r in table(db, 'campaign_settlement_display_building_ids_tables'):
+        if r['building_level_key'].startswith(vanilla + '_'):
+            add('campaign_settlement_display_building_ids_tables', **dict(
+                r, building_level_key=rc(r['building_level_key']), key=rc(r['key'])))
+    for r in table(db, 'building_downgrade_junctions_tables'):
+        if r['from'].startswith(vanilla + '_'):
+            add('building_downgrade_junctions_tables', **{'from': rc(r['from']), 'to': rc(r['to'])})
+    for r in table(db, 'cai_construction_system_synergies_tables'):
+        if r['existing_building_chain_key'] == vanilla:
+            add('cai_construction_system_synergies_tables', **dict(
+                r, existing_building_chain_key=cult,
+                existing_building_level_inclusive_start=rc(r['existing_building_level_inclusive_start']),
+                existing_building_level_inclusive_end=rc(r['existing_building_level_inclusive_end'])))
+
+
+SETTLEMENT_COPIES = {'wh2_main_def_settlement_major': 'druchii_cult_settlement_major',
+                     'wh2_main_def_settlement_minor': 'druchii_cult_settlement_minor',
+                     'wh2_main_def_defence_minor': 'druchii_cult_defence_minor',
+                     'wh2_main_def_defence_norsca': 'druchii_cult_defence_norsca'}
+for _v, _c in SETTLEMENT_COPIES.items():
+    cult_chain_copy(_v, _c, unit_swap={'wh2_main_def_inf_dreadspears_0': None},
+                    garrisons={k: g for k, g in SETTLEMENT_GARRISONS.items() if k.startswith(_c + '_')})
+    cult_primary_extras(_v, _c)
+# Section 23's Sorceress capacity on the Cult's own major settlements too (tiers 2-5)
+for tier in (2, 3, 4, 5):
+    add('building_effects_junction_tables', **dict(abode_cap, building=f'druchii_cult_settlement_major_{tier}',
+                                                   context_requirement='IsFactionMorathi'))
+print('Cult settlement chains:', list(SETTLEMENT_COPIES.values()))
+
+# --------------------------------------------------------------------------
+# 44. The Cult's short-victory follower (author 2026-12-11): CA gives every Dark Elf lord the Black Ark Privateer
+#     (wh3_dlc29_anc_follower_def_ruthless_captor, victory_objectives_config.lua). Same effects for the Cult (none
+#     needs a Black Ark), only a Cult name and quote: a copy for the Cult and its rebels (the Banner of Ghrond's
+#     set), swapped in by druchii_cult_events.lua when a Cult character gains the Privateer.
+#     Reverse: delete this section and the Lua listener "druchii_cult_purveyor_swap".
+# --------------------------------------------------------------------------
+PRIVATEER = 'wh3_dlc29_anc_follower_def_ruthless_captor'
+PURVEYOR = 'druchii_cult_anc_follower_purveyor_of_excess'
+_priv = next(r for r in table(db, 'ancillaries_tables') if r['key'] == PRIVATEER)
+add('ancillaries_tables', **dict(_priv, key=PURVEYOR, faction_set=BANNER_SET))
+add('ancillary_info_tables', ancillary=PURVEYOR)
+for t_name in ('ancillary_to_effects_tables', 'ancillary_to_included_agents_tables'):
+    for r in table(db, t_name):
+        if r['ancillary'] == PRIVATEER:
+            add(t_name, **dict(r, ancillary=PURVEYOR))
+loc[f'ancillaries_onscreen_name_{PURVEYOR}'] = 'Purveyor of Excess'
+loc[f'ancillaries_colour_text_{PURVEYOR}'] = (
+    '"Slaves for the silk-lords of Cathay, Black Lotus for the merchant princes of Marienburg, a draught of Dark Nectar '
+    'for any tribe with gold to spend. Every port in the world has a hunger, highborn, and the Cult has a cure for it."')
+loc[f'ancillaries_explanation_text_{PURVEYOR}'] = ''
+print('Cult short-victory follower:', PURVEYOR)
 
 # --------------------------------------------------------------------------
 # Write

@@ -160,10 +160,12 @@ The Cult keeps CA's tree (a faction's tree is baked into the startpos), so its t
 nodes' spots (`faction_key` = the Cult, CA's pattern for Festivals of Ruin and Endless Debauchery). Since 2026-12-10
 every Era 1-4 tech has a Cult version with its own name, quote and effects: `_build_scripts/cult_tech_tree.py`
 (first draft: sorcery, luxuries and trade, heroes and diplomacy over a standing army; no Black Arks). Kept as they
-are: Pit-Blooded (Druchii_Units_MOD keys the Royal Hydra cap on its key) and CA's Festivals of Ruin and Endless
-Debauchery. Branches: indent 0-2 The Faithful, 3-5 Indulgence & Trade, 6-8 The Coven. The script features keyed on
+are: Pit-Blooded (Druchii_Units_MOD keys the Royal Hydra cap on its key) and CA's Endless Debauchery; CA's Festivals
+of Ruin keeps its values, with the ward save on the Cult's Blade Maidens and Sisters instead of CA's Witch Elves set.
+Branches: indent 0-2 The Faithful, 3-5 Indulgence & Trade, 6-8 The Coven. The script features keyed on
 generic techs (Druchii Slave Raids, City Guard, Frontier Punishment Duty, The Exiles, Death Night) don't run for the
-Cult. Upgrade IV is copied only for its requirements. The Depraved Cultists' set is filled by the Cult pack.
+Cult. Upgrade IV is copied only for its requirements. Unit lines use own sets of the Cult's units (its copies and the
+Depraved Cultists, filled by the Cult pack), so the tooltips show no vanilla Witch Elves or Dreadspears cards.
 
 | Era | Tier/indent | Cult tech | Cost | Effects |
 |---|---|---|---|---|
@@ -171,7 +173,7 @@ Cult. Upgrade IV is copied only for its requirements. The Depraved Cultists' set
 | 1 | 1/1 | Dark Coven's Allure | 300 | Recruitment cost: -10% for Devotees of Slaanesh and Depraved Cultists units<br>Leadership: +4 for Devotees of Slaanesh and Depraved Cultists units |
 | 1 | 1/4 | Merchants of Flesh | 300 | Income from slaves: +5%<br>Income from trade tariffs: +5% |
 | 1 | 1/7 | Whispers in the Dark | 300 | Hero action success chance: +5%<br>Slaanesh corruption: +1 |
-| 1 | 2/0 | Draughts of Delirious Delights | 600 | Vigour loss reduction: +15% for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Sisters of Slaughter units<br>Leadership: +5 for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Sisters of Slaughter units |
+| 1 | 2/0 | Draughts of Delirious Delights | 600 | Vigour loss reduction: +15% for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Brides of Ecstasy units<br>Leadership: +5 for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Brides of Ecstasy units |
 | 1 | 2/1 | Initiates of the Coven | 600 | Recruit rank: +2 for Devotees of Slaanesh and Depraved Cultists units<br>Unit experience gain: +20% for Devotees of Slaanesh and Depraved Cultists units |
 | 1 | 2/2 | Levies of Ghrond | 600 | Recruitment cost: -10% for Bleakswords, Darkshards and Coven Guard units<br>Upkeep: -10% for Bleakswords, Darkshards and Coven Guard units |
 | 1 | 2/3 | Silks and Perfumes | 600 | Income from Resource and Crafting buildings: +10%<br>Construction cost: -10% for resource-producing buildings |
@@ -181,23 +183,23 @@ Cult. Upgrade IV is copied only for its requirements. The Depraved Cultists' set
 | 1 | 2/7 | The Sorceress's Pupils | 600 | Hero recruit rank: +2 for Sorceresses<br>Winds of Magic power reserve capacity: +5 |
 | 1 | 2/8 | Velvet Diplomacy | 600 | Diplomatic relations: +10 with Dark Elves and Slaanesh<br>Diplomatic relations: +5 with all factions |
 | 2 | 3/4 | The Coven Spreads | 100 + 2000 gold | Growth: +5<br>Hero capacity: +1 for Cultist of Slaanesh and Druchii Anointed |
-| 2 | 4/1 | Blades of Ecstasy | 400 | Melee attack: +4 for Devotees of Slaanesh (not Crossbows) and Depraved Cultists units<br>Weapon strength: +5% for Anointed Blade Maidens and Sisters of Slaughter units |
+| 2 | 4/1 | Blades of Ecstasy | 400 | Melee attack: +4 for Devotees of Slaanesh and Depraved Cultists units<br>Weapon strength: +5% for Anointed Blade Maidens and Brides of Ecstasy units |
 | 2 | 4/4 | Pleasure Markets | 400 | Income from Resource and Crafting buildings: +10%<br>Income from Iron, Gem and Gold Mines: +10% |
 | 2 | 4/7 | Secrets of the Convent | 400 | Winds of Magic cost: -10% for all spells<br>Experience gain: +20% for all spellcasters |
 | 2 | 5/0 | Bolts Dipped in Nectar | 800 | Ammunition: +20% for Devotees of Slaanesh (Crossbows) and Darkshards units<br>Missile strength: +10% for Devotees of Slaanesh (Crossbows) and Darkshards units |
 | 2 | 5/1 | Masked Revellers | 800 | Upkeep: -10% for Lords and Heroes<br>Hero action success chance: +5% |
-| 2 | 5/2 | Frenzied Throng | 800 | Charge bonus: +15% for Devotees of Slaanesh (not Crossbows) and Depraved Cultists units<br>Speed: +5% for Devotees of Slaanesh (not Crossbows) and Depraved Cultists units |
+| 2 | 5/2 | Frenzied Throng | 800 | Charge bonus: +15% for Devotees of Slaanesh and Depraved Cultists units<br>Speed: +5% for Devotees of Slaanesh and Depraved Cultists units |
 | 2 | 5/3 | Daemonic Courtesans | 800 | Upkeep: -10% for Daemonettes units<br>Leadership: +5 for Daemonettes units |
 | 2 | 5/4 | Spectacles of the Arena | 800 | Recruit rank: +2 for Chaos Furies, Fiends, Spawn of Slaanesh, War Hydra and Preyton units<br>Public order: +1 |
 | 2 | 5/5 | Thralls of Desire | 800 | Income from slaves: +5%<br>Growth: +10 |
 | 2 | 5/6 | Silken Daggers | 800 | Hero recruit rank: +2 for Coven Assassins<br>Assassinate action: Additional %n% success chance |
 | 2 | 5/7 | Gilded Invitations | 800 | Diplomatic relations: +10 with High Elves<br>Income from trade tariffs: +10% |
-| 2 | 5/8 | Festivals of Ruin | 600 | Ward save: +5% for Witch Elves and Sisters of Slaughter units<br>Slaanesh corruption: +1 |
+| 2 | 5/8 | Festivals of Ruin | 600 | Ward save: +5% for Anointed Blade Maidens and Brides of Ecstasy units<br>Slaanesh corruption: +1 |
 | 3 | 6/4 | The Coven Ascendant | 100 + 5000 gold | Hero capacity: +1 for Sorceresses<br>Winds of Magic power reserve capacity: +10 |
 | 3 | 7/1 | Processions of Pleasure | 500 | Campaign movement range: +10%<br>Upkeep: -5% for Devotees of Slaanesh and Depraved Cultists units |
 | 3 | 7/4 | Trade Princes | 500 | Income from trade tariffs: +10%<br>Income from all buildings: +5% |
 | 3 | 7/7 | Seductive Diplomacy | 500 | Diplomatic relations: +5 with all factions<br>Loyalty: +1 for new recruits |
-| 3 | 8/0 | Ecstatic Numbness | 1300 | Physical resistance: +5% for Devotees of Slaanesh and Depraved Cultists units<br>Melee defence: +4 for Anointed Blade Maidens and Sisters of Slaughter units |
+| 3 | 8/0 | Ecstatic Numbness | 1300 | Physical resistance: +5% for Devotees of Slaanesh and Depraved Cultists units<br>Melee defence: +4 for Anointed Blade Maidens and Brides of Ecstasy units |
 | 3 | 8/1 | Chaos-Touched Champions | 1300 | Upkeep: -10% for Chaos Warriors of Slaanesh units<br>Leadership: +5 for Chaos Warriors of Slaanesh units |
 | 3 | 8/2 | The Depraved Court | 1300 | Hero recruit rank: +2 for Depraved Nobles<br>Leadership: +5 for Lords and embedded Heroes |
 | 3 | 8/3 | Eyes Among Partners | 1300 | All regions owned by factions that you have trade agreements with are visible<br>Diplomatic relations: +5 with all factions |
@@ -207,11 +209,11 @@ Cult. Upgrade IV is copied only for its requirements. The Depraved Cultists' set
 | 3 | 8/7 | Cultists of Desire | 1300 | Hero recruit rank: +2 for Cultists of Slaanesh<br>Spread Corruption action: Slaanesh corruption is increased by an additional %n<br>Slaanesh corruption: +1 |
 | 3 | 8/8 | Bloodwrack Visions | 1300 | Ward save: +10% for Bloodwrack Medusa and Bloodwrack Shrine units<br>Upkeep: -10% for Bloodwrack Medusa and Bloodwrack Shrine units |
 | 4 | 9/4 | Empire of Pleasure | 100 + 12500 gold | Income from all buildings: +10%<br>Slaanesh corruption: +1<br>Growth: +10 |
-| 4 | 10/1 | The Anointed Host | 600 | Leadership: +5 for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Sisters of Slaughter units<br>Recruit rank: +2 for Anointed Blade Maidens and Sisters of Slaughter units |
+| 4 | 10/1 | The Anointed Host | 600 | Leadership: +5 for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Brides of Ecstasy units<br>Recruit rank: +2 for Anointed Blade Maidens and Brides of Ecstasy units |
 | 4 | 10/4 | Palaces of Indulgence | 600 | Income from Resource and Crafting buildings: +15%<br>Public order: +2 |
 | 4 | 10/7 | Morathi's Favour | 600 | Diplomatic relations: +15 with Dark Elves and Slaanesh<br>Hero capacity: +1 for all Heroes |
 | 4 | 11/0 | Mistresses of the Convent | 1700 | Winds of Magic power reserve: +3 per turn<br>Cooldown: -10% to Lores of Slaanesh and Shadow spells<br>Winds of Magic cost: %n for Lore of Shadows and Lore of Dark Magic |
-| 4 | 11/1 | Perfect Excess | 1700 | Weapon strength: +10% for Devotees of Slaanesh (not Crossbows) and Depraved Cultists units<br>Melee attack: +4 for Anointed Blade Maidens and Sisters of Slaughter units |
+| 4 | 11/1 | Perfect Excess | 1700 | Weapon strength: +10% for Devotees of Slaanesh and Depraved Cultists units<br>Melee attack: +4 for Anointed Blade Maidens and Brides of Ecstasy units |
 | 4 | 11/2 | Supreme Indulgence | 1700 | Hero recruit rank: +2<br>Melee attack: +5 for Lords and embedded Heroes<br>Melee defence: +5 for Lords and embedded Heroes |
 | 4 | 11/3 | Pit-Blooded | 1700 | Armour: +5 for Black Dragon units<br>Weapon strength: +10% for Black Dragon units<br>Physical resistance: +5% for Black Dragon units<br>Recruit rank: +2 for High Beastmasters |
 | 4 | 11/4 | Wealth Beyond Measure | 1700 | Income from trade tariffs: +15%<br>Income from Ports: +10% |

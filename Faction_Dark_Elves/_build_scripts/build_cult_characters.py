@@ -370,6 +370,20 @@ loc[f'agent_subtypes_onscreen_name_override_{COVEN}'] = 'Coven Assassin'
 loc[f'agent_subtypes_description_text_override_{COVEN}'] = (
     "Not every killer of Naggaroth is raised in the temples of Khaine. Morathi's coven trains its own daughters in "
     'poison, seduction and the silent blade, and they kill for the Hag Queen alone.')
+# Own long text (author 2026-12-11: no Khaine; the copy had CA's Khainite Assassin text, "chosen warriors of Khaine").
+COVEN_LONG = 'druchii_cult_unit_long_text_def_cha_coven_assassin'
+add('unit_description_historical_texts_tables', key=COVEN_LONG)
+_n = 0
+for r in out_tables['land_units_tables']:
+    if r['key'] in set(M_COVEN.values()):
+        r['historical_description_text'] = COVEN_LONG
+        _n += 1
+assert _n, 'no Coven Assassin land units'
+loc[f'unit_description_historical_texts_text_{COVEN_LONG}'] = (
+    "The Coven's assassins are chosen as girls for their grace and their coldness, and raised in Morathi's temples "
+    "behind silk curtains and perfumed smoke. They learn every poison of Naggaroth, every lie a courtier tells, and "
+    "every place a blade slips between ribs. They kill with a kiss as easily as with a knife, and their targets often "
+    "die smiling. They answer to the Hag Queen alone, and no secret in Naggaroth is safe from them for long.")
 # The Khainite Assassin stays PERMITTED for the Cult: its start position holds one (swapped out by the Cult script on
 # the first tick). (CRASH 12 was first blamed on disabling him; the real cause was the copy's renamed melee weapon,
 # see copy_character. Keeping him permitted is the safe choice anyway.) He just can't be recruited: his subtype unlock

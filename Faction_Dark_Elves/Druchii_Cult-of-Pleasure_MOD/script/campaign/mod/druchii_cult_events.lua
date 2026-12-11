@@ -973,3 +973,57 @@ core:add_listener("druchii_cult_ghrond_sight_turn", "FactionTurnStart",
 		pcall(update_ghrond_sight)
 		step("Ghrond sight turn check: done")
 	end, true)
+
+---------------------------------------------------------------------------
+-- The Cult's short-victory follower (2026-12-11, build_cult.py section 44): CA's victory reward, the Black Ark
+-- Privateer, is swapped for the Cult's copy (same effects, Cult name and quote: Purveyor of Excess) when a Cult
+-- (or Cult rebel) character gains it. Reverse: delete this listener and section 44.
+---------------------------------------------------------------------------
+local PRIVATEER = "wh3_dlc29_anc_follower_def_ruthless_captor"
+local PURVEYOR = "druchii_cult_anc_follower_purveyor_of_excess"
+core:add_listener("druchii_cult_purveyor_swap", "CharacterAncillaryGained",
+	function(context)
+		if context:ancillary() ~= PRIVATEER then
+			return false
+		end
+		local ok, result = pcall(function()
+			local name = context:character():faction():name()
+			return name == FACTION_KEY or name == FACTION_KEY .. "_separatists"
+		end)
+		return ok and result
+	end,
+	function(context)
+		local cqi = context:character():command_queue_index()
+		cm:callback(function()
+			local character = cm:get_character_by_cqi(cqi)
+			if not character or character:is_null_interface() or not character:has_ancillary(PRIVATEER) then
+				return
+			end
+			cm:force_remove_ancillary(character, PRIVATEER, false, true)
+			cm:force_add_ancillary(character, PURVEYOR, true, true)
+			log("Black Ark Privateer -> Purveyor of Excess for " .. character:character_subtype_key())
+		end, 0.2)
+	end, true)
+
+-- 2026-12-11 (author: the short-victory rewards screen still said Black Ark Privateer): CA builds the victory config
+-- (_victory_objectives_ie.config, victory_objectives_config.lua) on WorldCreated, issues the victory missions in a
+-- first-tick callback (new game: that sets the rewards screen) and reads the same table again for the reward itself
+-- at victory (the Victory Achieved incident). So the Cult's short-victory ancillary is pointed at the Purveyor before
+-- the first tick, on every load: new campaigns show it on the rewards screen, any campaign gets it at victory; the
+-- swap listener above stays as the backstop (campaigns started before this keep the old text on the screen).
+cm:add_pre_first_tick_callback(function()
+	local ok, err = pcall(function()
+		local config = _victory_objectives_ie and _victory_objectives_ie.config
+		local short = config and config.factions and config.factions[FACTION_KEY] and config.factions[FACTION_KEY].short
+		local payloads = short and short.payloads
+		if payloads and payloads.ancillary == PRIVATEER then
+			payloads.ancillary = PURVEYOR
+			log("victory config: Cult short-victory follower -> Purveyor of Excess")
+		else
+			log("victory config: Cult short-victory follower not changed (" .. tostring(payloads and payloads.ancillary) .. ")")
+		end
+	end)
+	if not ok then
+		log("ERROR in the victory config change: " .. tostring(err))
+	end
+end)

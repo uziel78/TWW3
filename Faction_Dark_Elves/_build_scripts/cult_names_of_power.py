@@ -169,8 +169,8 @@ DILEMMAS = {
          ('Wear the cloak', 'Flames lash out at all who come too close.')),
     ],
     REV: [
-        ('the_faithful', 'The Faithful', "Two of the Cult's congregations vie to serve her: the Brides of Khaine with their knives, or the Devotees who find rapture in every wound.",
-         ('The Brides of Khaine', 'Anointed Blade Maidens and Sisters of Slaughter fight for her.'),
+        ('the_faithful', 'The Faithful', "Two of the Cult's congregations vie to serve her: the Anointed with blade and lash, or the Devotees who find rapture in every wound.",
+         ('The Anointed', 'Anointed Blade Maidens and Brides of Ecstasy fight for her.'),
          ('The Devotees', 'Devotees of Slaanesh join her as veterans and revel in pain.')),
         ('the_poisoners', 'The Poisoners', 'The assassins of the Cult offer her their art: the arrow from the dark, or the poison on the blade.',
          ('The arrow', 'Her Shades become feared marksmen.'),

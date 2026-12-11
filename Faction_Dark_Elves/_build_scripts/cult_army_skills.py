@@ -5,7 +5,7 @@ and High Beastmaster trees). Both packs get identical rows under the same keys, 
 depends on the other. The vanilla skills and effects are shared by every Dark Elf lord, so these are
 copies with their own effects and unit sets:
 
-  Line Breaker  Black Ark Corsairs -> Devotees of Slaanesh (both), + Witch Elves, Sisters of Slaughter
+  Line Breaker  Black Ark Corsairs -> Devotees of Slaanesh (both), + Witch Elves, Sisters of Slaughter (the Cult's Anointed Blade Maidens, Brides of Ecstasy)
   Sheafmaster   Black Ark Corsairs (handbows) -> Devotees of Slaanesh (Crossbows)
   Lash Master   - Harpies, Black Dragon (the monster unit; mounted characters never had it), Kharibdyss,
                 Feral Manticore; + Preyton (and Scourge of Arden), Chaos Furies, Spawn of Slaanesh
@@ -35,7 +35,7 @@ EXTRA_SETS = {   # vanilla skill -> (new unit set, units)
 UNITS_TEXT = {
     'wh2_main_skill_def_army_buff_basic_infantry':
         'Dreadspears, Bleakswords, Darkshards, Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and '
-        'Sisters of Slaughter units',
+        'Brides of Ecstasy units',
     'wh2_main_skill_def_army_buff_missile': 'Darkshards, Devotees of Slaanesh (Crossbows) and Reaper Bolt Thrower units',
     'wh2_main_skill_def_army_buff_beasts':
         'War Hydra, Bloodwrack Medusa, Bloodwrack Shrine, Preyton, Chaos Furies and Spawn of Slaanesh units',
@@ -170,7 +170,7 @@ DAEMONS_TXT = 'Daemon units'
 WILL_TXT = 'Dark Riders, Shades, Doomfire Warlocks and Scourgerunner Chariot units'
 WILL_MISSILE_TXT = 'Dark Riders (Repeater Crossbows), Shades and Scourgerunner Chariot units'
 CHOSEN_TXT = 'Chaos Warriors of Slaanesh, Chaos Knights of Slaanesh, Cold One Knights and Pleasureseekers units'
-BLADES_TXT = 'Devotees of Slaanesh, Anointed Blade Maidens and Sisters of Slaughter units'
+BLADES_TXT = 'Devotees of Slaanesh, Anointed Blade Maidens and Brides of Ecstasy units'
 WS = ('melee_damage_mod_mult', 'melee_damage_ap_mod_mult')
 RANK7 = {   # vanilla skill -> new skill; effects: (effect, template, bonus ids, unit set, value, text)
     'wh2_main_skill_def_army_buff_cull_the_unworthy': dict(
