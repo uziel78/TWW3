@@ -1092,6 +1092,17 @@ for new_key, (template, name, tooltip, stats, display_from) in NEW_ABILITIES.ite
     loc[f'unit_abilities_tooltip_text_{new_key}'] = tooltip
     loc[f'special_ability_phases_onscreen_name_{new_key}'] = name + '!'
     _abilities.add(new_key)
+# Own contact phases (2026-12-14, the Cult's Bolts Dipped in Nectar): a copy of a CA phase with own duration, vigour
+# loss and stats, the display (icon) of another CA phase, enemies only.
+_ph = {r['id']: r for r in table(db, 'special_ability_phases_tables')}
+for new_key, (template, display_from, name, duration, fatigue, stats) in _cult_tree.CULT_PHASES.items():
+    add('special_ability_phases_tables', **dict(_ph[template], id=new_key, duration=duration, fatigue_change_ratio=fatigue,
+                                                phase_display=_ph[display_from]['phase_display'], affects_allies=False,
+                                                affects_enemies=True, effect_type='negative'))
+    for stat, value, how in stats:
+        add('special_ability_phase_stat_effects_tables', phase=new_key, stat=stat, value=value, how=how)
+    loc[f'special_ability_phases_onscreen_name_{new_key}'] = name
+    _phases.add(new_key)
 for new_key, (template, name, tooltip, intercept, flags) in ABILITY_COPIES.items():   # v49
     uid = zlib.crc32(new_key.encode()) & 0x7fffffff
     while uid in _uids:
@@ -1134,7 +1145,7 @@ def emit_set_rows(effect, kind, bonus, sets):
 TWINS = {}                                              # effect -> its hidden twin (same value on the same rows)
 for effect, (template, kind, bonus, unit_set, text) in NEW_EFFECTS.items():
     sets = GROUPS.get(unit_set, (unit_set,)) if unit_set else ()
-    assert kind in ('text', 'basic', 'context', 'agent', 'agent_subtype', 'ritual', 'subculture') or (sets and all(s in UNIT_SETS or s in ca_sets for s in sets)), (effect, unit_set)
+    assert kind in ('text', 'basic', 'context', 'agent', 'agent_subtype', 'ritual', 'subculture', 'ability') or (sets and all(s in UNIT_SETS or s in ca_sets for s in sets)), (effect, unit_set)
     add('effects_tables', **dict(fx[template], effect=effect))
     loc[f'effects_description_{effect}'] = text
     if kind == 'text':
@@ -1158,6 +1169,11 @@ for effect, (template, kind, bonus, unit_set, text) in NEW_EFFECTS.items():
     if kind == 'subculture':                            # CA: wh2_main_faction_political_diplomacy_mod_technology_dark_elves
         for s in bonus[1]:                              # (bonus, [subcultures])
             add('effect_bonus_value_subculture_junctions_tables', bonus_value_id=bonus[0], effect=effect, subculture=s)
+        continue
+    if kind == 'ability':                               # CA: wh2_dlc16_effect_magic_reduce_wom_cost_shadows_dark
+        for a in bonus[1]:                              # (bonus, [unit abilities])  (2026-12-14)
+            assert a in _abilities, a
+            add('effect_bonus_value_unit_ability_junctions_tables', effect=effect, bonus_value_id=bonus[0], unit_ability=a)
         continue
     if kind == 'ritual':                                # CA: wh2_twa03_effect_cooldown_mod_ritual_def_hekarti (bonus, [rites])
         for r in bonus[1]:
@@ -1249,7 +1265,7 @@ assert _pe in fx
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_PB, effect_key=_pe, effect_scope=_ps, value=_pv,
     advancement_stage='start_turn_completed')
 # The Cult's Secrets of the Convent (2026-12-14): one faction bundle per Book of Nagash count (1-9); the script applies the
-# one matching the books the Cult's armies hold. Research rate +12% per book.
+# one matching the books the Cult's armies hold. Research rate +12 per book (flat, 2026-12-14).
 _be, _bs = _cult_tree.BOOKS_EFFECT
 assert _be in fx
 for _n, _bk in _cult_tree.BOOKS_BUNDLES.items():
@@ -1261,6 +1277,18 @@ for _n, _bk in _cult_tree.BOOKS_BUNDLES.items():
         "Pages torn from the Books of Nagash, read by candlelight in the Convent's deepest vaults.")
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_bk, effect_key=_be, effect_scope=_bs,
         value=_cult_tree.BOOKS_RESEARCH_PER_BOOK * _n, advancement_stage='start_turn_completed')
+# The Cult's Revels of the Dark Prince (2026-12-14): one faction bundle the script keeps on while Sacrifice to Slaanesh
+# lasts (if the tech is researched).
+_RB = _cult_tree.REVELS_BUNDLE
+add('effect_bundles_tables', **dict(bundle_template, key=_RB, localised_title='Revels of the Dark Prince',
+                                    localised_description='', ui_icon='technology.png', bundle_target='faction',
+                                    owner_only=True))
+loc[f'effect_bundles_localised_title_{_RB}'] = 'Revels of the Dark Prince'
+loc[f'effect_bundles_localised_description_{_RB}'] = 'The Dark Prince walks among His chosen while the great sacrifice lasts.'
+for _re, _rs, _rv in _cult_tree.REVELS_EFFECTS:
+    assert _re in fx or _re in NEW_EFFECTS, _re
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_RB, effect_key=_re, effect_scope=_rs, value=_rv,
+        advancement_stage='start_turn_completed')
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BLACK_ARK_SIGHT_BUNDLE,
     effect_key='wh_main_effect_agent_field_line_of_sight_mod', effect_scope='force_to_general_own', value=25.0,
     advancement_stage='start_turn_completed')

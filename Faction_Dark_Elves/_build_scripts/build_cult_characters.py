@@ -295,7 +295,8 @@ for _set, _members in CULT_CHARACTER_SET_MEMBERS.items():
     add('unit_sets_tables', key=_set, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
         max_unit_exp_level_inclusive=-1, special_category='')
     for _u in _members:
-        assert _u in M_CULTIST.values(), (_u, 'not a Cultist unit')
+        # 2026-12-14: + the Slaanesh (Supreme) Sorceresses (Revels of the Dark Prince)
+        assert _u in {**M_CULTIST, **M_SORC, **M_SUPREME}.values(), (_u, 'not a Cultist or Sorceress unit')
         add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
             unit_record=_u, unit_set=_set)
 

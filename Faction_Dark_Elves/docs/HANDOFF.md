@@ -105,16 +105,39 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-14 (Cult tech batch, new Cult campaign): Secrets of the Convent reads "Research rate: +12 for each Book of
+  Nagash" (no %) and "Sacrifice to Slaanesh cost: -33%"; after research the rite's cost drops by a third. Gilded
+  Invitations shows the Depraved Noble rank +2 (Pleasure Markets only the Slavemaster). Sorcerous Alterations: new
+  Sorceresses (also the Cult's Slaanesh ones) start at rank 3. Slave diktats last 5 turns, 6 after Thralls of Desire
+  (Flesh Markets log: 5 / 6 payments). Daemonic Courtesans: Lore of Slaanesh spells cost 1 Wind less in battle.
+  Silken Daggers: +5 relations with Dark Elves, Empire, Bretonnia, Kislev, Cathay, Tilea/Estalia (diplomacy tooltip).
+  Agents of the Mother: every Cult army can pick the Stalking stance. Revels of the Dark Prince (was Festivals of
+  Ruin): name, lore and four "While Sacrifice to Slaanesh lasts" lines; when the rite is performed the faction gets
+  "Revels of the Dark Prince" for the same turns (log "Revels of the Dark Prince (rite)"), it ends with the rite; in
+  battle the listed characters, Blade Maidens and Brides show leadership +10 and ward +10%.
+  Bolts Dipped in Nectar: the new "Attacks inflict Sweet Exhaustion" line; in battle enemies hit by the Cult's
+  crossbow Devotees or Darkshards show "Sweet Exhaustion" (Slaanesh icon) for about 15 s, tire faster, leadership -8.
+- 2026-12-14 (Magic Items): Dark Feather's Cloaks can only be attached to the three Dark Rider units (not Raven
+  Heralds, not other units); the unit shows Stalk, Causes Fear and Discouraged attacks; cloak icon and lore show.
+- 2026-12-14 (Magic Items, Cult): Demon Dagger (lore; Spirit Leech and Inevitable End lines) and Wyrd-spawn Familiar
+  (follower; enemies Revealed in battle, ambush +20/+10) show and can drop for the Cult only; in battle with the
+  familiar's army, all enemies stay visible. Item icons: dagger generic weapon, familiar the Power Familiar's icon.
+- 2026-12-14 (Magic Items, Cult): Soulstone (arcane, Cult only) shows the author's lore and "Miscast base chance -35%"
+  in green; overcast spells of its bearer rarely or never miscast.
+- 2026-12-14 (Magic Items): Cloak of Hag Graef and Armour of Living Death never drop for the Cult of Pleasure (hard to
+  prove by play; at least: other Dark Elf factions still get them, and the Cult's item rewards still work).
 - 2026-12-14 (new Cult campaign): tooltips of Levies of Ghrond (speed +10%), Whispers in the Dark (adjacent-province
   corruption), The Sorceress's Pupils (Cultist picture once; log "Mounted characters"-style line for
   druchii_tech_cult_def_0_3_2), The Verdant Covens (growth +15, no hero capacity), Secrets of the Convent (hero capacity,
-  books line; with a Book of Nagash in a Cult army the faction shows "Secrets of the Convent" with research +12% per book,
+  books line; with a Book of Nagash in a Cult army the faction shows "Secrets of the Convent" with research +12 per book,
   log "Secrets of the Convent ..."), Sorcerous Alterations (name, lore, Spawn and War Hydra cards), Agents of the Mother
-  (reload and speed lines green), Blades of Ecstasy, Pleasure Markets (Depraved Noble / Slavemaster start at rank 3).
+  (reload and speed lines green), Blades of Ecstasy, Pleasure Markets (Slavemaster starts at rank 3; the Depraved Noble now via Gilded Invitations).
   Preytons: none in the Cult's recruitment, buildings (tier 3 Hydra Pens), RoR panel, army skills or Names of Power;
   allied outposts don't offer them.
-- 2026-12-14 (new Naggarond campaign): the diplomacy screen lists every Dark Elf faction as met from turn 1 (Lokhir,
-  Rakarth, Hellebron, Malus, minor ones), but not the Cult of Pleasure; log "Malekith knows his kin: met N ...".
+- 2026-12-14 (any new campaign or a loaded save): the Cult of Excess carries "Hatred of Eataine" and Eataine "The Cult
+  of Excess" (relations -60 with each other); no turn-1 non-aggression pact between them; log "Old hatred: ... applied".
+- 2026-12-14 (Naggarond, Hanil-Khar every 4th turn): the Black Arks event shows the gold as its own "+N" line and the
+  treasury rises by it (log "custom Black Ark event failed" means the old direct payment was used).
 - 2026-12-14 (Naggarond): Legacy of Nagarythe shows vigour loss reduction -15% in green. Hanil-Khar Black Ark tribute
   (every 4th turn): log lines "Black Ark plunder (sack|battle)" and "Black Ark battle: ... treasury a -> b" (check the
   battle gold is really in the 'after' value), and the tribute's "+N gold share of plunder".

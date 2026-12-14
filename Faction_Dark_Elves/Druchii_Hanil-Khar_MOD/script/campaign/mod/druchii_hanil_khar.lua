@@ -278,8 +278,22 @@ local function fleet_tribute(naggarond)
 	if slaves > 0 then
 		add_slaves(NAGGAROND, slaves, WITCH_KING_FACTOR)
 	end
-	cm:treasury_mod(NAGGAROND, gold + plunder)
-	cm:trigger_incident(NAGGAROND, FLEET_INCIDENT, true)
+	-- The gold rides in the event as its own "+N" payload (author 2026-12-14; CA pays the Changeling's sacks and the
+	-- treasure maps this way): a one-off gold gift can't have a named line in the treasury tooltip, which only lists
+	-- per-turn income, so the event is where the Witch King's tribute is shown. Old way if the builder fails.
+	local paid = pcall(function()
+		local incident_builder = cm:create_incident_builder(FLEET_INCIDENT)
+		local payload_builder = cm:create_payload()
+		payload_builder:text_display("dummy_druchii_hanil_khar_fleets")
+		payload_builder:treasury_adjustment(gold + plunder)
+		incident_builder:set_payload(payload_builder)
+		cm:launch_custom_incident_from_builder(incident_builder, naggarond)
+	end)
+	if not paid then
+		log("custom Black Ark event failed, gold paid directly")
+		cm:treasury_mod(NAGGAROND, gold + plunder)
+		cm:trigger_incident(NAGGAROND, FLEET_INCIDENT, true)
+	end
 	log("Black Ark Fleetmasters: " .. count .. " -> " .. slaves .. " slaves, " .. gold .. " gold + " .. plunder
 		.. " gold share of plunder, " .. extra .. " items / followers")
 end

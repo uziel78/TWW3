@@ -392,15 +392,16 @@ core:add_listener("druchii_cult_rite_performed", "RitualCompletedEvent",
 	end, true)
 
 ---------------------------------------------------------------------------
--- 14. Flesh Markets (the Cult's copy of the slave diktat): +600 gold per turn for 6 turns
+-- 14. Flesh Markets (the Cult's copy of the slave diktat): +600 gold per turn for 5 turns (6 with Thralls of Desire)
 ---------------------------------------------------------------------------
--- The DB bundle lasts 6 turns and shows the line; there's no flat income effect for a region
--- bundle, so the gold is paid here with cm:treasury_mod (as for the Cult of Excess): once when the diktat is
--- performed, then at each of the Cult's next 5 turn starts. Pending payments per region are kept
+-- The DB bundle lasts 5 turns (2026-12-14, author; +1 from the Cult's tech Thralls of Desire) and shows the line;
+-- there's no flat income effect for a region bundle, so the gold is paid here with cm:treasury_mod (as for the Cult
+-- of Excess): once when the diktat is performed, then at each of the Cult's next turn starts while it lasts. Pending payments per region are kept
 -- in a saved string ("region=n;region=n"), so the count survives saving and loading.
 local OPEN_MARKETS_RITUAL = "druchii_cult_ritual_slave_c"
 local OPEN_MARKETS_GOLD = 600
-local OPEN_MARKETS_PAYMENTS = 6
+local OPEN_MARKETS_PAYMENTS = 5
+local OPEN_MARKETS_TECH = "druchii_tech_cult_def_1_2_3"   -- Thralls of Desire (Tech-Tree pack): one payment more
 local OPEN_MARKETS_SAVE = "druchii_cult_open_markets_pending"
 
 local function read_open_markets()
@@ -436,7 +437,14 @@ core:add_listener("druchii_cult_open_markets_performed", "RitualCompletedEvent",
 		local ok, err = pcall(function()
 			local region_key = context:ritual():ritual_target():get_target_region():name()
 			local pending = read_open_markets()
-			pending[region_key] = OPEN_MARKETS_PAYMENTS
+			local payments = OPEN_MARKETS_PAYMENTS
+			local faction = context:performing_faction()
+			local has_tech = false
+			pcall(function() has_tech = faction:has_technology(OPEN_MARKETS_TECH) end)
+			if has_tech then
+				payments = payments + 1
+			end
+			pending[region_key] = payments
 			pay_open_markets(region_key, pending)
 			write_open_markets(pending)
 		end)

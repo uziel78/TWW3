@@ -5,6 +5,7 @@
 -- 4. The Scourge of Khaine starts as Naggarond's vassal (relations, trade, Allegiance), with a stronger
 --    Nocrusith and the Phoenix Gate at tier 2.
 -- 6. Malekith has met every Dark Elf faction at the start (except the Cult of Pleasure).
+-- 7. The Cult of Excess and Eataine start with relations -60 each way (no turn-1 non-aggression pact).
 
 local FACTION_KEY = "wh2_main_def_naggarond"
 local DARK_ELF_SUBCULTURE = "wh2_main_sc_def_dark_elves"
@@ -940,4 +941,30 @@ cm:add_first_tick_callback_new(function()
 	if not ok then
 		log("ERROR in 'Malekith knows his kin': " .. tostring(err))
 	end
+end)
+
+-- 7. Old hatred (author 2026-12-14): the Cult of Excess and Eataine made a non-aggression pact on turn 1. Each gets a
+-- permanent bundle (build_naggarond_vassals.py): relations -60 with the other. Applied once, on the first tick of a
+-- new campaign or of the first load of an existing save; a pact already made is left alone.
+local HATRED_DONE = "naggarond_faction_mod_hatred_applied"
+local HATRED_BUNDLES = {
+	{ bundle = "naggarond_mod_hatred_eataine", faction = "wh2_main_def_cult_of_excess" },
+	{ bundle = "naggarond_mod_hatred_cult_of_excess", faction = "wh2_main_hef_eataine" },
+}
+cm:add_first_tick_callback(function()
+	local ok, err = pcall(function()
+		if cm:get_saved_value(HATRED_DONE) then
+			return
+		end
+		cm:set_saved_value(HATRED_DONE, true)
+		for _, h in ipairs(HATRED_BUNDLES) do
+			local faction = cm:get_faction(h.faction)
+			if faction and not faction:is_null_interface() and not faction:is_dead()
+				and not faction:has_effect_bundle(h.bundle) then
+				cm:apply_effect_bundle(h.bundle, h.faction, 0)
+				log("Old hatred: " .. h.bundle .. " applied to " .. h.faction)
+			end
+		end
+	end)
+	if not ok then log("ERROR in 'old hatred': " .. tostring(err)) end
 end)

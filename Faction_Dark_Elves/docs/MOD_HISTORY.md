@@ -884,3 +884,75 @@ User mods Total War: Warhammer III with RPFM.
   cm:make_diplomacy_available both ways between Naggarond and every living Dark Elf faction (Lokhir, Rakarth,
   Hellebron, Malus, the minor ones), not the Cult. Log line "Malekith knows his kin: met N Dark Elf factions: ..." in
   naggarond_faction_mod_log.txt. Pack repacked and installed.
+- **2026-12-14, author's Malekith test.** Kouran's new event image: confirmed perfect. Malekith meeting his kin: works
+  for the minor Dark Elf factions (shared vision); Lokhir and Rakarth were met but don't share vision, and the author
+  is fine with that (no change).
+- **2026-12-14, Black Ark tribute gold shown in the event (untested).** Author: a "Tribute to the Witch King" gold line
+  like the slaves'. Not possible as a named treasury-tooltip line: gold is not a pooled resource (no factors), and the
+  tooltip only lists per-turn income categories. Instead hanil_khar.lua pays the tribute + plunder share through the
+  Black Arks event as a treasury_adjustment payload (cm:create_incident_builder / launch_custom_incident_from_builder,
+  as CA's Changeling sacks and treasure maps), so the event shows "+N" gold next to its tribute text; falls back to
+  treasury_mod + the plain event if the builder fails. Hanil-Khar pack rebuilt and installed.
+- **2026-12-14, Cult of Excess vs Eataine (untested).** Author: they made a non-aggression pact on turn 1 of a Malekith
+  campaign; worsen their starting relations a fair bit. build_naggarond_vassals.py: effects "Diplomatic relations: %+n
+  with Eataine / the Cult of Excess" (diplomatic_mod + effect_bonus_value_faction_junctions, as the Scourge pact) in
+  permanent bundles naggarond_mod_hatred_eataine (on the Cult of Excess) and naggarond_mod_hatred_cult_of_excess (on
+  Eataine), -60 each. naggarond_faction_mod.lua section 7 applies them once (saved value
+  naggarond_faction_mod_hatred_applied) on the first tick of a new campaign or an existing save; an existing pact is
+  left alone. Naggarond pack rebuilt and installed.
+- **2026-12-14, Magic Items: two items out of the Cult's rotation (untested).** Author: Cloak of Hag Graef and Armour
+  of Living Death should not be in rotation for the Cult of Pleasure. build_magic_items.py: own faction set
+  druchii_items_set_dark_elves_not_cult (Dark Elf culture + a remove row for wh2_main_def_cult_of_pleasure, CA's
+  "remove" pattern) and both CA item rows overridden with it (nothing else changed). Battle drops and CA's random-item
+  picker (ancillary_is_available_to_faction) follow the set; every other Dark Elf faction still gets them. Magic Items
+  pack rebuilt and installed.
+- **2026-12-14, Magic Items: the Cult's replacements (untested).** Author: open the Rod of Command to the Cult; explore
+  the Slaaneshi Familiar for the Cult; add a Soulstone (Cult only, arcane item, strong miscast protection, author's lore
+  text). Found: the Rod of Command and the Slaaneshi Familiar are already the Cult's since 2026-11-25 (build_cult.py
+  section 26: Slaanesh item / follower sets copied + the Cult; CA's followers script offers the Familiar to any
+  character on CharacterRankUp after turns in enemy regions, 8%, and the game only grants what the faction set allows,
+  CanFactionUseAncillary). A duplicate Rod override briefly added to the Magic Items pack was removed again.
+  New: Soulstone druchii_items_anc_arcane_item_soulstone (build_magic_items.py): copy of CA's Tome of Furion row, set
+  druchii_items_set_cult_of_pleasure (the Cult only), score 145 (as the Armour of Living Death), drops normally,
+  generic arcane icon, effect wh_main_effect_character_stat_miscast -35 (author: first -50, then -35; CA's strongest use: Mother Ostankya's -50;
+  items use -10/-15; only overcast spells can miscast, base 0.5). Magic Items pack rebuilt and installed.
+- **2026-12-14, Magic Items: Demon Dagger and Wyrd-spawn Familiar, Cult only (untested).** Author picked from 10
+  options each (author's lore texts). build_magic_items.py, both in set druchii_items_set_cult_of_pleasure:
+  Demon Dagger druchii_items_anc_weapon_demon_dagger (option 5 "Soul Feast"): copy of CA's Venom Sword row (weapon,
+  drops, score 100); attacks cause Spirit Leech (CA's effect from the Dagger of Souls) and Inevitable End (from
+  Heartseeker). Wyrd-spawn Familiar druchii_items_anc_follower_wyrd_spawn_familiar (option 1 + a medium option 2):
+  copy of CA's Power Familiar row (follower that drops after battles, any character), own type with the Power
+  Familiar's icon, score 100; all enemies permanently Revealed in battle (CA's Lahmian Spy effect and scope), ambush
+  defence +20%, ambush success +10% (army, character_to_force_own_alt_text). Magic Items pack rebuilt and installed.
+- **2026-12-14, Magic Items: Dark Feather's Cloaks (untested).** Author: a standard in all but name (as CA's Empire
+  Dragon Hide Cloaks), Raven Herald lore, Dark Riders only; picked option 5 limited to the unit itself (Stalk) + option
+  8 (Causes Fear, Discouraged attacks). build_magic_items.py: copy of CA's Banner of Murder (Dark Elf standard, drops
+  normally, score 80, every Dark Elf faction incl. the Cult), Dragon Hide Cloaks icon; own banner + bundle (CA's
+  attribute / contact enables at character_to_character_own_banner) and own unit set druchii_items_dark_riders
+  (Dark Riders, Shields, Repeater Crossbows; not the Raven Heralds RoR) in banners_permitted_unit_sets. Own lore text.
+  Magic Items pack rebuilt and installed.
+- **2026-12-14, Cult tech tree batch (untested).** Author's list; cult_tech_tree.py unless noted.
+  Secrets of the Convent: research text now flat ("+12 for each Book of Nagash", CA's research effect has no %; the
+  bundles were already flat) + Sacrifice to Slaanesh cost -33% (new effect, ritual junction percentage_cost_mod in the
+  Cult pack, build_cult.py, CA's bonus id from its rite cost effect). Depraved Noble recruit rank +2 moved from Pleasure
+  Markets to Gilded Invitations. Sorcerous Alterations: + Sorceress recruit rank +2 (CA's effect, agent type wizard, so
+  the Cult's Slaanesh Sorceresses too). Thralls of Desire: + slave diktats one turn longer (new effect, CA's payload
+  duration bonus effect_bundle_duration_mod as Dechala's, junctions on the three Cult diktats in the Cult pack); the
+  diktats' base duration 6 -> 5 (DIKTAT_TURNS), Flesh Markets pays 5 times, 6 with the tech (druchii_cult_events.lua
+  section 14). Daemonic Courtesans: + Winds of Magic cost -1 for Lore of Slaanesh spells (per-spell cost_mod junctions,
+  12 spells, as CA's flat Shadows/Dark cost effect; new builder kind 'ability' in build_tech_tree.py). Silken Daggers:
+  + relations +5 with the Dark Elves and CA's "Humans" (Empire, Bretonnia, Kislev, Cathay, Tilea/Estalia). Agents of the
+  Mother: + the Stalking stance for every army (CA's wh3_dlc26_effect_enable_stance_stalk_skarsnik, stance-level, as
+  Skarsnik's faction bundle / Dechala's gift; the stance icon is the game's own, not changeable in data). Festivals of
+  Ruin renamed Revels of the Dark Prince (own lore): only while Sacrifice to Slaanesh lasts, a faction bundle
+  druchii_tech_bundle_cult_revels (Slaanesh corruption +2 own provinces / +1 adjacent; leadership +10 and ward save +10%
+  for Druchii Anointed, Anointed Blade Maidens, Brides of Ecstasy, Cultists, Sorceresses, Supreme Sorceresses and
+  Morathi: sets cult_revels_vanilla, cult_brides, cult_revels_characters filled by the Characters pack); the tech card
+  shows text lines. Script druchii_tech_tree.lua (Revels section) puts the bundle on with the rite bundle's remaining
+  turns on rite completion, Cult turn start and research. The old permanent Festivals effects (Brides ward +5%,
+  corruption +1) are gone. Bolts Dipped in Nectar (author picked option 2 of 5): hits by
+  Devotees of Slaanesh (Crossbows) and Darkshards inflict the contact phase "Sweet Exhaustion"
+  (druchii_tech_phase_cult_sweet_exhaustion: copy of CA's Sticky Webs, 15 s, extra vigour loss 0.01, leadership -8,
+  enemies only, no slow, Acquiescence's Slaanesh icon; new CULT_PHASES in cult_tech_tree.py, made by build_tech_tree.py;
+  CA's gnoblar poison contact effect as template). Tech-Tree, Cult and Cult-Characters packs rebuilt and
+  installed; techcheck OK.

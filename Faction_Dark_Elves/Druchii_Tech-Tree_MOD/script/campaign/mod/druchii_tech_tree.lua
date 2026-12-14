@@ -902,10 +902,10 @@ core:add_listener("druchii_tech_pupils_research", "ResearchCompleted",
 		end)
 	end, true)
 
--- The Cult's Secrets of the Convent (druchii_tech_cult_def_1_3_0, author 2026-12-14): research rate +12% for each Book
+-- The Cult's Secrets of the Convent (druchii_tech_cult_def_1_3_0, author 2026-12-14): research rate +12 for each Book
 -- of Nagash the faction's armies hold. CA's Books of Nagash script keeps the owner of each book and counts them per
 -- faction (get_count_of_books_owned_by_faction; also saved as books_of_nagash_count_<faction>). One faction bundle per
--- count (druchii_tech_bundle_cult_books_1 .. _9, +12% each step); the matching one is put on, the others taken off.
+-- count (druchii_tech_bundle_cult_books_1 .. _9, +12 each step; flat, not %); the matching one is put on, the others taken off.
 -- Refreshed at turn start, right after the research and whenever CA's script reports a book changing hands.
 local BOOKS_TECH = "druchii_tech_cult_def_1_3_0"
 local BOOKS_BUNDLE_PREFIX = "druchii_tech_bundle_cult_books_"
@@ -938,7 +938,7 @@ local function books_refresh(faction, reason)
 	end
 	if changed then
 		log("Secrets of the Convent (" .. reason .. "): " .. faction:name() .. " holds " .. count
-			.. " Book(s) of Nagash -> research +" .. (count * 12) .. "%")
+			.. " Book(s) of Nagash -> research +" .. (count * 12))
 	end
 end
 
@@ -982,5 +982,95 @@ core:add_listener("druchii_tech_books_changed", "ScriptEventBookOfNagashUpdated"
 					books_refresh(faction, "book changed hands")
 				end
 			end
+		end)
+	end, true)
+
+-- The Cult's Revels of the Dark Prince (CA's Festivals of Ruin node, renamed; author 2026-12-14): its effects only while
+-- the Cult's Sacrifice to Slaanesh rite lasts. One faction bundle (druchii_tech_bundle_cult_revels: Slaanesh corruption
+-- in own and adjacent provinces, leadership and ward save for the Cult's Anointed, Brides, Cultists, Sorceresses and
+-- Morathi), put on with the rite bundle's remaining turns, so both end together. Checked when the rite completes, at the
+-- Cult's turn start and right after the research.
+local REVELS_TECH = "druchii_tech_def_1_3_3_slaanesh"
+local REVELS_BUNDLE = "druchii_tech_bundle_cult_revels"
+local REVELS_RITE_BUNDLE = "druchii_cult_rite_slaanesh_bundle"   -- Cult pack (build_cult.py section 18)
+local REVELS_RITE = "druchii_cult_ritual_slaanesh"
+local REVELS_RITE_TURNS = 6                                       -- the rite bundle's duration, if it can't be read
+local REVELS_FACTION = "wh2_main_def_cult_of_pleasure"
+
+local function bundle_turns(faction, key)
+	local ok, turns = pcall(function()
+		local list = faction:effect_bundles()
+		for i = 0, list:num_items() - 1 do
+			local bundle = list:item_at(i)
+			if bundle:key() == key then
+				return bundle:duration()
+			end
+		end
+	end)
+	if ok then
+		return turns
+	end
+end
+
+local function revels_refresh(faction, reason)
+	if faction:is_null_interface() or faction:is_dead() or faction:name() ~= REVELS_FACTION then
+		return
+	end
+	local name = faction:name()
+	local turns = 0
+	if has_tech(faction, REVELS_TECH) and faction:has_effect_bundle(REVELS_RITE_BUNDLE) then
+		turns = bundle_turns(faction, REVELS_RITE_BUNDLE) or REVELS_RITE_TURNS
+	end
+	if turns > 0 then
+		if bundle_turns(faction, REVELS_BUNDLE) ~= turns then
+			cm:apply_effect_bundle(REVELS_BUNDLE, name, turns)
+			log("Revels of the Dark Prince (" .. reason .. "): " .. name .. ", " .. turns .. " turn(s)")
+		end
+	elseif faction:has_effect_bundle(REVELS_BUNDLE) then
+		cm:remove_effect_bundle(REVELS_BUNDLE, name)
+		log("Revels of the Dark Prince (" .. reason .. "): " .. name .. ", rite over, removed")
+	end
+end
+
+local function revels_safe(label, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		log("ERROR in Revels of the Dark Prince (" .. label .. "): " .. tostring(err))
+	end
+end
+
+core:add_listener("druchii_tech_revels_turn", "FactionTurnStart",
+	function(context)
+		return context:faction():name() == REVELS_FACTION
+	end,
+	function(context)
+		revels_safe("turn start", function()
+			revels_refresh(context:faction(), "turn start")
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_revels_rite", "RitualCompletedEvent",
+	function(context)
+		return context:succeeded() and context:ritual():ritual_key() == REVELS_RITE
+			and context:performing_faction():name() == REVELS_FACTION
+	end,
+	function()
+		-- a moment later, once the rite's payload bundle is on the faction
+		cm:callback(function()
+			revels_safe("rite", function()
+				revels_refresh(cm:get_faction(REVELS_FACTION), "rite")
+			end)
+		end, 0.5)
+	end, true)
+
+core:add_listener("druchii_tech_revels_research", "ResearchCompleted",
+	function(context)
+		return context:technology() == REVELS_TECH and context:faction():name() == REVELS_FACTION
+	end,
+	function(context)
+		revels_safe("research", function()
+			local faction = context:faction()
+			cm:set_saved_value("druchii_tech_" .. REVELS_TECH .. "_" .. faction:name(), true)
+			revels_refresh(faction, "research")
 		end)
 	end, true)

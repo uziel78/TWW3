@@ -5,6 +5,7 @@ relations pattern as the Cult of Pleasure and its vassal the Cult of Excess (bui
 "Diplomatic relations: +n with <faction>" effect for each side (bonus value diplomatic_mod,
 effect_bonus_value_faction_junctions) in its own permanent bundle, +75 each way. The script
 (naggarond_faction_mod.lua section 4) makes the vassal and applies both bundles on a new campaign.
+Also (2026-12-14) the Cult of Excess and Eataine: relations -60 each way, same pattern (script section 7).
 
 Usage: build_naggarond_vassals.py <pack source folder>   (after build_naggarond_data.py and build_black_council.py)
 """
@@ -65,6 +66,31 @@ for key, title, text in (
     loc[f'incidents_localised_title_{key}'] = title
     loc[f'incidents_localised_description_{key}'] = text
     loc[f'incidents_button_text_{key}'] = button
+
+# Old hatred (author 2026-12-14): the Cult of Excess and Eataine made a non-aggression pact on turn 1 of a Malekith
+# campaign. Relations -60 each way, the same pattern as the pact above (own effect + permanent bundle each); the script
+# (naggarond_faction_mod.lua section 7) applies both bundles once, in a new campaign or an existing save.
+EXCESS = 'wh2_main_def_cult_of_excess'
+EATAINE = 'wh2_main_hef_eataine'
+HATRED = -60.0
+assert EXCESS in factions and EATAINE in factions
+TOWARDS_EATAINE = 'naggarond_mod_effect_diplomacy_mod_eataine'           # on the Cult of Excess
+TOWARDS_EXCESS = 'naggarond_mod_effect_diplomacy_mod_cult_of_excess'     # on Eataine
+for effect, faction, name in ((TOWARDS_EATAINE, EATAINE, 'Eataine'), (TOWARDS_EXCESS, EXCESS, 'the Cult of Excess')):
+    add('effects_tables', **dict(diplo_template, effect=effect))
+    add('effect_bonus_value_faction_junctions_tables', bonus_value_id='diplomatic_mod', effect=effect, faction=faction)
+    loc[f'effects_description_{effect}'] = f'Diplomatic relations: %+n with {name}'
+for bundle, effect, title, text in (
+        ('naggarond_mod_hatred_eataine', TOWARDS_EATAINE, 'Hatred of Eataine',
+         'The Cult of Excess remembers who drove its mothers from Ulthuan, and it will make no peace with Lothern.'),
+        ('naggarond_mod_hatred_cult_of_excess', TOWARDS_EXCESS, 'The Cult of Excess',
+         'Lothern knows the Cult of Excess for what it is: the same corruption that once brought Ulthuan to ruin.')):
+    add('effect_bundles_tables', **dict(bundle_template, key=bundle, localised_title=title, localised_description='',
+                                        ui_icon='diplomacy.png'))
+    loc[f'effect_bundles_localised_title_{bundle}'] = title
+    loc[f'effect_bundles_localised_description_{bundle}'] = text
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=bundle, effect_key=effect,
+        effect_scope='faction_to_faction_own', value=HATRED, advancement_stage='start_turn_completed')
 
 for table_name, rows in out_tables.items():
     path = os.path.join(root, 'db', table_name, FRAG)

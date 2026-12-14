@@ -1182,7 +1182,7 @@ for tier in (2, 3, 4, 5):
                                                    context_requirement='IsFactionMorathi'))
 
 # --------------------------------------------------------------------------
-# 24. The Cult's own slave diktats: all last 6 turns; Open Markets gives gold per turn (user, 2026-11-25)
+# 24. The Cult's own slave diktats: all last 5 turns (6 until 2026-12-14; +1 with Thralls of Desire); Open Markets gives gold per turn (user, 2026-11-25)
 # --------------------------------------------------------------------------
 # Same method as the rites (section 10): the diktats come from the campaign group
 # wh3_main_feature_dark_elves_not_lokhir, which has one member row per faction; the Cult's row
@@ -1190,14 +1190,14 @@ for tier in (2, 3, 4, 5):
 # panel lists a faction's rituals by category (SLAVE_RITUAL), and the "other diktats cannot be
 # performed" effect blocks by category too, so the copies behave like the originals.
 # Costs stay the same (the vanilla resource costs are reused, and the diktat cost effects are copied).
-#   Fights to the Death   +10 public order, 6 turns (vanilla 5)
-#   Slave-Drive           +50 growth, 6 turns (vanilla 5)
-#   Open Markets          +600 gold per turn for 6 turns (vanilla: 1500 once). There's no flat
+#   Fights to the Death   +10 public order, 5 turns (as vanilla)
+#   Slave-Drive           +50 growth, 5 turns (as vanilla)
+#   Open Markets          +600 gold per turn for 5 turns (vanilla: 1500 once). There's no flat
 #                         income effect for a region bundle in CA's data, so the bundle carries a
 #                         text line and the campaign script pays the gold (section 14 of the Lua).
 DIKTAT_GROUP_VANILLA = 'wh3_main_feature_dark_elves_not_lokhir'
 CULT_DIKTAT_GROUP = 'druchii_cult_slave_diktats'
-DIKTAT_TURNS = 6
+DIKTAT_TURNS = 5                                 # author 2026-12-14: 5 as the original (6 with Thralls of Desire)
 OPEN_MARKETS = 'druchii_cult_ritual_slave_c'
 OPEN_MARKETS_BUNDLE = 'druchii_cult_slave_open_markets'
 OPEN_MARKETS_GOLD = 600
@@ -1227,7 +1227,7 @@ for gr in table(db, 'campaign_group_rituals_tables'):
             add('effect_bonus_value_ritual_junctions_tables', **dict(r, ritual=key))
     vanilla_bundle = next(r['effect_bundle'] for r in payload_bundles if r['payload'] == v['completion_payload'])
     if key != OPEN_MARKETS:
-        # The vanilla bundle (its own effects and text), just for 6 turns. The vanilla payload has no
+        # The vanilla bundle (its own effects and text), just for DIKTAT_TURNS turns. The vanilla payload has no
         # other parts (Open Markets' 1500 gold is a resource transaction, not copied).
         add('ritual_payload_effect_bundles_tables', effect_bundle=vanilla_bundle, payload=payload_key,
             duration=DIKTAT_TURNS, scale_effects_by_ritual_uses=0.0)
@@ -2022,8 +2022,21 @@ loc[f'effects_description_{UP_EVASION}'] = 'Passive ability: "Evasion" for Devot
 # The Cult's own tech tree (Druchii_Tech-Tree_MOD, cult_tech_tree.py, 2026-12-10): its sets of the Cult's own units (Depraved
 # Cultists and the unit copies, cult_unit_copies.COPIES) are empty in that pack (the units live here); the members are
 # added here, with the set row identical to that pack's.
-from cult_tech_tree import CULT_SET_MEMBERS
+from cult_tech_tree import CULT_SET_MEMBERS, E as _TREE_E
 from cult_unit_copies import COPIES as _TREE_COPIES
+# Two of that tree's effects work on this pack's rituals (2026-12-14, author): Secrets of the Convent's rite cost for
+# Sacrifice to Slaanesh, and Thralls of Desire's +1 turn for the three slave diktats. The effect rows are in the
+# Tech-Tree pack; the ritual junctions here, with CA's bonus ids (its rite cost and Dechala's payload duration effects).
+_vrj = table(db, 'effect_bonus_value_ritual_junctions_tables')
+_cost_bonus = next(r['bonus_value_id'] for r in _vrj if r['effect'] == 'wh2_main_effect_def_rite_cost_mod')
+_dur_bonus = next(r['bonus_value_id'] for r in _vrj
+                  if r['effect'] == 'wh3_dlc27_effect_payload_duration_mod_dechala_caress_of_slaanesh')
+add('effect_bonus_value_ritual_junctions_tables', bonus_value_id=_cost_bonus, effect=_TREE_E + 'slaanesh_rite_cost',
+    ritual=SLAANESH_RITE)
+for _letter in 'abc':
+    add('effect_bonus_value_ritual_junctions_tables', bonus_value_id=_dur_bonus, effect=_TREE_E + 'diktat_duration',
+        ritual=f'druchii_cult_ritual_slave_{_letter}')
+print('ritual bonuses:', _cost_bonus, _dur_bonus)
 for _set, _members in CULT_SET_MEMBERS.items():
     add('unit_sets_tables', key=_set, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
         max_unit_exp_level_inclusive=-1, special_category='')
