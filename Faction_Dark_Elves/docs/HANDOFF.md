@@ -1,6 +1,6 @@
 # Handoff: Faction_Dark_Elves
 
-Last updated: 2026-12-08. Rewrite this file at the end of every session; history goes in
+Last updated: 2026-12-12. Rewrite this file at the end of every session; history goes in
 [MOD_HISTORY.md](MOD_HISTORY.md).
 
 ## State
@@ -105,6 +105,31 @@ Last updated: 2026-12-08. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-14 (new Cult campaign): tooltips of Levies of Ghrond (speed +10%), Whispers in the Dark (adjacent-province
+  corruption), The Sorceress's Pupils (Cultist picture once; log "Mounted characters"-style line for
+  druchii_tech_cult_def_0_3_2), The Verdant Covens (growth +15, no hero capacity), Secrets of the Convent (hero capacity,
+  books line; with a Book of Nagash in a Cult army the faction shows "Secrets of the Convent" with research +12% per book,
+  log "Secrets of the Convent ..."), Sorcerous Alterations (name, lore, Spawn and War Hydra cards), Agents of the Mother
+  (reload and speed lines green), Blades of Ecstasy, Pleasure Markets (Depraved Noble / Slavemaster start at rank 3).
+  Preytons: none in the Cult's recruitment, buildings (tier 3 Hydra Pens), RoR panel, army skills or Names of Power;
+  allied outposts don't offer them.
+- 2026-12-14 (new Naggarond campaign): the diplomacy screen lists every Dark Elf faction as met from turn 1 (Lokhir,
+  Rakarth, Hellebron, Malus, minor ones), but not the Cult of Pleasure; log "Malekith knows his kin: met N ...".
+- 2026-12-14 (Naggarond): Legacy of Nagarythe shows vigour loss reduction -15% in green. Hanil-Khar Black Ark tribute
+  (every 4th turn): log lines "Black Ark plunder (sack|battle)" and "Black Ark battle: ... treasury a -> b" (check the
+  battle gold is really in the 'after' value), and the tribute's "+N gold share of plunder".
+- 2026-12-12 (Cult tech tree Era 1 + units; new campaign needed for the tree): Dark Coven's Allure lines and cards
+  include Bleakswords, Darkshards, Coven Guard; Draughts of Delirious Delights shows physical resistance +6% (no
+  leadership) and Depraved Cultists get Vanguard Deployment (deploy ahead in battle); Initiates of the Coven leadership +5;
+  no Fiends card or text anywhere in the Cult tree (Sorcerous Experiments, Spectacles of the Arena); Rites of Indulgence
+  is the branch head (growth +15) and Whispers in the Dark its child; Feeding the Roost now reads Sorcerous Experiments;
+  The Sorceress's Pupils: Cultist recruit rank +2, Cultist ward save +6% in battle, and after research every Slaanesh
+  Sorceress / Supreme Sorceress carries "The Sorceress's Pupils" bundle (province corruption +1 near her; log line
+  "The Sorceress's Pupils" in druchii_tech_tree_log.txt). The Umbral Pall: Depraved Cultists in that Druchii Anointed's
+  army get Evasion. Cult Chaos Warriors and Chaos Knights of Slaanesh cards show x/3.
+- 2026-12-12: Chains of Velvet (Cult Era 1, replaced Velvet Diplomacy): captives +10% in the post-battle screen; a raid
+  pays +50% slaves (log "Druchii Slave Raids: ... raided N slaves -> +N/2, rounded up" in druchii_tech_tree_log.txt; slave tooltip
+  shows the "Raiding (Druchii Slave Raids)" factor).
 - 2026-12-11: Quintex (any Cult major settlement with a Slave Gate): garrison shows the Cult's shieldless Darkshards,
   no Darkshards (Shields). New campaign: the short-victory rewards screen lists Purveyor of Excess (log "victory config:
   Cult short-victory follower -> Purveyor of Excess"); campaigns started before still show the Privateer there.
@@ -114,6 +139,16 @@ Last updated: 2026-12-08. Rewrite this file at the end of every session; history
 - 2026-12-11: Ghrond's levies: with Ghrond and its Convent of Sorcery the cards show x/12 Bleakswords, Darkshards and
   Coven Guard (log "levy caps: Bleakswords 12, Darkshards 12, Coven Guard 12"), back to 6/6/3 if Ghrond is lost;
   Cult-only tooltip line on the Convent. Other Dark Elves see no new line.
+- 2026-12-12: The Verdant Covens (Cult Era 2 head, renamed): jungle regions of the Cult get the "Verdant Covens" region
+  bundle after the research (log "Verdant Covens: jungle acclimatisation on ..."; region panel: climate penalties
+  cancelled), and lose it if captured. Draughts of Delirious Delights now green (vigour -15%); Initiates speed +6%.
+- 2026-12-12: Coven garrisons: after The Verdant Covens, each Cult settlement gets up to +1 Depraved Cultists per tier,
+  only as far as the garrison stays <= 20 (never replacing units; log "Coven garrisons: ..."; docs/COP_GARRISON_LOG.md
+  43b). Check: extra cultists in small settlements, none where the garrison is full, same names and city model.
+- **Confirmed 2026-12-12 (author, Quintex tier 5 with TEST):** the swap runs on turn 1 (log) and the garrison shows the
+  Cult units: 20 units = settlement 5 + walls 3 (Dread Bulwark, the Slave Gate chain) + Pleasure Cult, shieldless Darkshards, no Dreadspears/Shades/
+  Executioners. The garrison seems capped at 20 (Pleasure Cult units beyond that missing). Still open from the list below:
+  city model/slots, tier upgrade, captured/resettled settlements, swap back to vanilla.
 - 2026-12-11: the Cult's own settlement and walls chains with cultist garrisons (build_cult.py section 43, Lua
   SETTLEMENT_SWAPS; full list and revert steps in docs/COP_GARRISON_LOG.md). Check: the starting settlements swap
   (log "swapping wh2_main_def_settlement_..."), same city model and slots, the garrison panel shows Cult units (CA's
@@ -227,5 +262,5 @@ Ways to set the Cult further apart from the generic Dark Elves. Nothing built.
 
 ## Pick up here
 
-Test the Royal Hydra, Shades caps and Malekith on a new campaign; get the screenshot of the "+50% Allegiance" text; then
-the author picks Era 4 Beasts & Plunder effects from TECH_TREE.md.
+1. New campaign as the Cult: test the 2026-12-10/11/12 batches (Pending in-game tests).
+2. Older: Royal Hydra, Shades caps, Malekith "+50% Allegiance" screenshot; Era 4 Beasts & Plunder picks (TECH_TREE.md).

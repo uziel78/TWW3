@@ -138,6 +138,13 @@ cm:add_first_tick_callback(function()
 		-- No Kharibdyss either (2026-11-26, author; also out of the Cult's Beastmasters chain).
 		cm:add_event_restricted_unit_record_for_faction("wh2_dlc10_def_mon_kharibdyss_0", FACTION_KEY,
 			"druchii_cult_no_kharibdyss")
+		-- No Preytons either (2026-12-14, author): every Preyton (Slaanesh, Beastmen through allies, Monstrous Arcanum),
+		-- and the Regiments of Renown (Scourge of Arden). Same list as build_cult.py CULT_NO_PREYTONS.
+		for _, preyton in ipairs({"wh3_dlc27_bst_mon_preyton", "wh3_dlc27_bst_mon_preyton_ror", "wh3_dlc27_sla_mon_preyton",
+				"wh3_dlc27_sla_mon_preyton_monst_arcanum", "wh3_dlc27_sla_mon_preyton_monst_arcanum_reward",
+				"wh3_dlc27_sla_mon_preyton_ror"}) do
+			cm:add_event_restricted_unit_record_for_faction(preyton, FACTION_KEY, "druchii_cult_no_preyton")
+		end
 		-- No Feral Manticore either (2026-11-27, author).
 		cm:add_event_restricted_unit_record_for_faction("wh2_dlc10_def_mon_feral_manticore_0", FACTION_KEY,
 			"druchii_cult_no_feral_manticore")

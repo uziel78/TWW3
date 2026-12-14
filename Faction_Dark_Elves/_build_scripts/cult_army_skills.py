@@ -29,7 +29,7 @@ EXTRA_SETS = {   # vanilla skill -> (new unit set, units)
     'wh2_main_skill_def_army_buff_missile': ('druchii_cult_set_sheafmaster', [
         'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows']),
     'wh2_main_skill_def_army_buff_beasts': ('druchii_cult_set_lash_master', [
-        'wh3_dlc27_sla_mon_preyton', 'wh3_dlc27_sla_mon_preyton_ror', 'wh3_main_sla_inf_chaos_furies_0',
+        'wh3_main_sla_inf_chaos_furies_0',   # 2026-12-14 (author): no Preytons for the Cult
         'wh3_main_sla_mon_spawn_of_slaanesh_0']),
 }
 UNITS_TEXT = {
@@ -38,7 +38,7 @@ UNITS_TEXT = {
         'Brides of Ecstasy units',
     'wh2_main_skill_def_army_buff_missile': 'Darkshards, Devotees of Slaanesh (Crossbows) and Reaper Bolt Thrower units',
     'wh2_main_skill_def_army_buff_beasts':
-        'War Hydra, Bloodwrack Medusa, Bloodwrack Shrine, Preyton, Chaos Furies and Spawn of Slaanesh units',
+        'War Hydra, Bloodwrack Medusa, Bloodwrack Shrine, Chaos Furies and Spawn of Slaanesh units',
 }
 
 

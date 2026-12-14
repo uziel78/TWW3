@@ -16,6 +16,12 @@ local BLACK_ARK_FORCE_TYPE = "SEA_LOCKED_HORDE"
 local SLAVES_KEY = "def_slaves"
 local RAIDING_FACTOR = "druchii_tech_battle_as_business_raiding"
 local RAIDING_RATE = 0.25
+-- The Cult's Chains of Velvet (druchii_tech_cult_def_0_3_3, author 2026-12-12): +50% of every raiding slave gain, same
+-- factor. The Cult has no Battle as Business (its node is the Cult's Merchants of Flesh), so the rates never stack in practice.
+local RAIDING_TECH_RATES = {
+	{ tech = BATTLE_AS_BUSINESS, rate = RAIDING_RATE },
+	{ tech = "druchii_tech_cult_def_0_3_3", rate = 0.5 },
+}
 
 local DEBUG_LOG = true
 local LOG_FILE = "druchii_tech_tree_log.txt"
@@ -118,6 +124,16 @@ core:add_listener("druchii_tech_black_ark_sight_turn", "FactionTurnStart",
 		end
 	end, true)
 
+local function raiding_rate(faction)
+	local rate = 0
+	for _, t in ipairs(RAIDING_TECH_RATES) do
+		if has_tech(faction, t.tech) then
+			rate = rate + t.rate
+		end
+	end
+	return rate
+end
+
 core:add_listener("druchii_tech_raiding_slaves", "PooledResourceChanged",
 	function(context)
 		if context:amount() <= 0 or not context:has_faction() or not is_dark_elf(context:faction()) then
@@ -126,11 +142,11 @@ core:add_listener("druchii_tech_raiding_slaves", "PooledResourceChanged",
 		local resource, factor = context:resource(), context:factor()
 		return not resource:is_null_interface() and resource:key() == SLAVES_KEY
 			and factor and not factor:is_null_interface() and factor:key() == "raiding"
-			and has_tech(context:faction(), BATTLE_AS_BUSINESS)
+			and raiding_rate(context:faction()) > 0
 	end,
 	function(context)
 		local ok, err = pcall(function()
-			local bonus = math.ceil(context:amount() * RAIDING_RATE)
+			local bonus = math.ceil(context:amount() * raiding_rate(context:faction()))
 			cm:pooled_resource_factor_transaction(context:resource(), RAIDING_FACTOR, bonus)
 			log("Druchii Slave Raids: " .. context:faction():name() .. " raided " .. context:amount() .. " slaves -> +" .. bonus)
 		end)
@@ -323,6 +339,9 @@ local MOUNT_TECHS = {
 	druchii_tech_def_2_3_1 = "druchii_tech_bundle_mounts_def_2_3_1",    -- Frontier Punishment Duty: leadership
 	druchii_tech_def_2_3_2 = "druchii_tech_bundle_mounts_def_2_3_2",    -- Khainite Fervour: Death Hag speed
 	wh2_main_tech_def_2_1_1 = "druchii_tech_bundle_mounts_def_2_1_1",   -- Black Iron Armour: armour
+	-- 2026-12-14: the Cult's The Sorceress's Pupils: ward save for the Cultist of Slaanesh's second variant (the tech
+	-- names only her first, so her picture shows once)
+	druchii_tech_cult_def_0_3_2 = "druchii_tech_bundle_mounts_cult_def_0_3_2",
 }
 
 local function refresh_mounts(faction, tech, reason)
@@ -818,4 +837,150 @@ core:add_listener("druchii_tech_era5_lothern", "RegionFactionChangeEvent",
 				end
 			end)
 		end, 0.5)
+	end, true)
+
+-- The Cult's The Sorceress's Pupils (druchii_tech_cult_def_0_3_2, author 2026-12-12): Slaanesh corruption +1 from each
+-- Slaanesh Sorceress and Supreme Sorceress (the Cult-Characters pack's subtypes). The effect needs a character source,
+-- so the script puts a permanent character bundle on each of them, at turn start and right after the research.
+-- Never on turn 1 (no character changes on the first turn); turn 2's turn start catches up.
+local PUPILS_TECH = "druchii_tech_cult_def_0_3_2"
+local PUPILS_BUNDLE = "druchii_tech_bundle_cult_pupils_corruption"
+local PUPILS_SUBTYPES = {
+	druchii_cult_sorceress_slaanesh = true,
+	druchii_cult_supreme_sorceress_slaanesh = true,
+}
+
+local function pupils_refresh(faction, reason)
+	if cm:model():turn_number() <= 1 or not is_dark_elf(faction) or faction:is_dead() then
+		return
+	end
+	if not has_tech(faction, PUPILS_TECH) then
+		return
+	end
+	local added = 0
+	local characters = faction:character_list()
+	for i = 0, characters:num_items() - 1 do
+		local character = characters:item_at(i)
+		if PUPILS_SUBTYPES[character:character_subtype_key()] and not character:is_wounded()
+			and not character:has_effect_bundle(PUPILS_BUNDLE) then
+			cm:apply_effect_bundle_to_character(PUPILS_BUNDLE, character, 0)
+			added = added + 1
+		end
+	end
+	if added > 0 then
+		log("The Sorceress's Pupils (" .. reason .. "): " .. faction:name() .. ", corruption bundle on " .. added
+			.. " Slaanesh Sorceress(es)")
+	end
+end
+
+local function pupils_safe(label, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		log("ERROR in The Sorceress's Pupils (" .. label .. "): " .. tostring(err))
+	end
+end
+
+core:add_listener("druchii_tech_pupils_turn", "FactionTurnStart",
+	function(context)
+		return is_dark_elf(context:faction())
+	end,
+	function(context)
+		pupils_safe("turn start", function()
+			pupils_refresh(context:faction(), "turn start")
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_pupils_research", "ResearchCompleted",
+	function(context)
+		return context:technology() == PUPILS_TECH and is_dark_elf(context:faction())
+	end,
+	function(context)
+		pupils_safe("research", function()
+			local faction = context:faction()
+			cm:set_saved_value("druchii_tech_" .. PUPILS_TECH .. "_" .. faction:name(), true)
+			pupils_refresh(faction, "research")
+		end)
+	end, true)
+
+-- The Cult's Secrets of the Convent (druchii_tech_cult_def_1_3_0, author 2026-12-14): research rate +12% for each Book
+-- of Nagash the faction's armies hold. CA's Books of Nagash script keeps the owner of each book and counts them per
+-- faction (get_count_of_books_owned_by_faction; also saved as books_of_nagash_count_<faction>). One faction bundle per
+-- count (druchii_tech_bundle_cult_books_1 .. _9, +12% each step); the matching one is put on, the others taken off.
+-- Refreshed at turn start, right after the research and whenever CA's script reports a book changing hands.
+local BOOKS_TECH = "druchii_tech_cult_def_1_3_0"
+local BOOKS_BUNDLE_PREFIX = "druchii_tech_bundle_cult_books_"
+local BOOKS_MAX = 9
+
+local function books_count(faction)
+	local ok, count = pcall(function() return get_count_of_books_owned_by_faction(faction:name()) end)
+	if ok and type(count) == "number" then
+		return count
+	end
+	return cm:get_saved_value("books_of_nagash_count_" .. faction:name()) or 0
+end
+
+local function books_refresh(faction, reason)
+	if not is_dark_elf(faction) or faction:is_dead() then
+		return
+	end
+	local count = has_tech(faction, BOOKS_TECH) and math.min(books_count(faction), BOOKS_MAX) or 0
+	local changed = false
+	for n = 1, BOOKS_MAX do
+		local key = BOOKS_BUNDLE_PREFIX .. n
+		local has = faction:has_effect_bundle(key)
+		if n == count and not has then
+			cm:apply_effect_bundle(key, faction:name(), 0)
+			changed = true
+		elseif n ~= count and has then
+			cm:remove_effect_bundle(key, faction:name())
+			changed = true
+		end
+	end
+	if changed then
+		log("Secrets of the Convent (" .. reason .. "): " .. faction:name() .. " holds " .. count
+			.. " Book(s) of Nagash -> research +" .. (count * 12) .. "%")
+	end
+end
+
+local function books_safe(label, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		log("ERROR in Secrets of the Convent (" .. label .. "): " .. tostring(err))
+	end
+end
+
+core:add_listener("druchii_tech_books_turn", "FactionTurnStart",
+	function(context)
+		return is_dark_elf(context:faction())
+	end,
+	function(context)
+		books_safe("turn start", function()
+			books_refresh(context:faction(), "turn start")
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_books_research", "ResearchCompleted",
+	function(context)
+		return context:technology() == BOOKS_TECH and is_dark_elf(context:faction())
+	end,
+	function(context)
+		books_safe("research", function()
+			local faction = context:faction()
+			cm:set_saved_value("druchii_tech_" .. BOOKS_TECH .. "_" .. faction:name(), true)
+			books_refresh(faction, "research")
+		end)
+	end, true)
+
+-- CA fires this (one tick after the count is updated) whenever a faction's books change.
+core:add_listener("druchii_tech_books_changed", "ScriptEventBookOfNagashUpdated", true,
+	function(context)
+		books_safe("book changed hands", function()
+			local factions = cm:model():world():faction_list()
+			for i = 0, factions:num_items() - 1 do
+				local faction = factions:item_at(i)
+				if is_dark_elf(faction) and not faction:is_dead() and has_tech(faction, BOOKS_TECH) then
+					books_refresh(faction, "book changed hands")
+				end
+			end
+		end)
 	end, true)

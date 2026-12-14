@@ -109,6 +109,11 @@ Notes on the units:
 
 ### To test in game
 
+**2026-12-12, confirmed by the author (Quintex, tier 5, TEST mod):** 1 Coven Guard, 2 Bleakswords, 6 Darkshards (no
+shields), 1 Daemonette, 2 Anointed Blade Maidens, 1 Brides of Ecstasy, 4 Devotees, 2 Devotees (Crossbows), 1 Dark Riders
+= settlement major 5 + Dread Bulwark (walls tier 3 of the Slave Gate chain, defence major 3) + part of the Pleasure Cult garrison. 20 units in total: the
+garrison looks capped at 20, the remaining Pleasure Cult units don't appear.
+
 - A new campaign: the Cult's starting settlements show the Cult chain from turn 1 or 2. The script log shows
   `swapping wh2_main_def_settlement_...`.
 - The city model and the slots stay the same, and the garrison panel lists the new units.
@@ -165,3 +170,28 @@ it could work:
 - **Unchanged:** the Dark Riders (1 per level), which the Cult can recruit, and the Devotees.
 - **Where:** `build_cult.py`, the `garrison_swap` of the `cult_chain_copy('wh2_main_def_defence_major', ...)` call.
 - **Revert:** delete the `wh2_main_def_inf_darkshards_1` line there.
+
+## 43b. Coven garrisons (2026-12-12, untested)
+
+Author: once the Cult has researched **The Verdant Covens** (was The Verdant Covens) (Era 2 head, `druchii_tech_cult_def_1_0_0`), every Cult
+settlement gets **up to +1 Depraved Cultists per tier** (minor up to +3, major up to +5), and the cultists must
+**never push other units out**: they only fill room left under the garrison limit (20 units, seen in Quintex).
+
+- A garrison can't depend on a tech, so `build_cult.py` section 43b makes twins of the Cult's settlement chains for
+  each extra count k: `druchii_cult_coven<k>_settlement_major` (k 1-5) and `_minor` (k 1-3), copies of everything
+  (`cult_chain_copy(..., twin=True)`), garrison = section 43's + min(k, tier) Depraved Cultists.
+- The builder also writes `script/campaign/mod/druchii_cult_garrison_sizes.lua` (GARRISON_SIZES: garrison units of
+  every building level, game data + Druchii packs + the Cult pack; 1,735 levels). Generated: don't edit.
+- `druchii_cult_recruitment.lua` `coven_adjust` (after the swaps in `convert_barracks`: turn start, capture, right after
+  the research; and listener `druchii_cult_coven_building` when a Cult building completes): k = the largest value
+  <= tier with (plain tier garrison + every other building's garrison + k) <= 20; k = 0 keeps the plain Cult
+  building. Swapped in place on the primary slot. Log: `Coven garrisons: <region> tier N, other buildings' garrison
+  M, extra Depraved Cultists a -> b (<building>)`. Another Dark Elf faction taking the settlement gets the vanilla
+  chain back (every twin).
+- Example: Quintex at tier 5 with the Dread Bulwark and a Pleasure Cult is already over 20, so it gets none. A
+  minor tier-2 settlement with tier-1 walls (6 + 5) gets +2.
+
+To test: research The Verdant Covens, then check the log for `The Verdant Covens researched` and the `Coven garrisons:`
+lines; the garrison panel shows the extra Depraved Cultists and every other unit still there; building something
+in that settlement lowers the extra if room runs out (new log line).
+Reverse: delete section 43b, `druchii_cult_garrison_sizes.lua` and the Lua Coven part (see the comments in both).

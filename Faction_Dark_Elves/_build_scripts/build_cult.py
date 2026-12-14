@@ -68,6 +68,30 @@ add('effects_tables', effect=RECRUITMENT_EFFECT, icon='edict_dae_slaanesh.png', 
 loc[f'effects_description_{RECRUITMENT_EFFECT}'] = 'Cult Recruitment changes'
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BUNDLE, effect_key=RECRUITMENT_EFFECT,
     effect_scope='faction_to_faction_own_unseen', value=1.0, advancement_stage='start_turn_completed')
+# Supreme Sorceresses recruited at rank +3 (author 2026-12-12): a faction bonus (this bundle is the one the
+# faction-select screen lists). Fixed the same day: the first version copied Cathay's Caravan Master effect at faction
+# scope, which shows on the screen but does nothing for lords recruited the normal way (in game: rank 1). Now CA's
+# pattern for recruited characters (Daemon Prince Slaanesh bundle wh3_main_bundle_dae_slaanesh_07): a shown effect at
+# faction_to_province_own_unseen plus a hidden twin (priority 0) at faction_to_force_own_unseen, both on
+# recruitment_level for the Supreme Sorceress lores the Cult recruits: Dark Magic, Shadows and its own Slaanesh copy
+# (Cult-Characters pack). Reverse: delete these lines.
+SUPREME_RANK_EFFECT = 'druchii_cult_effect_supreme_sorceress_recruit_rank'
+SUPREME_RANK_HIDDEN = SUPREME_RANK_EFFECT + '_hidden'
+SUPREME_SUBTYPES = ['wh2_dlc10_def_supreme_sorceress_dark', 'wh2_dlc10_def_supreme_sorceress_shadow',
+                    'druchii_cult_supreme_sorceress_slaanesh']
+_effects = {r['effect']: r for r in table(db, 'effects_tables')}
+add('effects_tables', **dict(_effects['wh3_main_faction_xp_increase_generals_sla'], effect=SUPREME_RANK_EFFECT))
+add('effects_tables', **dict(_effects['wh3_main_faction_xp_increase_generals_sla_hidden'], effect=SUPREME_RANK_HIDDEN))
+loc[f'effects_description_{SUPREME_RANK_EFFECT}'] = 'Lord recruit rank: %+n for Supreme Sorceresses'
+loc[f'effects_description_{SUPREME_RANK_HIDDEN}'] = 'Lord recruit rank: %+n for Supreme Sorceresses'
+_subtypes = {r['key'] for r in table(db, 'agent_subtypes_tables')}
+for _s in SUPREME_SUBTYPES:
+    assert _s in _subtypes or _s.startswith('druchii_cult_'), _s
+    for _e in (SUPREME_RANK_EFFECT, SUPREME_RANK_HIDDEN):
+        add('effect_bonus_value_agent_subtype_junctions_tables', bonus_value_id='recruitment_level', effect=_e, subtype=_s)
+for _e, _scope in ((SUPREME_RANK_EFFECT, 'faction_to_province_own_unseen'), (SUPREME_RANK_HIDDEN, 'faction_to_force_own_unseen')):
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BUNDLE, effect_key=_e,
+        effect_scope=_scope, value=3.0, advancement_stage='start_turn_completed')
 
 # --------------------------------------------------------------------------
 # 2. Cult recruitment: Devotees of Slaanesh from tier 2 up, Cult of Pleasure only
@@ -98,7 +122,9 @@ COLD_ONE_KNIGHTS = 'wh2_main_def_cav_cold_one_knights_0'                        
 CHAOS_WARRIORS_SLA = 'wh3_dlc20_chs_inf_chaos_warriors_msla'    # hand weapon & shield
 PLEASURESEEKERS = 'wh3_dlc27_sla_cav_pleasureseekers'
 CHAOS_KNIGHTS_SLA = 'wh3_dlc20_chs_cav_chaos_knights_msla'
-ROSTER_ADDITIONS = [SEEKERS, SPAWN, FURIES, PREYTON, 'wh3_main_sla_cha_cultist_0',
+# 2026-12-14 (author): no Preytons for the Cult (out of the roster, the Beastmasters chain, the Regiments of Renown,
+# the army skills and Names of Power; excluded and script-locked, section 8).
+ROSTER_ADDITIONS = [SEEKERS, SPAWN, FURIES, 'wh3_main_sla_cha_cultist_0',
                     CHAOS_WARRIORS_SLA, PLEASURESEEKERS, CHAOS_KNIGHTS_SLA]
 for unit, buildings in [(SEEKERS, ['wh2_main_def_pleasure_cult_3', 'wh2_main_def_pleasure_cult_4', 'wh2_main_def_pleasure_cult_5']),
                         (SPAWN, ['wh2_main_def_sorcery_1', 'wh2_main_def_sorcery_2'])]:
@@ -414,6 +440,17 @@ add('factionwide_recruitment_unit_exclusions_units_sets_junctions_tables', set=E
     unit='wh2_dlc10_def_mon_feral_manticore_0')   # Feral Manticore (user 2026-11-27), script-locked too
 loc['campaign_localised_strings_string_druchii_cult_no_feral_manticore'] = (
     '[[col:red]]The Cult of Pleasure does not keep Feral Manticores.[[/col]]')
+# Preytons (author 2026-12-14): no longer an option for the Cult at all (also its Regiment of Renown, Scourge of Arden);
+# script-locked too (druchii_cult_core.lua "no_executioners"). Every Preyton CA has: Slaanesh, Beastmen (allied
+# recruitment) and the Monstrous Arcanum ones, and the Regiments of Renown.
+CULT_NO_PREYTONS = ['wh3_dlc27_bst_mon_preyton', 'wh3_dlc27_bst_mon_preyton_ror', 'wh3_dlc27_sla_mon_preyton',
+                    'wh3_dlc27_sla_mon_preyton_monst_arcanum', 'wh3_dlc27_sla_mon_preyton_monst_arcanum_reward',
+                    'wh3_dlc27_sla_mon_preyton_ror']
+assert sorted(CULT_NO_PREYTONS) == sorted(r['unit'] for r in table(db, 'main_units_tables') if 'preyton' in r['unit'])
+for _u in CULT_NO_PREYTONS:
+    add('factionwide_recruitment_unit_exclusions_units_sets_junctions_tables', set=EXCLUSION_SET, unit=_u)
+loc['campaign_localised_strings_string_druchii_cult_no_preyton'] = (
+    '[[col:red]]The Cult of Pleasure does not keep Preytons.[[/col]]')
 loc['campaign_localised_strings_string_druchii_cult_no_kharibdyss'] = (
     '[[col:red]]The Cult of Pleasure does not keep Kharibdysses.[[/col]]')
 # The four Khaine Regiments of Renown (author 2026-12-11): CA gives them to every Dark Elf faction; out for the Cult
@@ -1231,7 +1268,9 @@ for gr in table(db, 'campaign_group_rituals_tables'):
 #   effect_swap = {vanilla effect: (new effect, new scope)} keeps the value.
 # --------------------------------------------------------------------------
 def cult_chain_copy(vanilla, cult, garrison_swap=None, unit_swap=None, names=None, short_texts=None,
-                    units=None, effect_swap=None, garrisons=None):
+                    units=None, effect_swap=None, garrisons=None, twin=False):
+    # twin=True: a second Cult copy of a chain that already has one (section 43b); the vanilla chain's Cult-disable
+    # rows exist already, so they aren't added again.
     rc = lambda v: v.replace(vanilla, cult, 1) if isinstance(v, str) and v.startswith(vanilla + '_') else v
     for r in table(db, 'building_chains_tables'):
         if r['key'] == vanilla:
@@ -1325,7 +1364,8 @@ def cult_chain_copy(vanilla, cult, garrison_swap=None, unit_swap=None, names=Non
                 loc[f'building_short_description_texts_short_description_{new_building}'] = short_texts[new_building]
             add('building_culture_variants_tables', **dict(row, disables=True))
             add('building_culture_variants_tables', **dict(row, faction=FACTION, disables=False))
-            add('building_culture_variants_tables', **dict(r, faction=FACTION, disables=True))
+            if not twin:
+                add('building_culture_variants_tables', **dict(r, faction=FACTION, disables=True))
             suffix_key = f"{r['culture']}{r['subculture']}"
             name = (names or {}).get(new_building) or loc_vanilla.get(f"building_culture_variants_name_{r['building']}{suffix_key}", '')
             for suffix in ('', FACTION):
@@ -1349,14 +1389,15 @@ cult_chain_copy('wh2_main_def_defence_major', 'druchii_cult_defence_major',
                                'wh2_main_def_inf_darkshards_1': _GARRISON_COPIES['wh2_main_def_inf_darkshards_0']})
 cult_chain_copy('wh2_main_def_beasts', 'druchii_cult_beasts',
                 # Kharibdyss dropped (user 2026-11-26: not in the Cult's roster; also excluded, section 8).
-                unit_swap={'wh2_main_def_inf_harpies': FURIES, 'wh2_main_def_mon_black_dragon': PREYTON,
+                unit_swap={'wh2_main_def_inf_harpies': FURIES, 'wh2_main_def_mon_black_dragon': None,   # was the Preyton (2026-12-14)
                            'wh2_dlc10_def_mon_kharibdyss_0': None,
                            # Feral Manticore dropped too (user 2026-11-27: not a Cult unit; also excluded, section 8).
                            'wh2_dlc10_def_mon_feral_manticore_0': None},
-                names={'druchii_cult_beasts_1': "Furies' Roost", 'druchii_cult_beasts_3': "Preyton's Pen"},
+                names={'druchii_cult_beasts_1': "Furies' Roost", 'druchii_cult_beasts_3': 'Hydra Pens'},   # was Preyton's Pen
                 short_texts={
                     'druchii_cult_beasts_1': "Daemonic Furies of the Dark Prince gather to roost above the Cult's temples.",
-                    'druchii_cult_beasts_3': "The Cult's Beastmasters break the monstrous Preytons to Slaanesh's will."})
+                    'druchii_cult_beasts_3': "In the steaming pens beneath the temples, the Cult's Beastmasters raise War Hydras for the "
+                                             "Dark Prince's pleasure."})
 # 2026-12-11 (author): Slaanesh's monster-chain picture (Sensuous Caress, the chain that recruits Preytons) on all
 # three Cult levels instead of CA's Dark Elf dragon (dark_elves_beasts). Reverse: delete these lines.
 BEASTS_ICON = 'slaanesh_military_support_sensuous_caress'
@@ -1441,7 +1482,6 @@ CULT_ROR_REMOVED = [
     'wh2_dlc10_def_inf_blades_of_the_blood_queen_ror_0',  # Blades of the Blood Queen (Executioners)
 ]
 CULT_ROR_ADDED = [
-    'wh3_dlc27_sla_mon_preyton_ror',        # Scourge of Arden (Preyton)
     'wh3_twa06_sla_inf_daemonette_ror_0',   # Bringers of Beguilement (Exalted Daemonettes)
     # 2026-11-26 (user): four more from the Slaanesh pool (Lua section 16, second batch).
     'wh3_dlc27_sla_mon_champions_of_slaanesh_ror',      # Pleasure Guard (Champions of Slaanesh)
@@ -1968,6 +2008,17 @@ add('unit_set_unit_ability_junctions_tables', **dict(_frenzy, key=DM_FRENZY_DEPR
 add('effect_bonus_value_unit_set_unit_ability_junctions_tables', bonus_value_id='enable', effect=DM_FRENZY,
     unit_set_ability=DM_FRENZY_DEPRAVED)
 loc[f'effects_description_{DM_FRENZY}'] = 'Passive ability: "Frenzy" for Devotees of Slaanesh and Depraved Cultists units'
+# The Umbral Pall (CA's Druchii Anointed skill, unique_8; author 2026-12-12): its Evasion effect gets the same second
+# row for the Depraved Cultists set (the effect is used by that skill only).
+UP_EVASION = 'wh3_cp1_effect_ability_enable_evasion_sla_devotees'
+UP_EVASION_DEPRAVED = 'druchii_cult_effect_enable_evasion_depraved_cultists'
+assert [r['character_skill_key'] for r in table(db, 'character_skill_level_to_effects_junctions_tables')
+        if r['effect_key'] == UP_EVASION] == ['wh3_dlc27_skill_sla_druchii_anointed_unique_8']
+_evasion = next(r for r in table(db, 'unit_set_unit_ability_junctions_tables') if r['key'] == UP_EVASION)
+add('unit_set_unit_ability_junctions_tables', **dict(_evasion, key=UP_EVASION_DEPRAVED, unit_set=DEPRAVED_SET))
+add('effect_bonus_value_unit_set_unit_ability_junctions_tables', bonus_value_id='enable', effect=UP_EVASION,
+    unit_set_ability=UP_EVASION_DEPRAVED)
+loc[f'effects_description_{UP_EVASION}'] = 'Passive ability: "Evasion" for Devotees of Slaanesh and Depraved Cultists units'
 # The Cult's own tech tree (Druchii_Tech-Tree_MOD, cult_tech_tree.py, 2026-12-10): its sets of the Cult's own units (Depraved
 # Cultists and the unit copies, cult_unit_copies.COPIES) are empty in that pack (the units live here); the members are
 # added here, with the set row identical to that pack's.
@@ -2023,7 +2074,7 @@ print('Cult unit copies:', {c: len(b) for c, b in _offered.items()}, 'buildings'
 from cult_unit_copies import add_cult_roster
 print('Cult roster group:', add_cult_roster(add, out_tables, db, table, FACTION), 'units')
 # 38b. Royal Hydra (author 2026-12-06): Druchii_Units_MOD's War Hydra clone (royal_hydra.py) joins the Cult's roster
-#      and its Preyton's Pen (the Cult's copy of the Dragon Hatchery, which offers the War Hydra), capped at 0 until
+#      and its Hydra Pens (the Cult's copy of the Dragon Hatchery, which offers the War Hydra), capped at 0 until
 #      Pit-Blooded like everywhere else. Needs Druchii_Units_MOD built first and enabled with this pack.
 from royal_hydra import UNIT as ROYAL_HYDRA
 from twpack import parse_db as _parse_db
@@ -2555,6 +2606,92 @@ for tier in (2, 3, 4, 5):
     add('building_effects_junction_tables', **dict(abode_cap, building=f'druchii_cult_settlement_major_{tier}',
                                                    context_requirement='IsFactionMorathi'))
 print('Cult settlement chains:', list(SETTLEMENT_COPIES.values()))
+
+# 43b. Coven garrisons (author 2026-12-12): once the Cult has researched The Verdant Covens (its Era 2 head,
+#      druchii_tech_cult_def_1_0_0), every Cult settlement gets up to one extra Depraved Cultists unit per tier
+#      (minor 1-3, major 1-5): cheap defenders, as the Cult has no Black Arks. Author: the cultists must never push
+#      other units out, only add to the total where there is room. A garrison can't depend on a tech (only building
+#      levels give garrisons) and stops at 20 units (seen in Quintex), so: twins of the Cult's settlement chains for
+#      every extra count k (druchii_cult_coven<k>_settlement_major / _minor, same everything, garrison + min(k, tier)
+#      Depraved Cultists), and druchii_cult_recruitment.lua (coven_adjust) puts in the twin with the largest k that
+#      keeps the settlement's whole garrison at or below 20, using the garrison size of every building level
+#      (generated below into script/campaign/mod/druchii_cult_garrison_sizes.lua). No room: the plain Cult chain.
+#      Reverse: delete this block, that Lua file and the Lua Coven part; log docs/COP_GARRISON_LOG.md.
+COVEN_TECH = 'druchii_tech_cult_def_1_0_0'
+COVEN_MAX_TIER = {'wh2_main_def_settlement_major': 5, 'wh2_main_def_settlement_minor': 3}
+for _v, _max in COVEN_MAX_TIER.items():
+    _base = SETTLEMENT_COPIES[_v]
+    for _k in range(1, _max + 1):
+        _c = _base.replace('druchii_cult_', f'druchii_cult_coven{_k}_', 1)
+        _garrisons = {}
+        for _lvl, _comp in SETTLEMENT_GARRISONS.items():
+            if _lvl.startswith(_base + '_'):
+                _extra = min(_k, int(_lvl.rsplit('_', 1)[1]))
+                _comp = [(u, c + _extra if u == G_DEPRAVED else c) for u, c in _comp]
+                if G_DEPRAVED not in dict(_comp):
+                    _comp.append((G_DEPRAVED, _extra))
+                _garrisons[_c + _lvl[len(_base):]] = _comp
+        cult_chain_copy(_v, _c, unit_swap={'wh2_main_def_inf_dreadspears_0': None}, garrisons=_garrisons, twin=True)
+        cult_primary_extras(_v, _c)
+        if _v.endswith('major'):
+            for tier in (2, 3, 4, 5):
+                add('building_effects_junction_tables', **dict(abode_cap, building=f'{_c}_{tier}',
+                                                               context_requirement='IsFactionMorathi'))
+# Garrison size of every building level (game data, the other Druchii packs, this pack; later sources override
+# earlier rows by id), for the script's room check.
+import collections, glob as _glob
+_masters_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_sources = [db] + [Pack(_p) for _p in sorted(_glob.glob(os.path.join(_masters_dir, 'Druchii_*.pack')))
+                   if not _p.endswith('Druchii_Cult-of-Pleasure_MOD.pack')]
+_units_by_id, _levels_by_id = {}, {}
+for _src in _sources:
+    for _r in table(_src, 'armed_citizenry_units_to_unit_groups_junctions_tables'):
+        _units_by_id[_r['id']] = _r['unit_group']
+    for _r in table(_src, 'building_level_armed_citizenry_junctions_tables'):
+        _levels_by_id[_r['id']] = (_r['building_level'], _r['unit_group'])
+for _r in out_tables['armed_citizenry_units_to_unit_groups_junctions_tables']:
+    _units_by_id[_r['id']] = _r['unit_group']
+for _r in out_tables['building_level_armed_citizenry_junctions_tables']:
+    _levels_by_id[_r['id']] = (_r['building_level'], _r['unit_group'])
+_group_size = collections.Counter(_units_by_id.values())
+GARRISON_SIZES = collections.Counter()
+for _lvl, _grp in _levels_by_id.values():
+    GARRISON_SIZES[_lvl] += _group_size[_grp]
+for _lvl in ('druchii_cult_settlement_major_5', 'druchii_cult_coven5_settlement_major_5', 'druchii_cult_defence_major_3'):
+    print('garrison size', _lvl, GARRISON_SIZES[_lvl])
+assert GARRISON_SIZES['druchii_cult_coven5_settlement_major_5'] == GARRISON_SIZES['druchii_cult_settlement_major_5'] + 5
+_lua = ['-- Generated by build_cult.py section 43b: garrison units per building level (Coven garrisons room check).',
+        '-- Do not edit by hand; rebuild instead.',
+        'setfenv(1, druchii_cult_env)', 'GARRISON_SIZES = {']
+_lua += [f'\t["{_k}"] = {_n},' for _k, _n in sorted(GARRISON_SIZES.items()) if _n]
+_lua.append('}')
+_lua_path = os.path.join(root, 'script', 'campaign', 'mod', 'druchii_cult_garrison_sizes.lua')
+open(_lua_path, 'w', encoding='utf-8', newline='\n').write('\n'.join(_lua) + '\n')
+print('Coven garrisons: twins written;', len(GARRISON_SIZES), 'garrison sizes ->', _lua_path)
+
+# 43c. Jungle acclimatisation (author 2026-12-12): with The Verdant Covens (COVEN_TECH) the jungle climate has no
+#      penalties for the Cult. Climate suitability can't depend on a tech (campaign groups check faction and climate
+#      only), so CA's way (Cathay's tech wh3_main_tech_cth_39: a tooltip line and a script): druchii_cult_recruitment.lua
+#      puts this region bundle on every Cult region whose climate is jungle, with each effect of CA's
+#      unsuitable-jungle bundle at the opposite value (read from the game data, so it follows CA's numbers), and takes
+#      it off when the region is lost. The climate still reads "Unsuitable"; the bundle cancels it.
+#      Reverse: delete this block and the Lua jungle part.
+JUNGLE_BUNDLE = 'druchii_cult_jungle_acclimatised'
+_jungle = [r for r in table(db, 'effect_bundles_to_effects_junctions_tables')
+           if r['effect_bundle_key'] == 'wh3_dlc20_climate_unsuitable_jungle']
+assert _jungle, 'CA unsuitable-jungle bundle not found'
+add('effect_bundles_tables', **dict(template_bundle, key=JUNGLE_BUNDLE, localised_title='Verdant Covens',
+                                    localised_description='', bundle_target='region',
+                                    ui_icon=next(r['ui_icon'] for r in table(db, 'effect_bundles_tables')
+                                                 if r['key'] == 'wh3_dlc20_climate_suitable_jungle')))   # CA's suitable-climate icon
+loc[f'effect_bundles_localised_title_{JUNGLE_BUNDLE}'] = 'Verdant Covens'
+loc[f'effect_bundles_localised_description_{JUNGLE_BUNDLE}'] = (
+    'The Cult thrives in the heat and perfume of the jungle, and the jungle has nothing to fear from it.')
+for _r in _jungle:
+    if _r['effect_key'].endswith('_hidden'):
+        continue                                        # CA's hidden mercenary-pool lines aren't penalties
+    add('effect_bundles_to_effects_junctions_tables', **dict(_r, effect_bundle_key=JUNGLE_BUNDLE, value=-_r['value']))
+print('Jungle acclimatisation:', [(r['effect_key'], -r['value']) for r in _jungle if not r['effect_key'].endswith('_hidden')])
 
 # --------------------------------------------------------------------------
 # 44. The Cult's short-victory follower (author 2026-12-11): CA gives every Dark Elf lord the Black Ark Privateer

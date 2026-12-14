@@ -170,27 +170,27 @@ Depraved Cultists, filled by the Cult pack), so the tooltips show no vanilla Wit
 | Era | Tier/indent | Cult tech | Cost | Effects |
 |---|---|---|---|---|
 | 1 | 0/4 | The Cult Settles | 400 | Growth: +5 |
-| 1 | 1/1 | Dark Coven's Allure | 300 | Recruitment cost: -10% for Devotees of Slaanesh and Depraved Cultists units<br>Leadership: +4 for Devotees of Slaanesh and Depraved Cultists units |
+| 1 | 1/1 | Dark Coven's Allure | 300 | Recruitment cost: -10% for Devotees of Slaanesh, Depraved Cultists, Bleakswords, Darkshards and Coven Guard units<br>Leadership: +4 for the same units (levies added 2026-12-12) |
 | 1 | 1/4 | Merchants of Flesh | 300 | Income from slaves: +5%<br>Income from trade tariffs: +5% |
-| 1 | 1/7 | Whispers in the Dark | 300 | Hero action success chance: +5%<br>Slaanesh corruption: +1 |
-| 1 | 2/0 | Draughts of Delirious Delights | 600 | Vigour loss reduction: +15% for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Brides of Ecstasy units<br>Leadership: +5 for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Brides of Ecstasy units |
-| 1 | 2/1 | Initiates of the Coven | 600 | Recruit rank: +2 for Devotees of Slaanesh and Depraved Cultists units<br>Unit experience gain: +20% for Devotees of Slaanesh and Depraved Cultists units |
-| 1 | 2/2 | Levies of Ghrond | 600 | Recruitment cost: -10% for Bleakswords, Darkshards and Coven Guard units<br>Upkeep: -10% for Bleakswords, Darkshards and Coven Guard units |
+| 1 | 1/7 | Rites of Indulgence | 300 | Growth: +15 (was +10; swapped with Whispers in the Dark 2026-12-12)<br>Public order: +1 |
+| 1 | 2/0 | Draughts of Delirious Delights | 600 | Vigour loss reduction: -15% (2026-12-12: was +15, a red penalty; CA writes it negative) for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Brides of Ecstasy units<br>Physical resistance: +6% for the same units (was leadership +5, 2026-12-12)<br>Attribute: Vanguard Deployment for Depraved Cultists units |
+| 1 | 2/1 | Initiates of the Coven | 600 | Recruit rank: +2 for Devotees of Slaanesh and Depraved Cultists units<br>Speed: +6% for Devotees of Slaanesh and Depraved Cultists units (2026-12-12, was experience gain +20%)<br>Leadership: +5 for Devotees of Slaanesh and Depraved Cultists units (2026-12-12) |
+| 1 | 2/2 | Levies of Ghrond | 600 | Recruitment cost: -10% for Bleakswords, Darkshards and Coven Guard units<br>Upkeep: -10% for Bleakswords, Darkshards and Coven Guard units<br>Speed: +10% for Bleakswords, Darkshards and Coven Guard units (2026-12-14) |
 | 1 | 2/3 | Silks and Perfumes | 600 | Income from Resource and Crafting buildings: +10%<br>Construction cost: -10% for resource-producing buildings |
 | 1 | 2/4 | Caravans of Excess | 600 | Income from trade tariffs: +10%<br>Income from Ports: +5% |
-| 1 | 2/5 | Feeding the Roost | 600 | Upkeep: -10% for Chaos Furies, Fiends and Spawn of Slaanesh units<br>Recruitment cost: -5% for Chaos Furies, Fiends and Spawn of Slaanesh units |
-| 1 | 2/6 | Rites of Indulgence | 600 | Growth: +10<br>Public order: +1 |
-| 1 | 2/7 | The Sorceress's Pupils | 600 | Hero recruit rank: +2 for Sorceresses<br>Winds of Magic power reserve capacity: +5 |
-| 1 | 2/8 | Velvet Diplomacy | 600 | Diplomatic relations: +10 with Dark Elves and Slaanesh<br>Diplomatic relations: +5 with all factions |
-| 2 | 3/4 | The Coven Spreads | 100 + 2000 gold | Growth: +5<br>Hero capacity: +1 for Cultist of Slaanesh and Druchii Anointed |
-| 2 | 4/1 | Blades of Ecstasy | 400 | Melee attack: +4 for Devotees of Slaanesh and Depraved Cultists units<br>Weapon strength: +5% for Anointed Blade Maidens and Brides of Ecstasy units |
-| 2 | 4/4 | Pleasure Markets | 400 | Income from Resource and Crafting buildings: +10%<br>Income from Iron, Gem and Gold Mines: +10% |
-| 2 | 4/7 | Secrets of the Convent | 400 | Winds of Magic cost: -10% for all spells<br>Experience gain: +20% for all spellcasters |
+| 1 | 2/5 | Sorcerous Experiments (was Feeding the Roost) | 600 | Upkeep: -10% for Chaos Furies and Spawn of Slaanesh units<br>Recruitment cost: -5% for Chaos Furies and Spawn of Slaanesh units |
+| 1 | 2/6 | Whispers in the Dark | 600 | Hero action success chance: +5%<br>Slaanesh corruption in adjacent provinces: +1 (2026-12-14; CA's `wh3_main_effect_corruption_slaanesh_adjacent_provinces`, was Slaanesh corruption +1) |
+| 1 | 2/7 | The Sorceress's Pupils | 600 | Hero recruit rank: +2 for Cultists of Slaanesh<br>Ward save: +6% for Cultists of Slaanesh (first variant on the tech, `druchii_tech_set_cult_cultist_hero`; the second variant through the mount bundle `druchii_tech_bundle_mounts_cult_def_0_3_2`, 2026-12-14, so the picture shows once)<br>Slaanesh corruption: +1 from each Sorceress and Supreme Sorceress (Lore of Slaanesh): script character bundle `druchii_tech_bundle_cult_pupils_corruption` (2026-12-12; was Sorceress recruit rank +2, Winds of Magic reserve +5) |
+| 1 | 2/8 | Chains of Velvet (replaced Velvet Diplomacy 2026-12-12) | 600 | Casualties captured post-battle: +10% (other Druchii: +15% Continuous Slave Supply)<br>Slaves gained from raiding: +50% (script, raiding factor; other Druchii +25% from Battle as Business) |
+| 2 | 3/4 | The Verdant Covens (was The Coven Spreads) | 100 + 2000 gold | Growth: +15 (2026-12-14: +10 instead of the hero capacity +1)<br>**Coven garrisons** (2026-12-12, script, no tooltip line yet): up to +1 Depraved Cultists per settlement tier in every Cult settlement's garrison, only where the garrison has room under 20 (build_cult.py 43b)<br>**Jungle climate: no penalties** (2026-12-12, script region bundle `druchii_cult_jungle_acclimatised` cancelling CA's unsuitable-jungle bundle, build_cult.py 43c) |
+| 2 | 4/1 | Blades of Ecstasy | 400 | Melee attack: +4 for Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Brides of Ecstasy units<br>Weapon strength: +10% for Anointed Blade Maidens and Brides of Ecstasy units<br>Speed: +6% for Anointed Blade Maidens and Brides of Ecstasy units (2026-12-14: melee attack widened, weapon strength 5 -> 10, speed new) |
+| 2 | 4/4 | Pleasure Markets | 400 | Income from Resource and Crafting buildings: +10%<br>Income from Iron, Gem and Gold Mines: +10%<br>Hero recruit rank: +2 for Depraved Nobles<br>Hero recruit rank: +2 for Slavemasters (2026-12-14) |
+| 2 | 4/7 | Secrets of the Convent | 400 | Hero capacity: +1 for Cultist of Slaanesh and Druchii Anointed<br>Research rate: +12% for each Book of Nagash held by the Cult's armies (script: faction bundles `druchii_tech_bundle_cult_books_1`-`_9`, count from CA's Books of Nagash script) (2026-12-14; was Winds of Magic cost -10%, spellcaster experience +20%) |
 | 2 | 5/0 | Bolts Dipped in Nectar | 800 | Ammunition: +20% for Devotees of Slaanesh (Crossbows) and Darkshards units<br>Missile strength: +10% for Devotees of Slaanesh (Crossbows) and Darkshards units |
-| 2 | 5/1 | Masked Revellers | 800 | Upkeep: -10% for Lords and Heroes<br>Hero action success chance: +5% |
+| 2 | 5/1 | Agents of the Mother (was Masked Revellers) | 800 | Reload time reduction: +10% for Shades and Dark Riders units (CA's effect; reload 10% faster)<br>Speed: +10% for Shades and Dark Riders units (2026-12-14) |
 | 2 | 5/2 | Frenzied Throng | 800 | Charge bonus: +15% for Devotees of Slaanesh and Depraved Cultists units<br>Speed: +5% for Devotees of Slaanesh and Depraved Cultists units |
 | 2 | 5/3 | Daemonic Courtesans | 800 | Upkeep: -10% for Daemonettes units<br>Leadership: +5 for Daemonettes units |
-| 2 | 5/4 | Spectacles of the Arena | 800 | Recruit rank: +2 for Chaos Furies, Fiends, Spawn of Slaanesh, War Hydra and Preyton units<br>Public order: +1 |
+| 2 | 5/4 | Sorcerous Alterations (was Spectacles of the Arena) | 800 | Melee damage reflection: +10% for Spawn of Slaanesh units (CA's Pusbags effect; 10% as CA's Thousand Claws passive)<br>Spell resistance: +25% for War Hydra units, not the Royal Hydra (2026-12-14) |
 | 2 | 5/5 | Thralls of Desire | 800 | Income from slaves: +5%<br>Growth: +10 |
 | 2 | 5/6 | Silken Daggers | 800 | Hero recruit rank: +2 for Coven Assassins<br>Assassinate action: Additional %n% success chance |
 | 2 | 5/7 | Gilded Invitations | 800 | Diplomatic relations: +10 with High Elves<br>Income from trade tariffs: +10% |
@@ -204,7 +204,7 @@ Depraved Cultists, filled by the Cult pack), so the tooltips show no vanilla Wit
 | 3 | 8/2 | The Depraved Court | 1300 | Hero recruit rank: +2 for Depraved Nobles<br>Leadership: +5 for Lords and embedded Heroes |
 | 3 | 8/3 | Eyes Among Partners | 1300 | All regions owned by factions that you have trade agreements with are visible<br>Diplomatic relations: +5 with all factions |
 | 3 | 8/4 | Seekers' Chase | 1300 | Upkeep: -10% for Seekers of Slaanesh and Pleasureseekers units<br>Speed: +5% for Seekers of Slaanesh and Pleasureseekers units |
-| 3 | 8/5 | Gifts for the Pens | 1300 | Upkeep: -10% for Preyton and War Hydra units<br>Recruitment cost: -10% for Preyton and War Hydra units |
+| 3 | 8/5 | Gifts for the Pens | 1300 | Upkeep: -10% for War Hydra units<br>Recruitment cost: -10% for War Hydra units (Preyton gone 2026-12-14) |
 | 3 | 8/6 | Whisperers in Every Court | 1300 | Hero action success chance: +10%<br>Hero recruitment cost: -15% |
 | 3 | 8/7 | Cultists of Desire | 1300 | Hero recruit rank: +2 for Cultists of Slaanesh<br>Spread Corruption action: Slaanesh corruption is increased by an additional %n<br>Slaanesh corruption: +1 |
 | 3 | 8/8 | Bloodwrack Visions | 1300 | Ward save: +10% for Bloodwrack Medusa and Bloodwrack Shrine units<br>Upkeep: -10% for Bloodwrack Medusa and Bloodwrack Shrine units |
@@ -239,7 +239,7 @@ tooltip quote (the short description; see `LORE` in the builder). Regiments of R
 | Gate | **Nagarythe Reborn!** (was Choose or Die!) | 400 | Slave income +3% |
 | Military | **For Nagarythe!** (was Driven by Vengeance) | 400 | Melee attack +4 (core infantry, Corsairs), recruitment cost -5% (core infantry)<br>**Bleakswords Bonus vs Infantry +8** |
 | | **Northern Watchtower Rotation** (replaced Marching to War) | 600 | **Leadership +5 (Bleakswords, Dreadspears, Darkshards, Dark Riders, Reaper Bolt Throwers)**<br>**Dreadspears Defensive Stance** (CA's Jade Warrior passive: standing still, bracing up to x1.25 and armour +10; v37 replaced Expert Charge Defence and dropped the Bleakswords' melee defence +3; v49: only while a friendly lord or hero is within 40 m)<br>**Darkshards reload time -10%, ammunition +10%**<br>**Dark Riders charge +15%; Dark Riders (Repeater Crossbows) reload time -10%** |
-| | **Legacy of Nagarythe** (replaced Martial Society) | 600 | **Recruit rank +2, experience gain +20%, vigour loss reduction +15% (Dreadspears, Darkshards, Bleakswords, Black Ark Corsairs)** |
+| | **Legacy of Nagarythe** (replaced Martial Society) | 600 | **Recruit rank +2, experience gain +20%, vigour loss reduction -15% (2026-12-14: was +15, a penalty shown red; Dreadspears, Darkshards, Bleakswords, Black Ark Corsairs)** |
 | | **Blooded in Battle** (was Ascension Through Battle) | 600 | Leadership +5 (core infantry, Corsairs, Dark Riders)<br>**Speed +10% (same units)** |
 | Beasts & Plunder | **Druchii Slave Raids** (replaced Battle as Business) | 400 | Post-battle loot +10%<br>**Flesh is Coin: casualties captured +10% for Black Ark armies (script bundle)**<br>**Slaves gained from raiding +25% (script; replaces raiding income +15%)** |
 | | **Seasoned Raiders** (was Chartered Piracy) | 600 | Vanilla + **Corsairs armour-piercing missile damage +10%** |

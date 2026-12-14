@@ -288,6 +288,16 @@ for f in CULT_FACTIONS:
     add('faction_agent_permitted_subtypes_tables', agent='dignitary', faction=f, subtype=VANILLA_CULTIST, mod_disabled=True)
 assert any(r['effect'] == 'wh3_main_effect_agent_enable_recruitment_sla_cultist' and r['subtype'] == CULTIST
            for r in out_tables['effect_bonus_value_agent_subtype_junctions_tables']), 'recruitment link not copied'
+# The Cult tech tree's set of the Cultist's battle units (cult_tech_tree.py, The Sorceress's Pupils' ward save, 2026-12-12):
+# empty in the Tech-Tree pack, filled here where the units live, with the set row identical to that pack's.
+from cult_tech_tree import CULT_CHARACTER_SET_MEMBERS
+for _set, _members in CULT_CHARACTER_SET_MEMBERS.items():
+    add('unit_sets_tables', key=_set, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
+        max_unit_exp_level_inclusive=-1, special_category='')
+    for _u in _members:
+        assert _u in M_CULTIST.values(), (_u, 'not a Cultist unit')
+        add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
+            unit_record=_u, unit_set=_set)
 
 # --------------------------------------------------------------------------
 # 3b. Slaver (Cult only, TEST, user 2026-11-29): a hero copy of the High Beastmaster lord

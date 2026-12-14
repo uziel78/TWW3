@@ -438,6 +438,7 @@ assert not set(_cult_tree.CULT_EFFECTS) & set(NEW_EFFECTS)
 UNIT_SETS.update(_cult_tree.CULT_SETS)
 GROUPS.update(_cult_tree.CULT_GROUPS)
 NEW_EFFECTS.update(_cult_tree.CULT_EFFECTS)
+HIDDEN_SETS |= _cult_tree.CULT_HIDDEN_SETS            # 2026-12-14: the Cultist's second variant (hidden twin)
 
 # Bundles and slave factor for the script (Battle as Business). The Black Ark bundle is applied by the script to each
 # Black Ark army (force type SEA_LOCKED_HORDE, as Naggarond's Glorious Torment) and refreshed every turn.
@@ -944,7 +945,9 @@ CHANGES = {
         'replace': [
             (E + 'nagarythe_recruit_rank', 'faction_to_character_own_unseen', 2.0),   # CA's scope for recruit rank
             (E + 'nagarythe_xp_gain', FORCE, 20.0),
-            (E + 'nagarythe_vigour', FORCE, 15.0),
+            # 2026-12-14: -15 (CA writes vigour loss reduction negative; +15 showed red and was a penalty, as the
+            # Cult's Draughts of Delirious Delights was before its fix)
+            (E + 'nagarythe_vigour', FORCE, -15.0),
         ],
         'name': 'Legacy of Nagarythe',
         'description': ("Nagarythe was the warrior-realm of Ulthuan, where every child learned the spear before the plough. "
@@ -1234,6 +1237,30 @@ loc[f'effect_bundles_localised_description_{KHAINE_CHARGE_BUNDLE}'] = "Khaine's 
 for _eff in (E + 'khaine_rite_charge', E + 'khaine_rite_ap'):                  # v69: + armour-piercing
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=KHAINE_CHARGE_BUNDLE, effect_key=_eff,
         effect_scope='faction_to_force_own', value=20.0, advancement_stage='start_turn_completed')
+# The Cult's The Sorceress's Pupils (2026-12-12): the script puts this bundle on each Slaanesh (Supreme) Sorceress.
+_PB = _cult_tree.PUPILS_CORRUPTION_BUNDLE
+add('effect_bundles_tables', **dict(bundle_template, key=_PB, localised_title="The Sorceress's Pupils",
+                                    localised_description='', ui_icon='character.png', bundle_target='character', owner_only=True,
+                                    is_global_effect=False))   # as Naggarond's Age of Vengeance bundle on Malekith
+loc[f'effect_bundles_localised_title_{_PB}'] = "The Sorceress's Pupils"
+loc[f'effect_bundles_localised_description_{_PB}'] = 'Where the Sorceress walks, her pupils follow, and the people begin to want.'
+_pe, _ps, _pv = _cult_tree.PUPILS_CORRUPTION
+assert _pe in fx
+add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_PB, effect_key=_pe, effect_scope=_ps, value=_pv,
+    advancement_stage='start_turn_completed')
+# The Cult's Secrets of the Convent (2026-12-14): one faction bundle per Book of Nagash count (1-9); the script applies the
+# one matching the books the Cult's armies hold. Research rate +12% per book.
+_be, _bs = _cult_tree.BOOKS_EFFECT
+assert _be in fx
+for _n, _bk in _cult_tree.BOOKS_BUNDLES.items():
+    add('effect_bundles_tables', **dict(bundle_template, key=_bk, localised_title='Secrets of the Convent',
+                                        localised_description='', ui_icon='technology.png', bundle_target='faction',
+                                        owner_only=True))
+    loc[f'effect_bundles_localised_title_{_bk}'] = 'Secrets of the Convent'
+    loc[f'effect_bundles_localised_description_{_bk}'] = (
+        "Pages torn from the Books of Nagash, read by candlelight in the Convent's deepest vaults.")
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_bk, effect_key=_be, effect_scope=_bs,
+        value=_cult_tree.BOOKS_RESEARCH_PER_BOOK * _n, advancement_stage='start_turn_completed')
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BLACK_ARK_SIGHT_BUNDLE,
     effect_key='wh_main_effect_agent_field_line_of_sight_mod', effect_scope='force_to_general_own', value=25.0,
     advancement_stage='start_turn_completed')
@@ -1546,6 +1573,26 @@ for r in list(out_tables.get('technology_script_lock_reasons_tables', [])):
     if r['technology'] in _cult:
         add('technology_script_lock_reasons_tables', **dict(r, technology=_cult[r['technology']]))
         loc[f'technology_script_lock_reasons_lock_reason_{_cult[r["technology"]]}'] =             loc[f'technology_script_lock_reasons_lock_reason_{r["technology"]}']
+# 2026-12-14: the Cult techs' hidden twins (the Cultist's second variant in The Sorceress's Pupils) get their mount bundle
+# here, after the Cult's rows exist (the generic MOUNT_BUNDLES pass above runs before them).
+CULT_MOUNT_BUNDLES = {}
+for r in list(out_tables['technology_effects_junction_tables']):
+    if not r['technology'].startswith('druchii_tech_cult_') or r['effect'] not in TWINS:
+        continue
+    tech = r['technology']
+    bundle = 'druchii_tech_bundle_mounts_' + tech.replace('druchii_tech_', '')
+    if bundle not in CULT_MOUNT_BUNDLES.values():
+        title = loc[f'technologies_onscreen_name_{tech}']
+        add('effect_bundles_tables', **dict(bundle_template, key=bundle, localised_title=title, localised_description='',
+                                            ui_icon='military.png', bundle_target='force', owner_only=True))
+        loc[f'effect_bundles_localised_title_{bundle}'] = title
+        loc[f'effect_bundles_localised_description_{bundle}'] = f"{title}: the technology's bonus for the hero's other variant."
+    CULT_MOUNT_BUNDLES[tech] = bundle
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=bundle, effect_key=TWINS[r['effect']],
+        effect_scope='force_to_force_own', value=r['value'], advancement_stage='start_turn_completed')
+assert set(CULT_MOUNT_BUNDLES) == {'druchii_tech_cult_def_0_3_2'}, ('update MOUNT_TECHS in druchii_tech_tree.lua',
+                                                                   sorted(CULT_MOUNT_BUNDLES))
+print('Cult mount bundles:', CULT_MOUNT_BUNDLES)
 print('Cult versions:', len(CULT_STAR), 'starred,', len(CULT_COPY_ONLY), 'copied for requirements,', len(CULT_OWN), 'own')
 
 if not out_tables:

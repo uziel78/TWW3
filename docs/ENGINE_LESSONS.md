@@ -67,6 +67,9 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
 - **Garrisons:** `building_level_armed_citizenry_junctions` + `armed_citizenry_unit_groups` +
   `armed_citizenry_units_to_unit_groups_junctions`. No faction column and no effect adds
   garrison units, so shared chains (settlement, walls) can't be faction-specific.
+  Observed 2026-12-12 (Cult, Quintex tier 5): the garrison stops at 20 units (as an army); units from further buildings
+  beyond that don't appear. No tech/skill effect adds garrison units (only building levels do; a tech can only enable
+  a building, CA: Sylvanian Outpost).
 - **Faction-specific skill trees:** `character_skill_node_sets.faction_key` + node set items.
 - **Faction-specific stances:** a `campaign_stance_effects_junctions` row with a faction.
   Stance types are engine-fixed; allied recruitment per stance is engine behaviour, not data.
@@ -353,3 +356,9 @@ effects): `docs/REFERENCE_ITEMS_AND_EFFECTS.md`.
 - A lord's shared vanilla skill can be swapped for him alone by copying the skill under a new key and overriding his
   skill tree's node row (same node key, new `character_skill_key`): Malekith's Sea Dragon Cloak -> Hotek's Armoury.
 - Installed packs are locked while the game runs ("Device or resource busy"); build into the masters and copy after.
+
+### Lord/hero recruit rank per subtype (confirmed in game, 2026-12-12)
+recruitment_level on effect_bonus_value_agent_subtype_junctions at scope faction_to_faction_own_unseen shows on the
+faction-select screen but does nothing for normally recruited characters (it only serves Cathay's caravan recruitment).
+Use CA's pair (wh3_main_bundle_dae_slaanesh_07): the shown effect at faction_to_province_own_unseen plus a hidden twin
+(priority 0) at faction_to_force_own_unseen, both linked to the same subtypes.

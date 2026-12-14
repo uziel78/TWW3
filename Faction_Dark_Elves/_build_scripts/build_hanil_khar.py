@@ -52,8 +52,11 @@ for key, title, text, component, line in (
          'dummy_druchii_hanil_khar', 'Your vassals pay tribute: slaves, and treasures or followers'),
         (FLEET_INCIDENT, 'Hanil-Khar: the Black Arks',
          "The Fleetmasters of the Black Arks have sailed home to bend the knee to the Witch King, their holds heavy "
-         "with plunder and the cages below decks full.",
-         'dummy_druchii_hanil_khar_fleets', 'The Black Arks pay tribute to the Witch King: slaves, gold, now and then a treasure')):
+         "with plunder and the cages below decks full. The Witch King's tithe is counted out from every sacked city "
+         "and every battlefield they have stripped since they last knelt.",
+         # 2026-12-14 (author): + a share of the Black Arks' plunder since the last tribute
+         'dummy_druchii_hanil_khar_fleets', 'The Black Arks pay tribute to the Witch King: slaves, gold, a share of their '
+                                            'plunder, now and then a treasure')):
     add('incidents_tables', **dict(_inc, key=key))
     loc[f'incidents_localised_title_{key}'] = title
     loc[f'incidents_localised_description_{key}'] = text

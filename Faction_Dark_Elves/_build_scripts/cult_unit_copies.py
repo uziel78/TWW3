@@ -29,7 +29,8 @@ SOURCES = ['wh3_main_sla_inf_daemonette_0', 'wh3_main_sla_inf_daemonette_1', 'wh
            'wh2_main_def_inf_bleakswords_0', 'wh2_main_def_inf_darkshards_0', 'wh2_main_def_inf_dreadspears_0']
 # 2026-12-08 (author): a fixed faction cap of 6 each (FIXED_CAPS; build_cult.py section 41, applied by the script).
 FIXED_CAP_SOURCES = ['wh3_dlc20_chs_inf_chaos_warriors_msla', 'wh3_dlc20_chs_cav_chaos_knights_msla',
-                     'wh2_main_def_cav_cold_one_knights_0', 'wh3_dlc27_sla_mon_preyton', 'wh3_dlc27_sla_cav_pleasureseekers',
+                     'wh2_main_def_cav_cold_one_knights_0', 'wh3_dlc27_sla_cav_pleasureseekers',
+                     # 2026-12-14 (author): Preyton removed (no Preytons for the Cult at all; build_cult.py section 8)
                      # 2026-12-10 (author): Witch Elves, named Anointed Blade Maidens for the Cult (build_cult.py section 42)
                      'wh2_main_def_inf_witch_elves_0',
                      # 2026-12-10 (author): Sisters of Slaughter, Bloodwrack Medusa and Shrine, War Hydra
@@ -38,8 +39,10 @@ FIXED_CAP_SOURCES = ['wh3_dlc20_chs_inf_chaos_warriors_msla', 'wh3_dlc20_chs_cav
 FIXED_CAP = 6   # default; per-unit values in FIXED_CAPS
 # 2026-12-10 (author): Pleasureseekers and Preytons 3 (were 6), Bloodwrack Shrine 3, War Hydra 3.
 FIXED_CAPS = {s: FIXED_CAP for s in FIXED_CAP_SOURCES}
-FIXED_CAPS.update({'wh3_dlc27_sla_cav_pleasureseekers': 3, 'wh3_dlc27_sla_mon_preyton': 3,
+FIXED_CAPS.update({'wh3_dlc27_sla_cav_pleasureseekers': 3,
                    'wh2_dlc14_def_veh_bloodwrack_shrine_0': 3, 'wh2_main_def_mon_war_hydra': 3})
+# 2026-12-12 (author): Chaos Warriors and Chaos Knights of Slaanesh 3 (were 6).
+FIXED_CAPS.update({'wh3_dlc20_chs_inf_chaos_warriors_msla': 3, 'wh3_dlc20_chs_cav_chaos_knights_msla': 3})
 SOURCES += FIXED_CAP_SOURCES
 COPIES = {src: 'druchii_cult_' + src.split('_', 2)[2] for src in SOURCES}
 CULT_GROUP = 'wh3_main_def_morathi'

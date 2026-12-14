@@ -32,7 +32,7 @@ DAEMONS = ['wh3_main_sla_inf_daemonette_0', 'wh3_main_sla_inf_daemonette_1', 'wh
 BEASTS = ['wh3_main_sla_inf_chaos_furies_0', 'wh2_main_def_mon_war_hydra',
           'druchii_units_def_mon_royal_hydra',   # Royal Hydra (Druchii_Units_MOD, 2026-12-06)
           'wh2_dlc10_def_mon_chill_of_sontar_ror_0',
-          'wh3_dlc27_sla_mon_preyton', 'wh3_dlc27_sla_mon_preyton_ror', 'wh2_dlc14_def_mon_bloodwrack_medusa_0',
+          'wh2_dlc14_def_mon_bloodwrack_medusa_0',   # 2026-12-14 (author): no Preytons for the Cult
           'wh2_dlc14_def_mon_bloodwrack_medusa_ror_0']
 SPAWN = ['wh3_main_sla_mon_spawn_of_slaanesh_0']
 CHAMPIONS = ['wh3_dlc20_chs_inf_chaos_warriors_msla', 'wh3_dlc20_chs_inf_chaos_warriors_msla_hellscourges',
@@ -40,7 +40,7 @@ CHAMPIONS = ['wh3_dlc20_chs_inf_chaos_warriors_msla', 'wh3_dlc20_chs_inf_chaos_w
              'wh3_dlc20_chs_cav_chaos_knights_msla_lances']
 FLAYED = ['wh2_main_def_inf_witch_elves_0', 'wh2_dlc10_def_inf_sisters_of_the_singing_doom_ror_0'] + DEVOTEES
 UNIT_SETS = {'devotees': (DEVOTEES, 'Devotees of Slaanesh'), 'daemons': (DAEMONS, 'Daemons of Slaanesh (not the Daemon Prince)'),
-             'beasts': (BEASTS, 'Chaos Furies, War Hydra, Preyton and Bloodwrack Medusa'),
+             'beasts': (BEASTS, 'Chaos Furies, War Hydra and Bloodwrack Medusa'),
              'spawn': (SPAWN, 'Spawn of Slaanesh'), 'champions': (CHAMPIONS, 'Chaos Warriors and Chaos Knights of Slaanesh'),
              'flayed': (FLAYED, 'Anointed Blade Maidens and Devotees of Slaanesh')}
 

@@ -4,6 +4,7 @@
 --    capture from battles and raiding. The other factions keep all of theirs.
 -- 4. The Scourge of Khaine starts as Naggarond's vassal (relations, trade, Allegiance), with a stronger
 --    Nocrusith and the Phoenix Gate at tier 2.
+-- 6. Malekith has met every Dark Elf faction at the start (except the Cult of Pleasure).
 
 local FACTION_KEY = "wh2_main_def_naggarond"
 local DARK_ELF_SUBCULTURE = "wh2_main_sc_def_dark_elves"
@@ -909,5 +910,34 @@ cm:add_first_tick_callback(function()
 			cm:apply_effect_bundle(mod_bundle, FACTION_KEY, 0)
 			log("faction effects: applied " .. mod_bundle)
 		end
+	end
+end)
+
+---------------------------------------------------------------------------
+-- 6. Malekith knows his kin (2026-12-14, author)
+---------------------------------------------------------------------------
+-- On a new campaign Naggarond counts as having met every Dark Elf faction alive at the start (Lokhir, Rakarth, Hellebron,
+-- Malus, the Black Arks and the minor Dark Elf factions), so their diplomatic status and diplomacy options show from
+-- turn 1. Not the Cult of Pleasure (author's choice). CA's cm:make_diplomacy_available (as the Elector Counts get each
+-- other in wh2_dlc13_empire_politics.lua), called both ways. Faction-level only, so safe on the first tick.
+local MET_EXCLUDED = { [FACTION_KEY] = true, wh2_main_def_cult_of_pleasure = true }
+
+cm:add_first_tick_callback_new(function()
+	local ok, err = pcall(function()
+		local met = {}
+		local factions = cm:model():world():faction_list()
+		for i = 0, factions:num_items() - 1 do
+			local faction = factions:item_at(i)
+			local key = faction:name()
+			if not faction:is_dead() and faction:subculture() == DARK_ELF_SUBCULTURE and not MET_EXCLUDED[key] then
+				cm:make_diplomacy_available(FACTION_KEY, key)
+				cm:make_diplomacy_available(key, FACTION_KEY)
+				met[#met + 1] = key
+			end
+		end
+		log("Malekith knows his kin: met " .. #met .. " Dark Elf factions: " .. table.concat(met, ", "))
+	end)
+	if not ok then
+		log("ERROR in 'Malekith knows his kin': " .. tostring(err))
 	end
 end)

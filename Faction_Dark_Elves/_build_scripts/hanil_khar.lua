@@ -14,6 +14,11 @@
 --   - Malekith only (Naggarond): every Black Ark Fleetmaster of a Dark Elf faction he is not at war with (his own
 --     included) brings 5-10 slaves (into his Tribute to the Witch King when Druchii_Naggarond_MOD is on), 50-100
 --     gold and a 10% chance of a minor item or follower, with its own event.
+--     Plus (author 2026-12-14) 10% of the gold those Black Arks plundered since the last Hanil-Khar: gold from sacking
+--     settlements (CA's sack event reports it) and from battles they won (no event reports battle gold, so the
+--     faction's treasury is read before and after the battle). Raiding-stance gold can't be read by a script and isn't
+--     counted. Collected at the moment of plunder (only while the faction is not at war with Naggarond), paid with the
+--     next Black Ark tribute.
 -- Nothing is taken from anyone: all of it is created. Log: druchii_hanil_khar_log.txt in the game folder.
 
 local DEF_SUBCULTURE = "wh2_main_sc_def_dark_elves"
@@ -27,6 +32,8 @@ local PALTRY_CHANCE = 15
 local FLEET_ITEM_CHANCE = 10
 local FLEETMASTERS = { wh2_main_def_black_ark = true, wh2_main_def_black_ark_blessed_dread = true }
 local PALTRY_SAVED = "druchii_hanil_khar_paltry_pending"
+local PLUNDER_SHARE = 0.10
+local PLUNDER_SAVED = "druchii_hanil_khar_fleet_plunder"   -- Malekith's share collected so far (gold)
 --@FOLLOWERS@
 
 local function log(msg)
@@ -126,6 +133,93 @@ local function vassal_tribute(faction)
 		.. #items .. " items / followers")
 end
 
+-- Malekith's share of the Black Arks' plunder (author 2026-12-14): Fleetmasters of Dark Elf factions he is not at war
+-- with (his own included), as the Black Ark tribute below.
+local function paying_fleetmaster(character)
+	if not character or character:is_null_interface() or not FLEETMASTERS[character:character_subtype_key()] then
+		return false
+	end
+	local faction = character:faction()
+	if faction:subculture() ~= DEF_SUBCULTURE then
+		return false
+	end
+	local naggarond = cm:get_faction(NAGGAROND)
+	if not naggarond or naggarond:is_null_interface() or naggarond:is_dead() then
+		return false
+	end
+	return faction:name() == NAGGAROND or not naggarond:at_war_with(faction)
+end
+
+local function add_plunder(gold, source, label)
+	local share = math.floor(gold * PLUNDER_SHARE + 0.5)
+	if share < 1 then
+		return
+	end
+	local total = (cm:get_saved_value(PLUNDER_SAVED) or 0) + share
+	cm:set_saved_value(PLUNDER_SAVED, total)
+	log("Black Ark plunder (" .. label .. "): " .. source .. " took " .. gold .. " gold -> +" .. share
+		.. " for Malekith, " .. total .. " waiting")
+end
+
+core:add_listener("druchii_hanil_khar_plunder_sack", "CharacterSackedSettlement",
+	function(context)
+		return paying_fleetmaster(context:character())
+	end,
+	function(context)
+		local ok, err = pcall(function()
+			add_plunder(context:loot(), context:character():faction():name(), "sack")
+		end)
+		if not ok then
+			log("ERROR in the plunder (sack): " .. tostring(err))
+		end
+	end, true)
+
+-- Battle gold: each paying Fleetmaster's faction treasury before the battle, compared after it.
+local plunder_battle = {}
+local function plunder_note(character)
+	if paying_fleetmaster(character) then
+		local faction = character:faction()
+		plunder_battle[faction:name()] = faction:treasury()
+	end
+end
+
+core:add_listener("druchii_hanil_khar_plunder_battle_start", "PendingBattle", true,
+	function(context)
+		local ok, err = pcall(function()
+			plunder_battle = {}
+			local battle = context:pending_battle()
+			if battle:has_attacker() then
+				plunder_note(battle:attacker())
+			end
+			if battle:has_defender() then
+				plunder_note(battle:defender())
+			end
+		end)
+		if not ok then
+			log("ERROR in the plunder (battle start): " .. tostring(err))
+		end
+	end, true)
+
+core:add_listener("druchii_hanil_khar_plunder_battle_end", "BattleCompleted", true,
+	function(context)
+		local ok, err = pcall(function()
+			for name, before in pairs(plunder_battle) do
+				local faction = cm:get_faction(name)
+				if faction and not faction:is_null_interface() then
+					local gained = faction:treasury() - before
+					log("Black Ark battle: " .. name .. " treasury " .. before .. " -> " .. faction:treasury())
+					if gained > 0 then
+						add_plunder(gained, name, "battle")
+					end
+				end
+			end
+			plunder_battle = {}
+		end)
+		if not ok then
+			log("ERROR in the plunder (battle end): " .. tostring(err))
+		end
+	end, true)
+
 -- Malekith: the Black Ark Fleetmasters of every Dark Elf faction he is not at war with (his own included).
 local function fleet_tribute(naggarond)
 	local count = 0
@@ -142,7 +236,8 @@ local function fleet_tribute(naggarond)
 			end
 		end
 	end
-	if count == 0 then
+	local plunder = cm:get_saved_value(PLUNDER_SAVED) or 0
+	if count == 0 and plunder < 1 then
 		return
 	end
 	local slaves, gold, extra = 0, 0, 0
@@ -155,10 +250,14 @@ local function fleet_tribute(naggarond)
 			end
 		end
 	end
-	add_slaves(NAGGAROND, slaves, WITCH_KING_FACTOR)
-	cm:treasury_mod(NAGGAROND, gold)
+	cm:set_saved_value(PLUNDER_SAVED, 0)          -- cleared first, so it can't be paid twice
+	if slaves > 0 then
+		add_slaves(NAGGAROND, slaves, WITCH_KING_FACTOR)
+	end
+	cm:treasury_mod(NAGGAROND, gold + plunder)
 	cm:trigger_incident(NAGGAROND, FLEET_INCIDENT, true)
-	log("Black Ark Fleetmasters: " .. count .. " -> " .. slaves .. " slaves, " .. gold .. " gold, " .. extra .. " items / followers")
+	log("Black Ark Fleetmasters: " .. count .. " -> " .. slaves .. " slaves, " .. gold .. " gold + " .. plunder
+		.. " gold share of plunder, " .. extra .. " items / followers")
 end
 
 core:add_listener("druchii_hanil_khar_turn", "FactionTurnStart",

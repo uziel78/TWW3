@@ -759,6 +759,8 @@ User mods Total War: Warhammer III with RPFM.
 
 - **2026-12-11, Cult of Pleasure: Coven Guard stats (untested).** Author: the Coven Guard are specialists, halfway between CA's Dreadspears and the Silverin Guard in stats and cost. build_cult.py (after the Coven Guard name block): armour 40 -> 55, melee attack 26 -> 27, leadership 66 -> 70, charge 8 -> 6, bonus hit points 55 -> 57, magic resistance 0 -> 15; own spear druchii_cult_def_spear_coven_guard (19/6/14 -> 21/7/17); cost 450 -> 650, upkeep 113 -> 163. Logged for reversal in docs/COP_GARRISON_LOG.md. Installed; refcheck 0.
 
+
+
 - **2026-12-11, Cult of Pleasure: cultist garrisons (untested).** Author: the Cult's garrisons were CA's Dark Elf ones (Dreadspears, Shades, Executioners, Dark Riders: units it can't recruit). Garrison units come only from building levels (no faction column), so build_cult.py section 43 makes Cult-only copies of the major and minor settlement chains and the walls (druchii_cult_settlement_major/minor, druchii_cult_defence_minor/norsca; slot unlocks, city models, downgrade rows and AI synergies copied too, no Dreadspears recruitment). Garrisons keep CA's count per tier (author: normal size): the Cult's Bleakswords and shieldless Darkshards as the line, Devotees and Depraved Cultists, and from tier 2-3 up a few specialists (Coven Guard, Anointed Blade Maidens, Brides of Ecstasy, Daemonettes at tier 5). The Pleasure Cult chain's garrison now uses the Blade Maidens and the Cult's Daemonettes. druchii_cult_recruitment.lua swaps the vanilla buildings the Cult owns or captures (primary slot in place, as CA's Vermintide endgame does) and swaps them back when another Dark Elf faction takes the settlement. Special settlements keep their vanilla garrisons. More Depraved Cultists through a tech: researched only (options in the log). Every change logged in docs/COP_GARRISON_LOG.md. Cult and TEST packs installed; refcheck 0.
 
 - **2026-12-11, Cult of Pleasure: Ghrond's levies (untested).** Author: while the Cult owns Ghrond, Morathi's own city, faction limits +9 Coven Guard, +6 Bleakswords, +6 Darkshards (first asked as +9 Coven Guard on the Rapture Pits in Har Ganeth, moved the same day). Tied to Ghrond's unique Convent of Sorcery (so no tier-4 settlement fallback was needed). The caps are the script's levy bundle values, so druchii_cult_recruitment.lua adds the bonus when the Cult owns Ghrond with the Convent (turn start, on completion, when a settlement changes hands); the Convent shows a Cult-only text line (druchii_cult_effect_ghrond_levies, IsFactionMorathi). Logged in docs/COP_GARRISON_LOG.md. Installed; refcheck 0.
@@ -768,3 +770,117 @@ User mods Total War: Warhammer III with RPFM.
 - **2026-12-11, Cult of Pleasure: Beastmasters picture (untested).** Author picked CA's Slaanesh monster-chain picture (slaanesh_military_support_sensuous_caress, the Sensuous Caress chain that recruits Preytons) for all three levels of the Cult's Beastmasters copy (Furies' Roost ... Preyton's Pen), instead of the Dark Elf dragon (dark_elves_beasts). build_cult.py BEASTS_ICON, after the beasts chain copy. Vanilla chain unchanged. Installed; refcheck 0.
 
 - **2026-12-11, Cult of Pleasure: Quintex garrison and victory reward fixes (untested).** Author's test: Darkshards with shields in Quintex's garrison, and the short-victory rewards screen still named the Black Ark Privateer. (1) The Slave Gate copy (druchii_cult_defence_major, major-settlement walls) swapped CA's Darkshards (Shields) for the Cult's shieldless Darkshards (2/3/3); no shield Darkshards are left in any Cult garrison (logged, docs/COP_GARRISON_LOG.md section 5). (2) druchii_cult_events.lua: a pre-first-tick callback points the Cult's short-victory ancillary in CA's victory config (_victory_objectives_ie.config, built on WorldCreated; missions issued in a first-tick callback, reward read again at victory) at the Purveyor of Excess, on every load: new campaigns show it on the rewards screen, every campaign gets it at victory; the swap listener stays as the backstop. Campaigns started before keep the old text on the screen. Installed; refcheck 0.
+
+- **2026-12-12, Cult tech tree Era 1 rework and Cult unit changes (untested).** Author's list:
+  (1) The Umbral Pall (CA's Druchii Anointed skill wh3_dlc27_skill_sla_druchii_anointed_unique_8): its Evasion effect
+  (wh3_cp1_effect_ability_enable_evasion_sla_devotees, used by that skill only) gets a second unit-set ability row for the
+  Depraved Cultists set, as Devoted Murderers' Frenzy; text names both units (build_cult.py, after Devoted Murderers).
+  (2) Fixed caps of the Cult's Chaos Warriors and Chaos Knights of Slaanesh 6 -> 3 (cult_unit_copies.FIXED_CAPS).
+  (3) Dark Coven's Allure: cost -10% and leadership +4 now also for Bleakswords, Darkshards and Coven Guard (own effects
+  allure_cost / allure_leadership on group cult_allure). (4) Draughts of Delirious Delights: physical resistance +6% for
+  the faithful instead of leadership +5; Vanguard Deployment (attribute guerrilla_deploy) for Depraved Cultists.
+  (5) Initiates of the Coven: + leadership +5 for Devotees and Depraved Cultists. (6) No Fiends in the Cult's tree: own
+  set cult_roost_units (Chaos Furies wh3_main_sla_inf_chaos_furies_0, Spawn of Slaanesh) instead of CA's
+  sla_furies_spawn_fiends in Feeding the Roost and Spectacles of the Arena; texts without Fiends. (7) Rites of
+  Indulgence and Whispers in the Dark swapped spots (Rites now the 300 RP branch head, Whispers the 600 RP child);
+  Rites growth +10 -> +15. (8) Feeding the Roost renamed Sorcerous Experiments, new quote (vats, flesh-bending).
+  (9) The Sorceress's Pupils: recruit rank +2 for Cultists of Slaanesh instead of Sorceresses; Winds of Magic reserve
+  dropped; ward save +6% for the Cultist's battle units (set druchii_tech_set_cult_cultist_hero, filled by the
+  Cult-Characters pack; force scope, so it counts when the Cultist fights in an army); Slaanesh corruption +1 from each
+  Slaanesh Sorceress and Supreme Sorceress: no subtype-filtered corruption bonus exists, so druchii_tech_tree.lua puts
+  the character bundle druchii_tech_bundle_cult_pupils_corruption (wh3_main_effect_corruption_slaanesh_characters,
+  character_to_province_own, +1, as the Slaanesh characters' skills) on each of them at turn start and after the
+  research (never on turn 1; log "The Sorceress's Pupils"); the tech shows a text-only line. (10) Velvet Diplomacy to be
+  replaced by a slave tech: options offered to the author, nothing built. Packs rebuilt: Cult, Cult-Characters,
+  Tech-Tree; installed; techcheck clean.
+
+- **2026-12-12, Cult tech tree: Chains of Velvet (untested).** Replaces Velvet Diplomacy (Cult Era 1, druchii_tech_def_0_3_3's
+  spot). Author: post-battle captives a bit below the other Druchii, raiding slaves doubled. Captives +10% on every army
+  (wh_main_effect_force_all_campaign_captives, faction_to_force_own_unseen; the other Druchii get +15% from Continuous Slave
+  Supply plus +10% on Black Arks). Raiding: druchii_tech_tree.lua's raiding listener now takes a rate per tech
+  (RAIDING_TECH_RATES: Battle as Business 0.25, druchii_tech_cult_def_0_3_3 0.5; first built at 1.0, author lowered it to +50% the same day) and pays the bonus through the same
+  factor; the tech shows the raiding text line at +50%. New quote. Tech-Tree pack rebuilt and installed.
+
+- **2026-12-12, Cult of Pleasure: Coven garrisons (untested).** Author: +1 Depraved Cultists per settlement tier in
+  every Cult settlement once The Coven Spreads (Cult Era 2 head) is researched. Twins of the Cult settlement chains
+  (build_cult.py 43b, druchii_cult_coven_settlement_major/minor, cult_chain_copy twin=True) with the extra cultists,
+  swapped in by druchii_cult_recruitment.lua when the owner has the tech (turn start, capture, research). Details and
+  the per-tier table in docs/COP_GARRISON_LOG.md 43b. Garrisons seem capped at 20 units (Quintex). Cult and TEST packs
+  rebuilt (TEST knows the twin chain tops); install was blocked while the game ran.
+  Same day, reworked before install (author: the cultists must never replace other units, only add where there is
+  room): twins per extra count k (druchii_cult_coven<k>_settlement_*), a generated garrison-size table
+  (druchii_cult_garrison_sizes.lua) and coven_adjust picking the largest k that keeps the whole garrison <= 20
+  (rechecked at turn start, capture, research, building completed). Cult + TEST installed.
+
+- **2026-12-12, Cult tech tree: The Verdant Covens, Draughts fix, Initiates (untested).** Era 2 head renamed The
+  Verdant Covens (was The Coven Spreads), new quote; tooltip lines for the Coven garrisons and the jungle (text only).
+  Jungle acclimatisation (author): with the tech, the jungle climate has no penalties for the Cult. Climate suitability
+  can't depend on a tech, so CA's Cathay way: build_cult.py 43c region bundle druchii_cult_jungle_acclimatised (each
+  effect of CA's wh3_dlc20_climate_unsuitable_jungle at the opposite value: construction time -50%, cost -30%, income
+  +15%, public order +1, replenishment +8%), put on every Cult jungle region by druchii_cult_recruitment.lua
+  (jungle_refresh: turn start, capture, research; settlement:get_climate() as CA's scripts) and removed when the
+  region is lost (listener druchii_cult_jungle_lost). Draughts of Delirious Delights: vigour loss reduction -15 (was
+  +15: shown red and actually more vigour loss; CA writes it negative). Initiates of the Coven: speed +6% instead of
+  experience +20%. The game picked a Coven twin itself when the author captured Petrified Forest; the script put the
+  plain chain back at once (log "extra Depraved Cultists 2 -> 0") - the twins can't be kept out of the occupation
+  choice, the script is the guard. Cult and Tech-Tree packs installed.
+
+- **2026-12-12, Cult of Pleasure: Supreme Sorceress recruit rank +3 (untested).** Author: a new line in the Cult's
+  faction bonuses (druchii_cult_faction_effects, the bundle the faction-select screen lists): "Lord recruit rank: +3
+  for Supreme Sorceresses". Own effect druchii_cult_effect_supreme_sorceress_recruit_rank (template: CA's Caravan Master
+  rank effect, Cathay tech cth_19, same scope faction_to_faction_own_unseen), agent-subtype links to the lores the Cult
+  recruits: Dark Magic, Shadows and the Slaanesh copy (Fire/Death/Beasts are disabled for the Cult). build_cult.py
+  section 1. Cult pack installed.
+
+- **2026-12-12, fix: Supreme Sorceress recruit rank did nothing in game (confirmed working in game by the author).** Author: the faction-select screen
+  showed the +3, but a newly recruited Supreme Sorceress started at rank 1. Cause: the Caravan Master template used
+  faction_to_faction_own_unseen, which only works for Cathay's caravan recruitment. Now CA's pattern for recruited
+  characters (Daemon Prince bundle wh3_main_bundle_dae_slaanesh_07): the shown effect at faction_to_province_own_unseen plus
+  a hidden twin (..._hidden, priority 0) at faction_to_force_own_unseen, both +3 on recruitment_level for the same three
+  subtypes. build_cult.py section 1. Cult pack installed.
+
+- **2026-12-14, vigour check (Naggarond side), fix (untested).** Author: check Malekith/Naggarond for vigour penalties like
+  the Cult's Draughts. Scan of every installed Druchii pack (tech, bundle, skill, item and building effects on
+  vigour/fatigue; ability phases with fatigue changes): one hit, the generic Era 1 tech Legacy of Nagarythe (all Druchii
+  but the Cult) had "vigour loss reduction" +15 (shown red, a real penalty). Now -15 (build_tech_tree.py). Malekith's,
+  Kouran's and every other character's skills, units, items and buildings: none.
+- **2026-12-14, Black Ark plunder share for Malekith (untested).** Author: 10% of the gold that non-enemy Dark Elf Black
+  Arks plunder, paid with the Hanil-Khar Black Ark tribute. Hanil-Khar script (hanil_khar.lua): sacking gold from CA's
+  CharacterSackedSettlement context:loot(); battle gold by the faction's treasury before (PendingBattle) and after
+  (BattleCompleted), since no event reports it; raiding-stance gold can't be read by a script and isn't counted. Only
+  Fleetmasters (wh2_main_def_black_ark, _blessed_dread) of factions not at war with Naggarond, his own included (as the
+  tribute). Collected at the moment of plunder (saved value druchii_hanil_khar_fleet_plunder), paid every 4th turn with
+  the tribute (also when no Fleetmaster is left). Event text mentions the share. Log druchii_hanil_khar_log.txt.
+- **2026-12-14, Cult tech tree and Preytons (untested).** Author's list:
+  - The Sorceress's Pupils: the Cultist's picture showed twice (her two variants). The tech names only the first; the
+    second gets the ward save from a force bundle (druchii_tech_bundle_mounts_cult_def_0_3_2) the script puts on every
+    army, as the Dreadlords' mounts (CULT_HIDDEN_SETS, CULT_MOUNT_BUNDLES, Lua MOUNT_TECHS).
+  - Levies of Ghrond: + speed +10% (Bleakswords, Darkshards, Coven Guard).
+  - Whispers in the Dark: Slaanesh corruption in adjacent provinces +1 (CA's building effect, in every own province)
+    instead of corruption +1.
+  - The Verdant Covens: growth +15 (+10) instead of the hero capacity +1.
+  - Secrets of the Convent: hero capacity +1 for Cultists and Druchii Anointed (CA's effect), research rate +12% per
+    Book of Nagash held by the faction's armies (nine faction bundles, druchii_tech_tree.lua picks the one for CA's book
+    count at turn start, after the research and on ScriptEventBookOfNagashUpdated). Winds of Magic cost and caster XP gone.
+  - Spectacles of the Arena -> Sorcerous Alterations (new lore): Spawn of Slaanesh melee damage reflection +10% (CA's
+    Pusbags stat effect; value from CA's Thousand Claws passive, 10%; author suggested 5), War Hydra (Cult copy only, not
+    the Royal Hydra) spell resistance +25% (CA's Rakarth hydra effect). Recruit rank and public order gone.
+  - Masked Revellers -> Agents of the Mother (new lore): CA's Shades/Dark Riders reload effect +10% (faster reload,
+    green) and speed +10%. Hero upkeep and hero success gone.
+  - Blades of Ecstasy: melee attack +4 now also Anointed Blade Maidens and Brides of Ecstasy; their weapon strength +10%
+    (was 5) and speed +6% (new).
+  - Pleasure Markets: + Depraved Noble and Slavemaster (engineer agent type) hero recruit rank +2.
+  - Preytons gone for the Cult: out of the roster (ROSTER_ADDITIONS), no Cult copy (cult_unit_copies FIXED_CAP_SOURCES),
+    Beastmasters tier 3 offers no Preyton and is renamed Hydra Pens (was Preyton's Pen), Scourge of Arden out of the
+    Cult's Regiments of Renown, army skill Lash Master and Names of Power beasts without them, tech sets without them.
+    Every CA Preyton (Slaanesh, Beastmen allied, Monstrous Arcanum, both RoR) excluded (druchii_cult_exclusions) and
+    script-locked ("The Cult of Pleasure does not keep Preytons."). Old saves with a Cult Preyton copy in an army will
+    not load cleanly (its unit key is gone).
+  Packs rebuilt and installed: Tech-Tree, Cult, Cult-Characters, Morathi, Hanil-Khar. techcheck: 100 techs, no repeats;
+  refcheck: no new missing references.
+
+- **2026-12-14, Naggarond: Malekith has met every Dark Elf faction at the start (untested).** Author: all Dark Elf
+  factions except the Cult of Pleasure. naggarond_faction_mod.lua section 6: on a new campaign's first tick, CA's
+  cm:make_diplomacy_available both ways between Naggarond and every living Dark Elf faction (Lokhir, Rakarth,
+  Hellebron, Malus, the minor ones), not the Cult. Log line "Malekith knows his kin: met N Dark Elf factions: ..." in
+  naggarond_faction_mod_log.txt. Pack repacked and installed.

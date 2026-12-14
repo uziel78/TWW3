@@ -115,7 +115,7 @@ local FIXED_CAPS_BUNDLE = "druchii_cult_regiment_caps"
 local function apply_fixed_caps(faction)
 	if not faction:has_effect_bundle(FIXED_CAPS_BUNDLE) then
 		cm:apply_effect_bundle(FIXED_CAPS_BUNDLE, FACTION_KEY, 0)
-		log("fixed caps bundle applied (6 Chaos Warriors, Chaos Knights, Cold One Knights, Anointed Blade Maidens, Sisters of Slaughter, Bloodwrack Medusas; 3 Preytons, Pleasureseekers, Bloodwrack Shrines, War Hydras)")
+		log("fixed caps bundle applied (6 Chaos Warriors, Chaos Knights, Cold One Knights, Anointed Blade Maidens, Sisters of Slaughter, Bloodwrack Medusas; 3 Pleasureseekers, Bloodwrack Shrines, War Hydras)")
 	end
 end
 
@@ -234,7 +234,7 @@ local VANILLA_ORIGINALS = {
 	"wh2_main_def_inf_bleakswords_0", "wh2_main_def_inf_darkshards_0", "wh2_main_def_inf_dreadspears_0",
 	-- 2026-12-08 (author): copies with a fixed cap of 6 (section 5c)
 	"wh3_dlc20_chs_inf_chaos_warriors_msla", "wh3_dlc20_chs_cav_chaos_knights_msla", "wh2_main_def_cav_cold_one_knights_0",
-	"wh3_dlc27_sla_mon_preyton", "wh3_dlc27_sla_cav_pleasureseekers",
+	"wh3_dlc27_sla_cav_pleasureseekers",   -- 2026-12-14: Preyton gone (locked in druchii_cult_core.lua instead)
 	"wh2_main_def_inf_witch_elves_0",   -- 2026-12-10: the Cult's copy is the Anointed Blade Maidens (cap 6)
 	-- 2026-12-10 (author): Sisters of Slaughter 6, Bloodwrack Medusa 6, Bloodwrack Shrine 3, War Hydra 3
 	"wh2_dlc10_def_inf_sisters_of_slaughter", "wh2_dlc14_def_mon_bloodwrack_medusa_0",
@@ -1026,13 +1026,53 @@ local SETTLEMENT_SWAPS = {
 	{ "wh2_main_def_defence_norsca_", "druchii_cult_defence_norsca_", false },
 }
 
+-- Coven garrisons (author 2026-12-12, build_cult.py section 43b): once the owner has researched The Verdant Covens (was The Coven Spreads)
+-- (the Cult's Era 2 head), a Cult settlement building becomes its Coven twin with k extra Depraved Cultists
+-- (druchii_cult_coven<k>_settlement_major_<tier>, k = 1..tier). The cultists never push other units out: k is the
+-- largest that keeps the whole garrison (every building's, GARRISON_SIZES from druchii_cult_garrison_sizes.lua) at
+-- or below GARRISON_MAX; no room, the plain Cult building. Checked by coven_adjust after the swaps in
+-- convert_barracks (turn start, capture, research) and when a Cult building completes.
+-- Reverse: delete this block up to swap_list's Coven lines, coven_adjust and its uses, the listeners
+-- "druchii_cult_coven_research" / "druchii_cult_coven_building", and druchii_cult_garrison_sizes.lua.
+local COVEN_TECH = "druchii_tech_cult_def_1_0_0"
+local GARRISON_MAX = 20
+-- {vanilla prefix, plain Cult prefix, Coven family ("druchii_cult_coven<k>_" .. family), top tier}
+local COVEN_FAMILIES = {
+	{ "wh2_main_def_settlement_major_", "druchii_cult_settlement_major_", "settlement_major_", 5 },
+	{ "wh2_main_def_settlement_minor_", "druchii_cult_settlement_minor_", "settlement_minor_", 3 },
+}
+
+local function has_coven_garrisons(region)
+	local ok, result = pcall(function()
+		return region:owning_faction():has_technology(COVEN_TECH)
+	end)
+	return ok and result == true
+end
+
+-- {from prefix, to prefix, primary slot} in the order they're tried.
+local function swap_list(to_cult)
+	local list = {}
+	if to_cult then
+		for _, swap in ipairs(SETTLEMENT_SWAPS) do
+			table.insert(list, swap)
+		end
+	else
+		for _, f in ipairs(COVEN_FAMILIES) do
+			for k = 1, f[4] do
+				table.insert(list, { "druchii_cult_coven" .. k .. "_" .. f[3], f[1], true })
+			end
+		end
+		for _, swap in ipairs(SETTLEMENT_SWAPS) do
+			table.insert(list, { swap[2], swap[1], swap[3] })
+		end
+	end
+	return list
+end
+
 -- to_cult: vanilla -> Cult (true) or Cult -> vanilla (false). Returns true if the slot was swapped.
 local function swap_settlement_building(region, slot, name, to_cult)
-	for _, swap in ipairs(SETTLEMENT_SWAPS) do
+	for _, swap in ipairs(swap_list(to_cult)) do
 		local from, to = swap[1], swap[2]
-		if not to_cult then
-			from, to = swap[2], swap[1]
-		end
 		local tier = string.match(name, "^" .. from .. "(%d)$")
 		if tier then
 			log("step: swapping " .. name .. " at " .. region:name())
@@ -1045,6 +1085,59 @@ local function swap_settlement_building(region, slot, name, to_cult)
 		end
 	end
 	return false
+end
+
+-- The settlement's Cult (or Coven) primary building: family, tier and current k (0 = plain Cult).
+local function coven_parse(name)
+	for _, f in ipairs(COVEN_FAMILIES) do
+		local tier = string.match(name, "^" .. f[2] .. "(%d)$")
+		if tier then
+			return f, tonumber(tier), 0
+		end
+		local k, tier2 = string.match(name, "^druchii_cult_coven(%d)_" .. f[3] .. "(%d)$")
+		if k then
+			return f, tonumber(tier2), tonumber(k)
+		end
+	end
+	return nil
+end
+
+local function coven_adjust(region)
+	if not GARRISON_SIZES then
+		log("Coven garrisons: no garrison sizes loaded, skipped")
+		return
+	end
+	local coven = has_coven_garrisons(region)
+	local slots = region:slot_list()
+	local primary, family, tier, current = nil, nil, 0, 0
+	local others = 0
+	for i = 0, slots:num_items() - 1 do
+		local slot = slots:item_at(i)
+		if slot:has_building() then
+			local name = slot:building():name()
+			local f, t, k = coven_parse(name)
+			if f and not primary then
+				primary, family, tier, current = slot, f, t, k
+			else
+				others = others + (GARRISON_SIZES[name] or 0)
+			end
+		end
+	end
+	if not primary then
+		return
+	end
+	local wanted = 0
+	if coven then
+		local base = GARRISON_SIZES[family[2] .. tier] or 0
+		wanted = math.max(0, math.min(tier, GARRISON_MAX - base - others))
+	end
+	if wanted == current then
+		return
+	end
+	local target = wanted == 0 and (family[2] .. tier) or ("druchii_cult_coven" .. wanted .. "_" .. family[3] .. tier)
+	cm:region_slot_instantly_upgrade_building(primary, target)
+	log("Coven garrisons: " .. region:name() .. " tier " .. tier .. ", other buildings' garrison " .. others
+		.. ", extra Depraved Cultists " .. current .. " -> " .. wanted .. " (" .. target .. ")")
 end
 
 local function convert_barracks(region)
@@ -1091,6 +1184,60 @@ local function convert_barracks(region)
 		end
 	end
 end
+
+-- Jungle acclimatisation (author 2026-12-12, build_cult.py 43c): with The Verdant Covens, the region bundle
+-- druchii_cult_jungle_acclimatised (CA's unsuitable-jungle penalties at the opposite value) on every Cult region with
+-- the jungle climate; off when the region isn't the Cult's or isn't jungle. CA's way for a tech-gated climate change
+-- (Cathay's wh3_main_tech_cth_39 and its script). Reverse: delete JUNGLE_BUNDLE, jungle_refresh, its uses and the
+-- listener "druchii_cult_jungle_lost".
+local JUNGLE_BUNDLE = "druchii_cult_jungle_acclimatised"
+
+local function jungle_refresh(region)
+	local ok, climate = pcall(function() return region:settlement():get_climate() end)
+	local wanted = ok and climate == "climate_jungle" and not region:owning_faction():is_null_interface()
+		and region:owning_faction():name() == FACTION_KEY and has_coven_garrisons(region)
+	local has = region:has_effect_bundle(JUNGLE_BUNDLE)
+	if wanted and not has then
+		cm:apply_effect_bundle_to_region(JUNGLE_BUNDLE, region:name(), 0)
+		log("Verdant Covens: jungle acclimatisation on " .. region:name())
+	elseif has and not wanted then
+		cm:remove_effect_bundle_from_region(JUNGLE_BUNDLE, region:name())
+		log("Verdant Covens: jungle acclimatisation off " .. region:name())
+	end
+end
+
+-- Coven garrisons and the jungle last, once every other building is the Cult's own (their garrison sizes count).
+local convert_barracks_buildings = convert_barracks
+convert_barracks = function(region)
+	convert_barracks_buildings(region)
+	local ok, err = pcall(coven_adjust, region)
+	if not ok then
+		log("ERROR in Coven garrisons at " .. region:name() .. ": " .. tostring(err))
+	end
+	local ok2, err2 = pcall(jungle_refresh, region)
+	if not ok2 then
+		log("ERROR in jungle acclimatisation at " .. region:name() .. ": " .. tostring(err2))
+	end
+end
+
+-- A Cult region taken by anyone: the jungle bundle comes off (it would help the new owner otherwise).
+core:add_listener("druchii_cult_jungle_lost", "RegionFactionChangeEvent",
+	function(context)
+		local previous = context:previous_faction()
+		return not previous:is_null_interface() and previous:name() == FACTION_KEY
+	end,
+	function(context)
+		local region_key = context:region():name()
+		cm:callback(function()
+			local region = cm:get_region(region_key)
+			if region and not region:is_null_interface() then
+				local ok, err = pcall(jungle_refresh, region)
+				if not ok then
+					log("ERROR in jungle acclimatisation (region lost) at " .. region_key .. ": " .. tostring(err))
+				end
+			end
+		end, 0.3)
+	end, true)
 
 -- CA's Beastmaster follower (wh3_campaign_followers.lua) checks for the vanilla chain key, which the
 -- Cult no longer has; the same trigger for the Cult's copy: a lord or hero who has spent a turn in
@@ -1173,6 +1320,41 @@ core:add_listener("druchii_cult_settlement_returned", "RegionFactionChangeEvent"
 core:add_listener("druchii_cult_barracks_turn", "FactionTurnStart",
 	function(context) return context:faction():name() == FACTION_KEY end,
 	function() convert_all_barracks() end, true)
+-- Coven garrisons right after the research, not only at the next turn start.
+core:add_listener("druchii_cult_coven_research", "ResearchCompleted",
+	function(context)
+		return context:technology() == COVEN_TECH and context:faction():name() == FACTION_KEY
+	end,
+	function()
+		log("The Verdant Covens researched: Coven garrisons and jungle acclimatisation")
+		convert_all_barracks()
+	end, true)
+-- A building completed in a Cult settlement changes the room left in its garrison.
+core:add_listener("druchii_cult_coven_building", "BuildingCompleted",
+	function(context)
+		if cm:model():turn_number() < 2 then
+			return false
+		end
+		local ok, result = pcall(function()
+			return context:building():faction():name() == FACTION_KEY
+		end)
+		return ok and result
+	end,
+	function(context)
+		local ok, region_key = pcall(function() return context:building():region():name() end)
+		if not ok then
+			return
+		end
+		cm:callback(function()
+			local region = cm:get_region(region_key)
+			if region and not region:is_null_interface() and region:owning_faction():name() == FACTION_KEY then
+				local ok2, err = pcall(coven_adjust, region)
+				if not ok2 then
+					log("ERROR in Coven garrisons (building completed) at " .. region_key .. ": " .. tostring(err))
+				end
+			end
+		end, 0.3)
+	end, true)
 
 ---------------------------------------------------------------------------
 -- 16. Regiments of Renown for the Cult (2026-11-26)
@@ -1198,7 +1380,6 @@ local ROR_REMOVED = {
 	"wh2_dlc10_def_inf_blades_of_the_blood_queen_ror_0",
 }
 local ROR_ADDED = {
-	"wh3_dlc27_sla_mon_preyton_ror",        -- Scourge of Arden
 	"wh3_twa06_sla_inf_daemonette_ror_0",   -- Bringers of Beguilement
 }
 -- Second batch (2026-11-26, author), with its own saved flag so campaigns that already ran the
