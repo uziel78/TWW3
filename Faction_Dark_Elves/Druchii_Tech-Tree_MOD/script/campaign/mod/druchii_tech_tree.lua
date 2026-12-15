@@ -342,6 +342,9 @@ local MOUNT_TECHS = {
 	-- 2026-12-14: the Cult's The Sorceress's Pupils: ward save for the Cultist of Slaanesh's second variant (the tech
 	-- names only her first, so her picture shows once)
 	druchii_tech_cult_def_0_3_2 = "druchii_tech_bundle_mounts_cult_def_0_3_2",
+	-- 2026-12-16: the Cult's Mantles of the Coven: the lore auras of its Sorceresses and Supreme Sorceresses (the bundle
+	-- switches the abilities on; the tech itself only shows text lines, so no unit cards)
+	druchii_tech_cult_def_2_3_1 = "druchii_tech_bundle_cult_auras",
 }
 
 local function refresh_mounts(faction, tech, reason)
@@ -839,11 +842,11 @@ core:add_listener("druchii_tech_era5_lothern", "RegionFactionChangeEvent",
 		end, 0.5)
 	end, true)
 
--- The Cult's The Sorceress's Pupils (druchii_tech_cult_def_0_3_2, author 2026-12-12): Slaanesh corruption +1 from each
+-- The Cult's Seductive Diplomacy (druchii_tech_cult_def_2_3_0; 2026-12-12 to 12-15 The Sorceress's Pupils, author): Slaanesh corruption +1 from each
 -- Slaanesh Sorceress and Supreme Sorceress (the Cult-Characters pack's subtypes). The effect needs a character source,
 -- so the script puts a permanent character bundle on each of them, at turn start and right after the research.
 -- Never on turn 1 (no character changes on the first turn); turn 2's turn start catches up.
-local PUPILS_TECH = "druchii_tech_cult_def_0_3_2"
+local PUPILS_TECH = "druchii_tech_cult_def_2_3_0"   -- 2026-12-15: Seductive Diplomacy (was The Sorceress's Pupils)
 local PUPILS_BUNDLE = "druchii_tech_bundle_cult_pupils_corruption"
 local PUPILS_SUBTYPES = {
 	druchii_cult_sorceress_slaanesh = true,
@@ -1073,4 +1076,329 @@ core:add_listener("druchii_tech_revels_research", "ResearchCompleted",
 			cm:set_saved_value("druchii_tech_" .. REVELS_TECH .. "_" .. faction:name(), true)
 			revels_refresh(faction, "research")
 		end)
+	end, true)
+
+-- The Cult's Gilded Invitations (druchii_tech_cult_def_1_3_2, author 2026-12-15): relations with each High Elf faction
+-- follow the Slaanesh corruption in its lands, both ways. Value = average Slaanesh corruption over all the faction's
+-- regions / 10, rounded up (corruption tops out at 100, so +10 at most; no regions = 0). Recomputed at the Cult's turn
+-- start and right after the research (so it lags a turn). Two custom faction bundles, empty in the data:
+--   * on the Cult: one diplomacy effect per High Elf faction (druchii_tech_effect_cult_seduction_<faction>);
+--   * on each High Elf faction: druchii_tech_effect_cult_seduced_by_cult (towards the Cult).
+-- Data and the faction list: _build_scripts/cult_tech_tree.py (SEDUCTION_*). Faction bundles only; safe on any turn.
+local SEDUCTION_TECH = "druchii_tech_cult_def_1_3_2"
+local SEDUCTION_FACTION = "wh2_main_def_cult_of_pleasure"
+local SEDUCTION = {
+	hef = {
+		"wh2_dlc15_hef_imrik", "wh2_main_hef_avelorn", "wh2_main_hef_caledor", "wh2_main_hef_chrace",
+		"wh2_main_hef_citadel_of_dusk", "wh2_main_hef_cothique", "wh2_main_hef_eataine", "wh2_main_hef_ellyrion",
+		"wh2_main_hef_fortress_of_dawn", "wh2_main_hef_high_elves", "wh2_main_hef_nagarythe",
+		"wh2_main_hef_order_of_loremasters", "wh2_main_hef_saphery", "wh2_main_hef_tiranoc", "wh2_main_hef_tor_elasor",
+		"wh2_main_hef_yvresse", "wh3_dlc27_hef_aislinn", "wh3_dlc27_hef_aislinn_confederation_owner",
+	},
+	effect_prefix = "druchii_tech_effect_cult_seduction_",
+	reverse_effect = "druchii_tech_effect_cult_seduced_by_cult",
+	bundle = "druchii_tech_bundle_cult_seduction",
+	reverse_bundle = "druchii_tech_bundle_cult_seduced",
+	corruption = "wh3_main_corruption_slaanesh",
+	scope = "faction_to_faction_own",
+	max = 10,
+	saved = "druchii_tech_seduction_state",
+}
+
+local function seduction_value(hef)
+	if not hef or hef:is_null_interface() or hef:is_dead() then
+		return 0
+	end
+	local regions = hef:region_list()
+	local count = regions:num_items()
+	if count == 0 then
+		return 0
+	end
+	local total = 0
+	for i = 0, count - 1 do
+		total = total + (cm:get_corruption_value_in_region(regions:item_at(i), SEDUCTION.corruption) or 0)
+	end
+	return math.min(SEDUCTION.max, math.max(0, math.ceil(total / count / 10)))
+end
+
+local function seduction_refresh(cult, reason)
+	local researched = has_tech(cult, SEDUCTION_TECH)
+	local values, parts = {}, {}
+	for _, key in ipairs(SEDUCTION.hef) do
+		local value = researched and seduction_value(cm:get_faction(key)) or 0
+		values[key] = value
+		parts[#parts + 1] = key .. "=" .. value
+	end
+	local state = table.concat(parts, ";")
+	if cm:get_saved_value(SEDUCTION.saved) == state then
+		return
+	end
+	-- Cult side: one effect per High Elf faction with a value above 0.
+	cm:remove_effect_bundle(SEDUCTION.bundle, SEDUCTION_FACTION)
+	local bundle, shown = nil, {}
+	for _, key in ipairs(SEDUCTION.hef) do
+		if values[key] > 0 then
+			bundle = bundle or cm:create_new_custom_effect_bundle(SEDUCTION.bundle)
+			bundle:add_effect(SEDUCTION.effect_prefix .. key, SEDUCTION.scope, values[key])
+			shown[#shown + 1] = key .. " +" .. values[key]
+		end
+	end
+	if bundle then
+		bundle:set_duration(0)
+		cm:apply_custom_effect_bundle_to_faction(bundle, cult)
+	end
+	-- High Elf side: the reverse effect towards the Cult, same value.
+	for _, key in ipairs(SEDUCTION.hef) do
+		local hef = cm:get_faction(key)
+		if hef and not hef:is_null_interface() then
+			cm:remove_effect_bundle(SEDUCTION.reverse_bundle, key)
+			if values[key] > 0 and not hef:is_dead() then
+				local reverse = cm:create_new_custom_effect_bundle(SEDUCTION.reverse_bundle)
+				reverse:add_effect(SEDUCTION.reverse_effect, SEDUCTION.scope, values[key])
+				reverse:set_duration(0)
+				cm:apply_custom_effect_bundle_to_faction(reverse, hef)
+			end
+		end
+	end
+	cm:set_saved_value(SEDUCTION.saved, state)
+	log("Gilded Invitations (" .. reason .. "): " .. (researched and "" or "not researched, ")
+		.. (#shown > 0 and table.concat(shown, ", ") or "no High Elf relations"))
+end
+
+local function seduction_safe(label, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		log("ERROR in Gilded Invitations (" .. label .. "): " .. tostring(err))
+	end
+end
+
+core:add_listener("druchii_tech_seduction_turn", "FactionTurnStart",
+	function(context)
+		return context:faction():name() == SEDUCTION_FACTION
+	end,
+	function(context)
+		seduction_safe("turn start", function()
+			seduction_refresh(context:faction(), "turn start")
+		end)
+	end, true)
+
+core:add_listener("druchii_tech_seduction_research", "ResearchCompleted",
+	function(context)
+		return context:technology() == SEDUCTION_TECH and context:faction():name() == SEDUCTION_FACTION
+	end,
+	function(context)
+		seduction_safe("research", function()
+			local faction = context:faction()
+			cm:set_saved_value("druchii_tech_" .. SEDUCTION_TECH .. "_" .. faction:name(), true)
+			seduction_refresh(faction, "research")
+		end)
+	end, true)
+
+-- The Cult's Bloodwrack Visions (druchii_tech_cult_def_2_3_3, author 2026-12-16): at the human Cult's turn start,
+-- 6% chance per Bloodwrack Shrine in its armies (vanilla unit or the Cult's copy; garrisons not counted). On a hit, a
+-- random faction is picked: alive, holds regions, not the Cult, not rebels, not a quest-battle or invasion faction. All
+-- its regions are made visible in the shroud (lasts until the shroud updates, about a turn), and a message names it
+-- (primary line = the faction's own screen name; click to go to its capital). AI Cult: nothing (shroud means nothing).
+local VISIONS = {
+	tech = "druchii_tech_cult_def_2_3_3",
+	faction = "wh2_main_def_cult_of_pleasure",
+	per_shrine = 6,
+	shrines = { wh2_dlc14_def_veh_bloodwrack_shrine_0 = true, druchii_cult_def_veh_bloodwrack_shrine_0 = true },
+	excluded_names = { "_qb", "invasion", "incursion", "_intervention" },
+	title = "campaign_localised_strings_string_druchii_tech_visions_title",
+	detail = "campaign_localised_strings_string_druchii_tech_visions_detail",
+	picture = 703,
+}
+
+local function visions_count_shrines(cult)
+	local count = 0
+	local forces = cult:military_force_list()
+	for i = 0, forces:num_items() - 1 do
+		local force = forces:item_at(i)
+		if not force:is_armed_citizenry() then
+			local units = force:unit_list()
+			for j = 0, units:num_items() - 1 do
+				if VISIONS.shrines[units:item_at(j):unit_key()] then
+					count = count + 1
+				end
+			end
+		end
+	end
+	return count
+end
+
+local function visions_targets(cult)
+	local targets = {}
+	local factions = cm:model():world():faction_list()
+	for i = 0, factions:num_items() - 1 do
+		local faction = factions:item_at(i)
+		local name = faction:name()
+		local ok = name ~= cult:name() and not faction:is_dead() and not faction:is_rebel()
+			and faction:region_list():num_items() > 0
+		if ok then
+			local qb_ok, is_qb = pcall(function() return faction:is_quest_battle_faction() end)
+			ok = not (qb_ok and is_qb)
+		end
+		if ok then
+			for _, pattern in ipairs(VISIONS.excluded_names) do
+				if string.find(name, pattern, 1, true) then
+					ok = false
+					break
+				end
+			end
+		end
+		if ok then
+			targets[#targets + 1] = faction
+		end
+	end
+	return targets
+end
+
+local function visions_turn(cult)
+	if not cult:is_human() or not has_tech(cult, VISIONS.tech) then
+		return
+	end
+	local shrines = visions_count_shrines(cult)
+	if shrines == 0 then
+		return
+	end
+	local chance = math.min(100, shrines * VISIONS.per_shrine)
+	local roll = cm:random_number(100)
+	if roll > chance then
+		log("Bloodwrack Visions: " .. shrines .. " Shrine(s), " .. chance .. "% chance, rolled " .. roll .. ", no vision")
+		return
+	end
+	local targets = visions_targets(cult)
+	if #targets == 0 then
+		log("Bloodwrack Visions: vision rolled but no faction to reveal")
+		return
+	end
+	local target = targets[cm:random_number(#targets)]
+	local regions = target:region_list()
+	for i = 0, regions:num_items() - 1 do
+		cm:make_region_visible_in_shroud(cult:name(), regions:item_at(i):name())
+	end
+	log("Bloodwrack Visions: " .. shrines .. " Shrine(s), " .. chance .. "% chance, rolled " .. roll .. ", revealed "
+		.. target:name() .. " (" .. regions:num_items() .. " regions)")
+	local primary = "factions_screen_name_" .. target:name()
+	local shown = false
+	if target:has_home_region() then
+		local settlement = target:home_region():settlement()
+		shown = pcall(function()
+			cm:show_message_event_located(cult:name(), VISIONS.title, primary, VISIONS.detail,
+				settlement:logical_position_x(), settlement:logical_position_y(), false, VISIONS.picture)
+		end)
+	end
+	if not shown then
+		cm:show_message_event(cult:name(), VISIONS.title, primary, VISIONS.detail, false, VISIONS.picture)
+	end
+end
+
+core:add_listener("druchii_tech_visions_turn", "FactionTurnStart",
+	function(context)
+		return context:faction():name() == VISIONS.faction
+	end,
+	function(context)
+		local ok, err = pcall(function()
+			visions_turn(context:faction())
+		end)
+		if not ok then
+			log("ERROR in Bloodwrack Visions: " .. tostring(err))
+		end
+	end, true)
+
+core:add_listener("druchii_tech_visions_research", "ResearchCompleted",
+	function(context)
+		return context:technology() == VISIONS.tech and context:faction():name() == VISIONS.faction
+	end,
+	function(context)
+		cm:set_saved_value("druchii_tech_" .. VISIONS.tech .. "_" .. context:faction():name(), true)
+	end, true)
+
+-- The Cult's Converts of the Battlefield (druchii_tech_cult_def_2_3_2, author 2026-12-16): after a battle won by a Cult
+-- lord who led it (the first attacker or first defender in CA's pending battle cache, so reinforcing armies don't roll
+-- too), chance = 20% + Slaanesh corruption in his region / 5, at most 40% (at sea: 20%). On a hit, a Depraved Cultists
+-- unit joins his army if it has room (fewer than 20 units). Human and AI Cult; the human gets a message. Army change
+-- only, never on turn 1.
+local CONVERTS = {
+	tech = "druchii_tech_cult_def_2_3_2",
+	faction = "wh2_main_def_cult_of_pleasure",
+	unit = "druchii_cult_inf_depraved_cultists",
+	base = 20,
+	per_corruption = 5,     -- corruption points per +1%
+	max = 40,
+	army_size = 20,
+	corruption = "wh3_main_corruption_slaanesh",
+	title = "campaign_localised_strings_string_druchii_tech_converts_title",
+	primary = "campaign_localised_strings_string_druchii_tech_converts_primary",
+	detail = "campaign_localised_strings_string_druchii_tech_converts_detail",
+	picture = 703,
+}
+
+local function converts_led_battle(character)
+	local cqi = character:command_queue_index()
+	for _, getter in ipairs({ "pending_battle_cache_get_attacker", "pending_battle_cache_get_defender" }) do
+		local ok, char_cqi = pcall(function() return cm[getter](cm, 1) end)
+		if ok and char_cqi == cqi then
+			return true
+		end
+	end
+	return false
+end
+
+local function converts_battle(character)
+	if cm:model():turn_number() <= 1 or not has_tech(character:faction(), CONVERTS.tech) then
+		return
+	end
+	if not character:won_battle() or not character:has_military_force() or not converts_led_battle(character) then
+		return
+	end
+	local force = character:military_force()
+	local units = force:unit_list():num_items()
+	if units >= CONVERTS.army_size then
+		log("Converts: " .. character:command_queue_index() .. " won, but the army is full")
+		return
+	end
+	local chance = CONVERTS.base
+	local region = character:region()
+	if region and not region:is_null_interface() then
+		local corruption = cm:get_corruption_value_in_region(region, CONVERTS.corruption) or 0
+		chance = math.min(CONVERTS.max, CONVERTS.base + math.floor(corruption / CONVERTS.per_corruption))
+	end
+	local roll = cm:random_number(100)
+	if roll > chance then
+		log("Converts: lord " .. character:command_queue_index() .. " won, " .. chance .. "% chance, rolled " .. roll
+			.. ", no converts")
+		return
+	end
+	cm:grant_unit_to_character(cm:char_lookup_str(character), CONVERTS.unit)
+	log("Converts: lord " .. character:command_queue_index() .. " won, " .. chance .. "% chance, rolled " .. roll
+		.. ", Depraved Cultists joined (" .. units .. " -> " .. (units + 1) .. " units)")
+	local faction = character:faction()
+	if faction:is_human() then
+		cm:show_message_event_located(faction:name(), CONVERTS.title, CONVERTS.primary, CONVERTS.detail,
+			character:logical_position_x(), character:logical_position_y(), false, CONVERTS.picture)
+	end
+end
+
+core:add_listener("druchii_tech_converts_battle", "CharacterCompletedBattle",
+	function(context)
+		local character = context:character()
+		return character:faction():name() == CONVERTS.faction and character:character_type("general")
+	end,
+	function(context)
+		local ok, err = pcall(function()
+			converts_battle(context:character())
+		end)
+		if not ok then
+			log("ERROR in Converts of the Battlefield: " .. tostring(err))
+		end
+	end, true)
+
+core:add_listener("druchii_tech_converts_research", "ResearchCompleted",
+	function(context)
+		return context:technology() == CONVERTS.tech and context:faction():name() == CONVERTS.faction
+	end,
+	function(context)
+		cm:set_saved_value("druchii_tech_" .. CONVERTS.tech .. "_" .. context:faction():name(), true)
 	end, true)

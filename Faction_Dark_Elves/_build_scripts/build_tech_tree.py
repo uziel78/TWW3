@@ -1120,6 +1120,33 @@ for new_key, (template, name, tooltip, intercept, flags) in ABILITY_COPIES.items
     loc[f'unit_abilities_onscreen_name_{new_key}'] = name
     loc[f'unit_abilities_tooltip_text_{new_key}'] = tooltip
     _abilities.add(new_key)
+# The Cult's Mantles of the Coven (2026-12-16): lore auras, copies of CA's Shadow Banner with own range, phase fields,
+# attributes and (Dark, Slaanesh) the icon and phase look of another CA passive.
+_pj = list(table(db, 'special_ability_to_special_ability_phase_junctions_tables'))
+_at = _cult_tree.AURA_TEMPLATE
+_at_link = next(r for r in _pj if r['special_ability'] == _at)
+for new_key, (_set, _range, name, tooltip, fields, attrs, look) in _cult_tree.CULT_AURAS.items():
+    uid = zlib.crc32(new_key.encode()) & 0x7fffffff
+    while uid in _uids:
+        uid += 1
+    _uids.add(uid)
+    _icon = _ua[look]['icon_name'] if look else _ua[_at]['icon_name']
+    add('unit_abilities_tables', **dict(_ua[_at], key=new_key, requires_effect_enabling=True, icon_name=_icon))
+    add('unit_special_abilities_tables', **dict(_usa[_at], key=new_key, unique_id=uid, effect_range=_range))
+    _phase = dict(_ph[_at_link['phase']], id=new_key, **fields)
+    if look:
+        _phase['phase_display'] = _ph[look]['phase_display']
+    add('special_ability_phases_tables', **_phase)
+    add('special_ability_to_special_ability_phase_junctions_tables', **dict(_at_link, special_ability=new_key, phase=new_key))
+    for r in table(db, 'special_ability_to_auto_deactivate_flags_tables'):
+        if r['special_ability'] == _at:
+            add('special_ability_to_auto_deactivate_flags_tables', **dict(r, special_ability=new_key))
+    for attr in attrs:
+        add('special_ability_phase_attribute_effects_tables', phase=new_key, attribute=attr, attribute_type='positive')
+    loc[f'unit_abilities_onscreen_name_{new_key}'] = name
+    loc[f'unit_abilities_tooltip_text_{new_key}'] = tooltip
+    loc[f'special_ability_phases_onscreen_name_{new_key}'] = name
+    _abilities.add(new_key)
 def emit_set_rows(effect, kind, bonus, sets):
     keys = [effect if len(sets) == 1 else f'{effect}_{i}' for i in range(len(sets))]   # junction keys, one per set
     for key, s in zip(keys, sets):
@@ -1255,10 +1282,10 @@ for _eff in (E + 'khaine_rite_charge', E + 'khaine_rite_ap'):                  #
         effect_scope='faction_to_force_own', value=20.0, advancement_stage='start_turn_completed')
 # The Cult's The Sorceress's Pupils (2026-12-12): the script puts this bundle on each Slaanesh (Supreme) Sorceress.
 _PB = _cult_tree.PUPILS_CORRUPTION_BUNDLE
-add('effect_bundles_tables', **dict(bundle_template, key=_PB, localised_title="The Sorceress's Pupils",
+add('effect_bundles_tables', **dict(bundle_template, key=_PB, localised_title='Seductive Diplomacy',
                                     localised_description='', ui_icon='character.png', bundle_target='character', owner_only=True,
                                     is_global_effect=False))   # as Naggarond's Age of Vengeance bundle on Malekith
-loc[f'effect_bundles_localised_title_{_PB}'] = "The Sorceress's Pupils"
+loc[f'effect_bundles_localised_title_{_PB}'] = 'Seductive Diplomacy'   # 2026-12-15: moved from The Sorceress's Pupils
 loc[f'effect_bundles_localised_description_{_PB}'] = 'Where the Sorceress walks, her pupils follow, and the people begin to want.'
 _pe, _ps, _pv = _cult_tree.PUPILS_CORRUPTION
 assert _pe in fx
@@ -1289,6 +1316,44 @@ for _re, _rs, _rv in _cult_tree.REVELS_EFFECTS:
     assert _re in fx or _re in NEW_EFFECTS, _re
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_RB, effect_key=_re, effect_scope=_rs, value=_rv,
         advancement_stage='start_turn_completed')
+# Mantles of the Coven (2026-12-16): the force bundle with the aura switches (script: MOUNT_TECHS, every Cult army).
+_AB = _cult_tree.AURAS_BUNDLE
+add('effect_bundles_tables', **dict(bundle_template, key=_AB, localised_title='Mantles of the Coven', localised_description='',
+                                    ui_icon='military.png', bundle_target='force', owner_only=True))
+loc[f'effect_bundles_localised_title_{_AB}'] = 'Mantles of the Coven'
+loc[f'effect_bundles_localised_description_{_AB}'] = "The Coven's Sorceresses carry their lore's aura into battle."
+for _ab in _cult_tree.CULT_AURAS:
+    _ae = _cult_tree.E + _ab.replace('druchii_tech_passive_cult_', '')
+    assert _ae in NEW_EFFECTS, _ae
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_AB, effect_key=_ae, effect_scope='force_to_force_own',
+        value=1.0, advancement_stage='start_turn_completed')
+loc.update(_cult_tree.VISIONS_LOC)   # the Cult's Bloodwrack Visions message (2026-12-16)
+loc.update(_cult_tree.CONVERTS_LOC)   # the Cult's Converts of the Battlefield message (2026-12-16)
+# The Cult's Gilded Invitations (2026-12-15): relations with each High Elf faction from the Slaanesh corruption in its
+# lands, both ways. One diplomacy effect per High Elf faction (on the Cult) and one towards the Cult (on the High Elves),
+# as Naggarond's Eataine hatred; both bundles are empty here, the script adds the effects with their values.
+_dt = fx['wh2_main_faction_political_diplomacy_mod_technology_high_elves']
+_hef_factions = {r['key']: r for r in table(db, 'factions_tables')}
+for _hf in _cult_tree.SEDUCTION_HEF_FACTIONS:
+    assert _hf in _hef_factions and _hef_factions[_hf]['subculture'] == 'wh2_main_sc_hef_high_elves', _hf
+    _se = _cult_tree.SEDUCTION_EFFECT_PREFIX + _hf
+    add('effects_tables', **dict(_dt, effect=_se))
+    add('effect_bonus_value_faction_junctions_tables', bonus_value_id='diplomatic_mod', effect=_se, faction=_hf)
+    loc[f'effects_description_{_se}'] = f'Diplomatic relations: %+n with {loc_vanilla["factions_screen_name_" + _hf]}'
+_sr = _cult_tree.SEDUCTION_REVERSE_EFFECT
+add('effects_tables', **dict(_dt, effect=_sr))
+add('effect_bonus_value_faction_junctions_tables', bonus_value_id='diplomatic_mod', effect=_sr,
+    faction='wh2_main_def_cult_of_pleasure')
+loc[f'effects_description_{_sr}'] = 'Diplomatic relations: %+n with the Cult of Pleasure'
+for _sb, _title, _text in (
+        (_cult_tree.SEDUCTION_BUNDLE, 'Gilded Invitations',
+         'Where Slaanesh already whispers, the Asur listen to the Cult a little longer.'),
+        (_cult_tree.SEDUCTION_REVERSE_BUNDLE, 'Gilded Invitations',
+         'The Cult of Pleasure sends gifts, and the corruption in these lands makes them welcome.')):
+    add('effect_bundles_tables', **dict(bundle_template, key=_sb, localised_title=_title, localised_description='',
+                                        ui_icon='diplomacy.png', bundle_target='faction', owner_only=True))
+    loc[f'effect_bundles_localised_title_{_sb}'] = _title
+    loc[f'effect_bundles_localised_description_{_sb}'] = _text
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BLACK_ARK_SIGHT_BUNDLE,
     effect_key='wh_main_effect_agent_field_line_of_sight_mod', effect_scope='force_to_general_own', value=25.0,
     advancement_stage='start_turn_completed')
@@ -1299,6 +1364,14 @@ for sign in ('positive', 'negative'):
     loc[f'pooled_resource_factors_display_name_{sign}_{RAIDING_FACTOR}'] = 'Raiding (Druchii Slave Raids)'
 assert 'force_to_force_own' in {r['key'] for r in table(db, 'campaign_effect_scopes_tables')}
 
+# Fleshmarket Connections (2026-12-15): the Cult's own port slave effect (copy of CA's, same pooled resource factor).
+add('effects_tables', **dict(fx[_cult_tree.PORT_SLAVES_TEMPLATE], effect=_cult_tree.PORT_SLAVES_EFFECT))
+loc[f'effects_description_{_cult_tree.PORT_SLAVES_EFFECT}'] = 'Slaves: %n per turn (Fleshmarket Connections)'
+for r in table(db, 'effect_bonus_value_pooled_resource_factor_junctions_tables'):
+    if r['effect'] == _cult_tree.PORT_SLAVES_TEMPLATE:
+        add('effect_bonus_value_pooled_resource_factor_junctions_tables', **dict(r, effect=_cult_tree.PORT_SLAVES_EFFECT))
+TECH_BUILDING_EFFECTS += [(b, _cult_tree.PORT_SLAVES_EFFECT, 'building_to_faction_own', v, _cult_tree.PORT_SLAVES_TECH)
+                          for b, v in _cult_tree.PORT_SLAVES.items()]   # CA's scope for the port's own slaves
 _buildings = {r['level_name'] for r in table(db, 'building_levels_tables')}
 _contexts = {}
 for building, effect, scope, value, tech_key in TECH_BUILDING_EFFECTS:

@@ -105,6 +105,40 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-16 (Converts of the Battlefield, was Cultists of Desire): name, lore, three lines. After each battle a Cult
+  lord leads and wins, the log shows "Converts: ... % chance, rolled ..."; on a hit a Depraved Cultists unit joins (not
+  in a full army) and the human gets a message. Reinforcing Cult armies must not roll too.
+- 2026-12-16 (Mantles of the Coven, was Whisperers in Every Court): name, lore, three text lines, no unit cards. After
+  research every Cult army carries "Mantles of the Coven"; in battle a Shadows Sorceress shows "Veil of Shadows" (allies
+  within 35 m stalk; 55 m for a Supreme), a Dark Magic one "Quickening Darkness" (check spells recharge faster), a
+  Slaanesh one "Bliss of the Dark Prince" (wounded allies heal slowly). Check a hero standing alone in a settlement
+  (no army) has no aura; that is expected.
+- 2026-12-16 (Bloodwrack Visions, human Cult): the tech shows the visions line. With Shrines in armies, each turn start
+  logs "Bloodwrack Visions: n Shrine(s), x% chance, rolled y" in druchii_tech_tree_log.txt; on a hit the target's lands
+  are unshrouded and a message shows the faction's name (click goes to its capital). Check no quest-battle/invasion pick.
+- 2026-12-16 (Seductive Diplomacy): three lines only: Sorceress corruption, hero cost -15%, hero action success +10%.
+- 2026-12-15 (Gilded Invitations): the tech shows the corruption text line (no fixed High Elf +10). After research and
+  at each Cult turn start, druchii_tech_tree_log.txt logs "Gilded Invitations (...)" with the values; the Cult's faction
+  effects show "Diplomatic relations: +n with <High Elf faction>" for corrupted ones, and the diplomacy screen shows the
+  same value both ways (Cult towards them and them towards the Cult). No corruption = no line.
+- 2026-12-15 (The Voiceless Ones, was Placeholder 1): name, lore, three lines (Coven Guard melee attack +6, melee
+  defence +6, armour +10), the Coven Guard card once; the Coven Guard cap is unchanged (x/3, x/12 with Ghrond's Convent).
+- 2026-12-15: Fleshmarket Connections shows Slavemaster hero capacity +1 (no tariffs line) and the Slavemaster cap
+  rises by one after research; Gifts for the Pens shows Scourgerunner missile strength +10%.
+- 2026-12-15: Eyes Among Partners shows only the trade partners' visibility line; Seekers' Chase shows charge +10%.
+- 2026-12-15 (Cult Era 3, Processions branch): Processions of Pleasure shows "Magic item drop chance from battle +10%";
+  Ecstatic Numbness physical +6% and missile resistance +10% (Devotees, Depraved Cultists); Chaos-Touched
+  Champions shows Chaos Warriors of Slaanesh speed +6% (no cap line; their card stays x/3); the old
+  Depraved Court reads "Placeholder 1" with only the lords' leadership line.
+- 2026-12-15 (Cult tech batch 2, new Cult campaign): Frenzied Throng charge +18%, speed +6%, Causes Fear (Devotees and
+  Depraved Cultists show the fear icon in battle). Initiates of the Coven: no speed line, "Casualty replenishment rate
+  +6% for Depraved Cultists" (a damaged Depraved unit refills faster between turns). The Coven Ascendant: Winds +6,
+  local recruitment capacity +1 (one more recruit slot per province). Seductive Diplomacy: hero cost -15% and the
+  Sorceress corruption line; after it (not after The Sorceress's Pupils) each Slaanesh (Supreme) Sorceress carries the
+  "Seductive Diplomacy" bundle. The Verdant Covens: growth +10.
+  Fleshmarket Connections (was Trade Princes): after research, a Dark Elf Landing / Harbour / Port of the Cult shows an
+  extra "Slaves: 5 / 10 / 15 per turn (Fleshmarket Connections)" line and the slave income rises by it; other Dark Elf
+  factions' ports unchanged.
 - 2026-12-14 (Cult tech batch, new Cult campaign): Secrets of the Convent reads "Research rate: +12 for each Book of
   Nagash" (no %) and "Sacrifice to Slaanesh cost: -33%"; after research the rite's cost drops by a third. Gilded
   Invitations shows the Depraved Noble rank +2 (Pleasure Markets only the Slavemaster). Sorcerous Alterations: new
@@ -147,7 +181,7 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
   no Fiends card or text anywhere in the Cult tree (Sorcerous Experiments, Spectacles of the Arena); Rites of Indulgence
   is the branch head (growth +15) and Whispers in the Dark its child; Feeding the Roost now reads Sorcerous Experiments;
   The Sorceress's Pupils: Cultist recruit rank +2, Cultist ward save +6% in battle, and after research every Slaanesh
-  Sorceress / Supreme Sorceress carries "The Sorceress's Pupils" bundle (province corruption +1 near her; log line
+  Sorceress / Supreme Sorceress carries the corruption bundle (since 2026-12-15 from Seductive Diplomacy instead) (province corruption +1 near her; log line
   "The Sorceress's Pupils" in druchii_tech_tree_log.txt). The Umbral Pall: Depraved Cultists in that Druchii Anointed's
   army get Evasion. Cult Chaos Warriors and Chaos Knights of Slaanesh cards show x/3.
 - 2026-12-12: Chains of Velvet (Cult Era 1, replaced Velvet Diplomacy): captives +10% in the post-battle screen; a raid

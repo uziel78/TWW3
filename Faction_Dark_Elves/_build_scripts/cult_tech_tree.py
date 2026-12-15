@@ -41,6 +41,10 @@ CULT_SETS = {
         + [f'wh2_dlc10_def_cha_supreme_sorceress_{lore}_{i}' for lore in ('beasts', 'dark', 'death', 'fire', 'shadow')
            for i in range(6)]),
 }
+# Mantles of the Coven (2026-12-16): CA's Sorceresses of the Cult's two vanilla lores, every mount, hero and lord apart.
+for _lore in ('dark', 'shadow'):
+    CULT_SETS[S + f'cult_aura_{_lore}_sorceress'] = [f'wh2_main_def_cha_sorceress_{_lore}_{i}' for i in range(4)]
+    CULT_SETS[S + f'cult_aura_{_lore}_supreme'] = [f'wh2_dlc10_def_cha_supreme_sorceress_{_lore}_{i}' for i in range(6)]
 CULT_SET_MEMBERS = {                                    # set -> the Cult pack's units (its copies by original key)
     S + 'cult_depraved': ['druchii_cult_inf_depraved_cultists'],
     S + 'cult_brides': [COPIES['wh2_main_def_inf_witch_elves_0'], COPIES['wh2_dlc10_def_inf_sisters_of_slaughter']],
@@ -52,6 +56,7 @@ CULT_SET_MEMBERS = {                                    # set -> the Cult pack's
     S + 'cult_monsters': [COPIES['wh2_main_def_mon_war_hydra']],   # 2026-12-14: the Preyton is gone (author); not the Royal Hydra
     S + 'cult_bloodwrack': [COPIES['wh2_dlc14_def_mon_bloodwrack_medusa_0'], COPIES['wh2_dlc14_def_veh_bloodwrack_shrine_0']],
     S + 'cult_warriors': [COPIES['wh3_dlc20_chs_inf_chaos_warriors_msla']],
+    S + 'cult_coven_guard': [COPIES['wh2_main_def_inf_dreadspears_0']],        # The Voiceless Ones (2026-12-15)
 }
 # Sets of the Cult-Characters pack's own heroes (empty here and in the Cult pack; that pack fills them).
 # 2026-12-14 (author: the Cultist's picture showed twice in The Sorceress's Pupils): the tech names only the Cultist's
@@ -66,6 +71,9 @@ CULT_CHARACTER_SET_MEMBERS = {
                                    + [f'druchii_cult_def_cha_sorceress_slaanesh_{i}' for i in range(4)]
                                    + [f'druchii_cult_def_cha_supreme_sorceress_slaanesh_{i}' for i in range(6)]),
 }
+CULT_CHARACTER_SET_MEMBERS[S + 'cult_aura_slaanesh_sorceress'] = [f'druchii_cult_def_cha_sorceress_slaanesh_{i}' for i in range(4)]
+CULT_CHARACTER_SET_MEMBERS[S + 'cult_aura_slaanesh_supreme'] = [
+    f'druchii_cult_def_cha_supreme_sorceress_slaanesh_{i}' for i in range(6)]
 CULT_HIDDEN_SETS = {S + 'cult_cultist_hero_other'}
 for _s in CULT_CHARACTER_SET_MEMBERS:
     CULT_SETS.setdefault(_s, [])
@@ -90,6 +98,7 @@ CULT_GROUPS = {
     S + 'cult_cultist_group': (S + 'cult_cultist_hero', S + 'cult_cultist_hero_other'),
     S + 'cult_spawn_group': (S + 'cult_spawn',),
     S + 'cult_scouts': ('def_shades', 'def_darkriders'),   # CA's sets (CA's own reload effect uses the same two)
+    S + 'cult_coven_guard_group': (S + 'cult_coven_guard',),
     S + 'cult_revels': (S + 'cult_revels_vanilla', S + 'cult_brides', S + 'cult_revels_characters'),
 }
 
@@ -112,6 +121,8 @@ _T_AMMO = 'wh2_main_effect_force_stat_ammunition_def_crossbows_corsair_darkrider
 _T_MISSILE = 'wh2_main_effect_force_stat_missile_damage_def_darkshard_corsairs'
 _T_AGENT = 'wh2_dlc14_effect_agent_recruitment_xp_def_master'
 _T_VANGUARD = 'wh_main_effect_attribute_enable_vanguard_deployment'
+_T_FEAR = 'wh2_dlc11_effect_attribute_enable_causes_fear_corsairs'   # CA: Corsairs' Causes Fear (unit set attribute)
+_T_REPLENISH = 'wh3_dlc27_effect_tech_replenishment_rate_common_hef_inf'  # CA tech: casualty replenishment for a unit set
 _T_CORRUPTION = 'wh3_main_effect_corruption_slaanesh_characters'
 _T_REFLECT = 'wh3_dlc29_effect_force_stat_melee_reflection_pusbags'      # CA's only melee reflection stat effect
 _T_SPELL_RES = 'wh2_twa03_effect_force_stat_magic_resistance_hydras'     # CA: Rakarth's War Hydra spell resistance
@@ -170,6 +181,11 @@ CULT_EFFECTS = {
                             'Maidens and Brides of Ecstasy units'),
     E + 'faithful_physical': (_T_PHYS, 'set', 'unit_damage_resistance_physical_mod', S + 'cult_faithful',
                               'Physical resistance: %+n% for ' + _FAITHFUL),
+    # Frenzied Throng (2026-12-15, author): Causes Fear for Devotees and Depraved Cultists
+    E + 'devoted_fear': (_T_FEAR, 'attribute', 'causes_fear', S + 'cult_devoted', 'Causes Fear for ' + _DEVOTED),
+    # Initiates of the Coven (2026-12-15, author): campaign casualty replenishment (turn to turn, not in battle)
+    E + 'depraved_replenishment': (_T_REPLENISH, 'set', 'replenishment_percentage_bonus', S + 'cult_depraved',
+                                   'Casualty replenishment rate: %+n% for Depraved Cultists units'),
     E + 'depraved_vanguard': (_T_VANGUARD, 'attribute', 'guerrilla_deploy', S + 'cult_depraved',
                               'Attribute: Vanguard Deployment for Depraved Cultists units'),
     E + 'faithful_leadership': (_T_LD, 'set', 'morale', S + 'cult_faithful',
@@ -177,6 +193,21 @@ CULT_EFFECTS = {
                                 'Brides of Ecstasy units'),
     E + 'brides_weapon': (_T_WS, 'set', ('melee_damage_mod_mult', 'melee_damage_ap_mod_mult'), S + 'cult_brides_group',
                           'Weapon strength: %+n% for ' + _BRIDES),
+    # Ecstatic Numbness (2026-12-15, author)
+    E + 'devoted_missile_resistance': ('wh2_dlc09_effect_force_stat_missile_resistance_tmb_archer_rank7', 'set',
+                                       'unit_damage_resistance_missile_mod', S + 'cult_devoted',
+                                       'Missile resistance: %+n% for ' + _DEVOTED),
+    # Chaos-Touched Champions (2026-12-15, author): speed +6% (a cap 3 -> 6 was tried the same day and dropped: maybe later)
+    E + 'warriors_speed': (_T_SPEED, 'set', 'mod_land_movement_battle', S + 'cult_warriors_group',
+                           'Speed: %+n% for Chaos Warriors of Slaanesh units'),
+    # The Voiceless Ones (2026-12-15, author). (A Coven Guard cap +3 was tried the same day; dropped by the author,
+    # Ghrond's Convent already raises it: melee attack and defence +6 instead.)
+    E + 'coven_guard_armour': ('wh2_main_effect_force_stat_armour_def_militia', 'set', 'armour_mod', S + 'cult_coven_guard_group',
+                               'Armour: %+n for Coven Guard units'),
+    E + 'coven_guard_melee_attack': (_T_MA, 'set', 'melee_attack_mod', S + 'cult_coven_guard_group',
+                                     'Melee attack: %+n for Coven Guard units'),
+    E + 'coven_guard_melee_defence': (_T_MD, 'set', 'melee_defence_mod', S + 'cult_coven_guard_group',
+                                      'Melee defence: %+n for Coven Guard units'),
     E + 'brides_melee_defence': (_T_MD, 'set', 'melee_defence_mod', S + 'cult_brides_group', 'Melee defence: %+n for ' + _BRIDES),
     E + 'brides_melee_attack': (_T_MA, 'set', 'melee_attack_mod', S + 'cult_brides_group', 'Melee attack: %+n for ' + _BRIDES),
     E + 'brides_ward': (_T_WARD, 'set', 'unit_damage_resistance_all_mod', S + 'cult_brides_group',
@@ -211,6 +242,8 @@ CULT_EFFECTS = {
                            'Upkeep: %+n% for Seekers of Slaanesh and Pleasureseekers units'),
     E + 'seekers_speed': (_T_SPEED, 'set', 'mod_land_movement_battle', S + 'cult_seekers_group',
                           'Speed: %+n% for Seekers of Slaanesh and Pleasureseekers units'),
+    E + 'seekers_charge': (_T_CHARGE, 'set', 'charge_bonus', S + 'cult_seekers_group',      # Seekers' Chase, 2026-12-15
+                           'Charge bonus: %+n% for Seekers of Slaanesh and Pleasureseekers units'),
     E + 'monsters_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_monsters_group', 'Upkeep: %+n% for War Hydra units'),
     E + 'monsters_cost': (_T_COST, 'set', 'cost_mod', S + 'cult_monsters',
                           'Recruitment cost: %+n% for War Hydra units'),
@@ -228,6 +261,13 @@ CULT_EFFECTS = {
     # The Sorceress's Pupils (2026-12-12, author): the Cultist hero's own battle unit (force effect on its unit set)
     E + 'cultist_ward': (_T_WARD, 'set', 'unit_damage_resistance_all_mod', S + 'cult_cultist_group',
                          'Ward save: %+n% for Cultists of Slaanesh'),
+    # Fleshmarket Connections (2026-12-15, author): Slavemaster hero capacity +1 (agent type engineer: in the Cult only
+    # the Slavemaster, as the Characters pack's own cap effect)
+    E + 'slaver_cap': ('wh2_main_effect_agent_cap_increase_def_sorceress', 'agent', ('cap', 'engineer'), None,
+                       'Hero capacity: %+n for Slavemasters'),
+    # Gifts for the Pens (2026-12-15, author): the Scourgerunners' harpoons (CA's Scourgerunner set)
+    E + 'scourgerunner_missile': (_T_MISSILE, 'set', ('missile_damage_mod_mult', 'missile_damage_ap_mod_mult'),
+                                  'wh2_dlc14_def_scourgerunner_chariots', 'Missile strength: %+n% for Scourgerunner Chariot units'),
     E + 'slaver_rank': (_T_AGENT, 'agent', ('recruitment_level', 'engineer'), None,     # the Slavemaster's own hero type
                         'Hero recruit rank: %+n for Slavemasters'),
     # Sorcerous Alterations (2026-12-14, author)
@@ -268,6 +308,29 @@ CULT_EFFECTS = {
     # The Verdant Covens (2026-12-12): tooltip lines only; the Cult script does both
     E + 'coven_garrisons_display': ('wh3_dlc27_effect_ability_enable_frenzy_garrison', 'text', None, None,
                                     'Settlement garrisons: extra Depraved Cultists units, as far as the garrison has room'),
+    E + 'seduction_display': ('wh2_main_faction_political_diplomacy_mod_technology_high_elves', 'text', None, None,
+                              'Diplomatic relations with each High Elf faction, both ways: up to %+n, rising with the '
+                              'Slaanesh corruption in its lands'),
+    E + 'bloodwrack_visions_display': ('wh2_dlc14_effect_line_of_sight_mod_region', 'text', None, None,
+                                       'Bloodwrack visions: %+n% chance each turn for every Bloodwrack Shrine in your '
+                                       'armies to reveal the lands of a random faction until your next turn'),
+    # Mantles of the Coven (2026-12-16): the tech's lines (text) and the bundle's ability switches (CULT_AURAS)
+    E + 'aura_shadow_display': ('wh3_dlc27_effect_ability_enable_frenzy_garrison', 'text', None, None,
+                                'Lore of Shadows Sorceresses: aura "Veil of Shadows" (nearby allies gain Stalk; wider '
+                                'around Supreme Sorceresses)'),
+    E + 'aura_dark_display': ('wh3_dlc27_effect_ability_enable_frenzy_garrison', 'text', None, None,
+                              'Lore of Dark Magic Sorceresses: aura "Quickening Darkness" (nearby allies\' abilities and '
+                              'spells recharge faster; wider around Supreme Sorceresses)'),
+    E + 'aura_slaanesh_display': ('wh3_dlc27_effect_ability_enable_frenzy_garrison', 'text', None, None,
+                                  'Lore of Slaanesh Sorceresses: aura "Bliss of the Dark Prince" (nearby allies slowly '
+                                  'heal; wider around Supreme Sorceresses)'),
+    E + 'converts_display': ('wh2_main_effect_agent_action_assist_army_scavenge_buff', 'text', None, None,
+                             'Converts: %+n% chance after each battle a Cult lord wins that a Depraved Cultists unit joins '
+                             "the winning lord's army (if it has room)"),
+    E + 'converts_corruption_display': ('wh2_main_effect_agent_action_assist_army_scavenge_buff', 'text', None, None,
+                                        'Converts: up to %+n% more chance where Slaanesh corruption is high'),
+    E + 'port_slaves_display': ('wh3_main_pooled_resource_def_slaves_buildings_gained', 'text', None, None,
+                                'Slaves: extra per turn from Dark Elf ports'),
     E + 'jungle_display': ('wh3_dlc24_effect_ksl_commandment_anti_chaos_dummy', 'text', None, None,
                            'Jungle climate: no climate penalties in the Cult\'s settlements'),
     # Tooltip line only: the script puts PUPILS_CORRUPTION_BUNDLE on each Slaanesh Sorceress and Supreme Sorceress
@@ -275,9 +338,17 @@ CULT_EFFECTS = {
                                       'Slaanesh corruption: %+n for Sorceresses and Supreme Sorceresses (Lore of Slaanesh)'),
 }
 
+# Fleshmarket Connections (2026-12-15, author): extra slaves per turn from each Dark Elf port level once the Cult's tech is
+# researched. Own copy of CA's building slave effect (a building can't list one effect twice), same factor; the
+# building rows switch on with the tech (build_tech_tree.py TECH_BUILDING_EFFECTS).
+PORT_SLAVES_EFFECT = E + 'port_slaves'
+PORT_SLAVES_TEMPLATE = 'wh3_main_pooled_resource_def_slaves_buildings_gained'
+PORT_SLAVES_TECH = 'druchii_tech_cult_def_2_2_0'
+PORT_SLAVES = {'wh2_main_def_port_1': 5.0, 'wh2_main_def_port_2': 10.0, 'wh2_main_def_port_3': 15.0}
+
 # The Sorceress's Pupils (2026-12-12): character bundle the script (druchii_tech_tree.lua) puts on every Slaanesh Sorceress
 # and Supreme Sorceress (the Cult-Characters pack's subtypes) of a faction that has researched the Cult's copy of the tech.
-PUPILS_TECH = 'druchii_tech_cult_def_0_3_2'
+PUPILS_TECH = 'druchii_tech_cult_def_2_3_0'   # 2026-12-15 (author): Seductive Diplomacy (was The Sorceress's Pupils, 0_3_2)
 PUPILS_CORRUPTION_BUNDLE = 'druchii_tech_bundle_cult_pupils_corruption'
 PUPILS_SUBTYPES = ['druchii_cult_sorceress_slaanesh', 'druchii_cult_supreme_sorceress_slaanesh']
 PUPILS_CORRUPTION = (_T_CORRUPTION, 'character_to_province_own', 1.0)     # CA's scope in the Slaanesh characters' skills
@@ -288,6 +359,72 @@ BOOKS_TECH = 'druchii_tech_cult_def_1_3_0'
 BOOKS_RESEARCH_PER_BOOK = 12.0
 BOOKS_BUNDLES = {n: f'druchii_tech_bundle_cult_books_{n}' for n in range(1, 10)}
 BOOKS_EFFECT = (_T_RESEARCH, 'faction_to_faction_own_unseen')
+
+# Gilded Invitations (2026-12-15, author): relations with each High Elf faction = average Slaanesh corruption over that
+# faction's regions / 10, rounded up (max +10), both ways. The script (druchii_tech_tree.lua) recomputes it at the Cult's
+# turn start: a custom faction bundle on the Cult with one effect per High Elf faction (diplomatic_mod towards it), and a
+# custom bundle on each High Elf faction with the reverse effect (diplomatic_mod towards the Cult).
+# Mantles of the Coven (2026-12-16, author): one passive aura per lore, copied from CA's Shadow Banner
+# (wh3_dlc29_unit_passive_provide_aoe_stalk: friendly units in range, updated every frame), 35 m on Sorceresses and 55 m
+# on Supreme Sorceresses, same values. Key -> (unit set, range, name, tooltip, phase fields, attributes, look from).
+# Values: Dark recharge -15 (CA: Prismatic Plurality -10 = faster, Dampening Miasma +20 = slower); Slaanesh heal 0.15%
+# of hit points a second (CA's friendly heal auras 0.1-0.25%). The switches sit in AURAS_BUNDLE (force bundle, put on
+# every Cult army by druchii_tech_tree.lua MOUNT_TECHS), so the tech draws no unit cards.
+AURA_TECH = 'druchii_tech_cult_def_2_3_1'
+AURA_TEMPLATE = 'wh3_dlc29_unit_passive_provide_aoe_stalk'
+AURAS_BUNDLE = 'druchii_tech_bundle_cult_auras'
+_AURA_LORES = {
+    'shadow': ('Veil of Shadows', 'Shadows gather about the Sorceress and hide her nearby allies from the eyes of the enemy.',
+               {}, ['stalk'], None),
+    'dark': ('Quickening Darkness', 'Raw Dark Magic gathers about the Sorceress and quickens the arts of her nearby allies: '
+             'their abilities and spells recharge faster.',
+             {'ability_recharge_change': -15.0}, [], 'wh3_main_lord_passive_prismatic_plurality'),
+    'slaanesh': ('Bliss of the Dark Prince', "In the Sorceress's presence pain turns to pleasure, and the wounds of her "
+                 'nearby allies slowly close.',
+                 {'heal_amount': 0.0015, 'hp_change_frequency': 1.0}, [], 'wh2_pro08_character_passive_blood_oath'),
+}
+CULT_AURAS = {}
+for _lore, (_name, _tip, _fields, _attrs, _look) in _AURA_LORES.items():
+    for _tier, _range in (('sorceress', 35.0), ('supreme', 55.0)):
+        CULT_AURAS[f'druchii_tech_passive_cult_aura_{_lore}_{_tier}'] = (
+            S + f'cult_aura_{_lore}_{_tier}', _range, _name, _tip, _fields, _attrs, _look)
+for _ab, (_set, *_rest) in CULT_AURAS.items():
+    CULT_EFFECTS[E + _ab.replace('druchii_tech_passive_cult_', '')] = (
+        'wh3_dlc27_effect_ability_enable_frenzy_garrison', 'ability_enable', _ab, _set, 'Ability: "' + _rest[1] + '"')
+
+# Converts of the Battlefield (2026-12-16, author): after each battle won by a Cult lord who led it (first attacker or
+# defender), chance = 20% + Slaanesh corruption in the battle's region / 5 (max 40%) that a Depraved Cultists unit joins
+# his army if it has room (druchii_tech_tree.lua). Human Cult: a message (these loc keys).
+CONVERTS_LOC = {
+    'campaign_localised_strings_string_druchii_tech_converts_title': 'Converts of the Battlefield',
+    'campaign_localised_strings_string_druchii_tech_converts_primary': 'Converts join the Cult',
+    'campaign_localised_strings_string_druchii_tech_converts_detail': (
+        "After the battle, some of the beaten threw down their arms and begged to join the revel. A unit of Depraved "
+        "Cultists has joined the victorious army."),
+}
+
+# Bloodwrack Visions (2026-12-16, author): the script (druchii_tech_tree.lua) rolls 6% per Bloodwrack Shrine in the
+# human Cult's armies at its turn start; on a hit it reveals every region of a random faction for that turn and shows a
+# message naming it (these loc keys).
+VISIONS_LOC = {
+    'campaign_localised_strings_string_druchii_tech_visions_title': 'Bloodwrack Visions',
+    'campaign_localised_strings_string_druchii_tech_visions_detail': (
+        "The Bloodwrack Shrines stare into the distance, and the Medusae see far-off lands as if they stood within them. "
+        "This faction's territory lies open to the Cult until its next turn."),
+}
+
+SEDUCTION_TECH = 'druchii_tech_cult_def_1_3_2'
+SEDUCTION_HEF_FACTIONS = [
+    'wh2_dlc15_hef_imrik', 'wh2_main_hef_avelorn', 'wh2_main_hef_caledor', 'wh2_main_hef_chrace',
+    'wh2_main_hef_citadel_of_dusk', 'wh2_main_hef_cothique', 'wh2_main_hef_eataine', 'wh2_main_hef_ellyrion',
+    'wh2_main_hef_fortress_of_dawn', 'wh2_main_hef_high_elves', 'wh2_main_hef_nagarythe',
+    'wh2_main_hef_order_of_loremasters', 'wh2_main_hef_saphery', 'wh2_main_hef_tiranoc', 'wh2_main_hef_tor_elasor',
+    'wh2_main_hef_yvresse', 'wh3_dlc27_hef_aislinn', 'wh3_dlc27_hef_aislinn_confederation_owner',
+]
+SEDUCTION_EFFECT_PREFIX = E + 'seduction_'                  # + High Elf faction key; on the Cult
+SEDUCTION_REVERSE_EFFECT = E + 'seduced_by_cult'            # on each High Elf faction
+SEDUCTION_BUNDLE = 'druchii_tech_bundle_cult_seduction'     # Cult side
+SEDUCTION_REVERSE_BUNDLE = 'druchii_tech_bundle_cult_seduced'   # High Elf side
 
 # Revels of the Dark Prince (2026-12-14, author; the Cult's Festivals of Ruin): one faction bundle the script
 # (druchii_tech_tree.lua) keeps on while the Cult's Sacrifice to Slaanesh bundle lasts, for the same turns.
@@ -325,6 +462,7 @@ HERO_SUCCESS = ('wh_main_effect_agent_action_success_chance', 'faction_to_charac
 HERO_COST = ('wh_main_effect_agent_recruitment_cost_mod', 'faction_to_province_own_unseen')
 HERO_RANK = ('wh_main_effect_agent_recruitment_xp_all_agents', 'faction_to_province_own_unseen')
 HERO_CAP = ('wh2_main_effect_agent_cap_increase_all_heroes', 'faction_to_faction_own_unseen')
+LOCAL_RECRUIT = ('wh_main_effect_unit_recruitment_points', 'faction_to_province_own')   # CA's usual tech scope
 SORCERESS_CAP = ('wh2_main_effect_agent_cap_increase_def_sorceress', 'faction_to_faction_own_unseen')
 SORCERESS_RANK = ('wh2_main_effect_agent_recruitment_xp_def_sorceress', 'faction_to_province_own_unseen')   # agent type wizard
 CULTIST_CAP = ('wh3_dlc27_effect_agent_cap_increase_cultist_of_slaanesh_druchii_anointed', 'faction_to_faction_own_unseen')
@@ -332,6 +470,7 @@ SPREAD_CORRUPTION = ('wh2_main_effect_agent_action_passive_spread_corruption_buf
 ASSASSINATE = ('wh2_main_effect_agent_action_hinder_agent_assassinate_buff', 'faction_to_character_own_agents')
 HERO_UPKEEP = ('wh3_dlc27_effect_upkeep_reduction_lords_heroes', 'faction_to_force_own_unseen')
 MOVEMENT = ('wh_main_effect_agent_movement_range_mod', 'faction_to_character_own_unseen')
+ITEM_DROP = ('wh_main_effect_character_mod_ancillary_drop', 'faction_to_character_own_unseen')   # CA's tech scope
 LORDS_MA = ('wh2_main_effect_force_stat_melee_attack_lords_heroes', 'faction_to_force_own_unseen')
 LORDS_MD = ('wh2_main_effect_force_stat_melee_defence_lords_heroes', 'faction_to_force_own_unseen')
 LORDS_LD = ('wh3_dlc24_effect_force_stat_leadership_lords_heroes', 'faction_to_force_own_unseen')
@@ -380,7 +519,8 @@ CULT_OWN = {
         'name': 'Initiates of the Coven',
         'lore': "The first rites are taught in the dark, between one cup and the next. The second are taught in blood.",
         # 2026-12-12 (author): + leadership +5; speed +6% instead of experience gain +20%
-        'effects': [_u('devoted_rank', 2.0, _RANK), _u('devoted_speed', 6.0), _u('devoted_leadership', 5.0)],
+        # 2026-12-15 (author): speed removed; + Depraved Cultists casualty replenishment +6%
+        'effects': [_u('devoted_rank', 2.0, _RANK), _u('devoted_leadership', 5.0), _u('depraved_replenishment', 6.0)],
     },
     'wh2_main_tech_def_0_1_3': {
         'name': 'Levies of Ghrond',
@@ -426,8 +566,8 @@ CULT_OWN = {
         'lore': "Every Sorceress of the Coven was once a girl who listened too closely at the wrong door.",
         # 2026-12-12 (author): recruit rank for the Cultist instead of the Sorceress, no Winds of Magic line; the
         # Cultist's ward save +6%; Slaanesh corruption +1 from each Slaanesh (Supreme) Sorceress (script bundle)
-        'effects': [_u('cultist_rank', 2.0, 'faction_to_province_own_unseen'), _u('cultist_ward', 6.0),
-                    _u('pupils_corruption_display', 1.0, 'faction_to_faction_own_unseen')],
+        # 2026-12-15 (author): the Slaanesh corruption moved to Seductive Diplomacy
+        'effects': [_u('cultist_rank', 2.0, 'faction_to_province_own_unseen'), _u('cultist_ward', 6.0)],
     },
     # 2026-12-12 (author): replaces Velvet Diplomacy. Captives +10% on every army (the other Druchii get +15% from
     # Continuous Slave Supply, +10% more on Black Arks) and raiding slaves +50% (author: was +100%, too much; the other Druchii +25%,
@@ -447,7 +587,8 @@ CULT_OWN = {
                 "thousand hungry converts. Wherever a Coven takes root, its faithful stand armed at the gates, and ask "
                 "nothing for it but the next revel.",
         # 2026-12-14 (author): growth +10 instead of the hero capacity (5 + 10)
-        'effects': [_e(GROWTH, 15.0),
+        # 2026-12-15 (author): growth 15 -> 10
+        'effects': [_e(GROWTH, 10.0),
                     _u('coven_garrisons_display', 1.0, 'faction_to_faction_own'),
                     _u('jungle_display', 1.0, 'faction_to_faction_own')],
     },
@@ -474,7 +615,8 @@ CULT_OWN = {
     'druchii_tech_def_1_1_3': {
         'name': 'Frenzied Throng',
         'lore': "They do not march. They surge, laughing, and the enemy line breaks more from horror than from steel.",
-        'effects': [_u('devoted_charge', 15.0), _u('devoted_speed', 5.0)],
+        # 2026-12-15 (author): charge 15 -> 18%, speed 5 -> 6%, + Causes Fear
+        'effects': [_u('devoted_charge', 18.0), _u('devoted_speed', 6.0), _u('devoted_fear', 1.0)],
     },
     'druchii_tech_def_1_2_0': {
         'name': 'Pleasure Markets',
@@ -523,73 +665,111 @@ CULT_OWN = {
         'name': 'Gilded Invitations',
         'lore': "Even the Asur are curious. The Cult sends them invitations, and waits.",
         # 2026-12-14 (author): + Depraved Noble recruit rank +2 (moved here from Pleasure Markets)
-        'effects': [_e(REL_HEF, 10.0), _e(TARIFFS, 10.0), _u('noble_rank', 2.0, 'faction_to_province_own_unseen')],
+        # 2026-12-15 (author): the fixed High Elf relations +10 replaced by relations from Slaanesh corruption (script)
+        'effects': [_u('seduction_display', 10.0, 'faction_to_faction_own'), _e(TARIFFS, 10.0),
+                    _u('noble_rank', 2.0, 'faction_to_province_own_unseen')],
     },
     # ---------------- Era 3 ----------------
     'druchii_tech_def_2_0_0': {
         'name': 'The Coven Ascendant',
         'lore': "The Sorceresses of the Cult no longer ask the Convent's leave. The Convent asks theirs.",
-        'effects': [_e(SORCERESS_CAP, 1.0), _e(WOM_CAP, 10.0)],
+        # 2026-12-15 (author): Winds of Magic 10 -> 6, + local recruitment capacity +1
+        'effects': [_e(SORCERESS_CAP, 1.0), _e(WOM_CAP, 6.0), _e(LOCAL_RECRUIT, 1.0)],
     },
     'druchii_tech_def_2_1_0': {
         'name': 'Processions of Pleasure',
         'lore': "The Cult's armies march to music, and the towns they pass empty out to follow them.",
-        'effects': [_e(MOVEMENT, 10.0), _u('devoted_upkeep', -5.0)],
+        # 2026-12-15 (author): + magic item drop chance from battle +10%
+        'effects': [_e(MOVEMENT, 10.0), _u('devoted_upkeep', -5.0), _e(ITEM_DROP, 10.0)],
     },
     'wh2_main_tech_def_2_1_1': {
         'name': 'Ecstatic Numbness',
         'lore': "Cut them and they laugh. Cut them again and they ask for more.",
-        'effects': [_u('devoted_physical', 5.0), _u('brides_melee_defence', 4.0)],
+        # 2026-12-15 (author): physical resistance 5 -> 6%, + missile resistance +10% for Devotees and Depraved Cultists
+        'effects': [_u('devoted_physical', 6.0), _u('brides_melee_defence', 4.0), _u('devoted_missile_resistance', 10.0)],
     },
     'wh2_main_tech_def_2_1_2': {
         'name': 'Chaos-Touched Champions',
         'lore': "Some of the Cult's warriors came from the north, wrapped in steel and seeking something to feel.",
-        'effects': [_u('warriors_upkeep', -10.0), _u('warriors_leadership', 5.0)],
+        # 2026-12-15 (author): + speed +6% (instead of a unit capacity +3, dropped for now)
+        'effects': [_u('warriors_upkeep', -10.0), _u('warriors_leadership', 5.0), _u('warriors_speed', 6.0)],
     },
     'druchii_tech_def_2_1_3': {
-        'name': 'The Depraved Court',
-        'lore': "Nobles of every Druchii house find their way to the Cult's court. Few find their way back.",
-        'effects': [_u('noble_rank', 2.0, 'faction_to_province_own_unseen'), _e(LORDS_LD, 5.0)],
+        # 2026-12-15 (author): renamed Placeholder 1 for now (was The Depraved Court); Depraved Noble rank removed
+        # (Gilded Invitations has it)
+        # 2026-12-15 (author): The Voiceless Ones (was Placeholder 1 / The Depraved Court): Coven Guard melee attack +6,
+        # melee defence +6 and armour +10 (the lords' leadership +5 dropped)
+        'name': 'The Voiceless Ones',
+        # 2026-12-15 (author): alludes to the Voiceless Ones of Ghrond (Morathi's tongueless Dreadspears of the upper chambers)
+        'lore': "In the upper chambers of Ghrond lie delights that would drive a mortal mind to madness. The spears that "
+                "guard them were robbed of their tongues the day they took their post, so that nothing they witness is "
+                "ever spoken. Few are let inside. Fewer ever leave.",
+        'effects': [_u('coven_guard_melee_attack', 6.0), _u('coven_guard_melee_defence', 6.0), _u('coven_guard_armour', 10.0)],
     },
     'druchii_tech_def_2_2_0': {
-        'name': 'Trade Princes',
+        # 2026-12-15 (author): renamed (was Trade Princes); + slaves per turn from Dark Elf ports +5/+10/+15
+        # (PORT_SLAVES below, building effects behind the tech); tariffs and income unchanged
+        'name': 'Fleshmarket Connections',
         'lore': "The Cult's coffers fill from a hundred markets, and each merchant thinks he alone has its favour.",
-        'effects': [_e(TARIFFS, 10.0), _e(ALL_INCOME, 5.0)],
+        # 2026-12-15 (author's option): Slavemaster hero capacity +1 instead of tariffs +10% (tariffs already +25% from
+        # Merchants of Flesh, Caravans of Excess and Gilded Invitations)
+        'effects': [_u('slaver_cap', 1.0, 'faction_to_faction_own_unseen'), _e(ALL_INCOME, 5.0),
+                    _u('port_slaves_display', 1.0, 'faction_to_faction_own_unseen')],
     },
     'druchii_tech_def_2_2_1': {
         'name': 'Eyes Among Partners',
         'lore': "Every trading partner is a door, and the Cult has a key to all of them.",
-        'effects': [_e(ESPIONAGE, 1.0), _e(REL_ALL, 5.0)],
+        # 2026-12-15 (author): relations +5 with all factions dropped; the visibility stands alone
+        'effects': [_e(ESPIONAGE, 1.0)],
     },
     'druchii_tech_def_2_2_2': {
         'name': "Seekers' Chase",
         'lore': "The Steeds of Slaanesh run for the joy of it. Their riders let them.",
-        'effects': [_u('seekers_upkeep', -10.0), _u('seekers_speed', 5.0)],
+        # 2026-12-15 (author): + charge bonus +10%
+        'effects': [_u('seekers_upkeep', -10.0), _u('seekers_speed', 5.0), _u('seekers_charge', 10.0)],
     },
     'druchii_tech_def_2_2_3': {
         'name': 'Gifts for the Pens',
         'lore': "The Beastmasters keep their monsters content, and a content monster is a cheap one.",
-        'effects': [_u('monsters_upkeep', -10.0), _u('monsters_cost', -10.0)],
+        # 2026-12-15 (author): + Scourgerunner Chariots missile strength +10%
+        'effects': [_u('monsters_upkeep', -10.0), _u('monsters_cost', -10.0), _u('scourgerunner_missile', 10.0)],
     },
     'druchii_tech_def_2_3_0': {
         'name': 'Seductive Diplomacy',
         'lore': "No treaty is signed in the Cult's halls without a feast first. No envoy remembers the feast.",
-        'effects': [_e(REL_ALL, 5.0), _e(LOYALTY, 1.0)],
+        # 2026-12-15 (author): + the Slaanesh corruption from each Slaanesh (Supreme) Sorceress (moved here from The
+        # Sorceress's Pupils; script bundle, PUPILS_TECH) + hero recruitment cost -15%
+        # 2026-12-16 (author): relations +5 with all and loyalty +1 dropped; + hero action success +10%
+        'effects': [_u('pupils_corruption_display', 1.0, 'faction_to_faction_own_unseen'), _e(HERO_COST, -15.0),
+                    _e(HERO_SUCCESS, 10.0)],
     },
     'druchii_tech_def_2_3_1': {
-        'name': 'Whisperers in Every Court',
-        'lore': "There is no court in the world without someone who owes the Cult a favour.",
-        'effects': [_e(HERO_SUCCESS, 10.0), _e(HERO_COST, -15.0)],
+        # 2026-12-16 (author): redone (was Whisperers in Every Court: hero action success +10%, hero cost -15%). Lore
+        # auras for the Cult's Sorceresses (35 m) and Supreme Sorceresses (55 m), same values; CULT_AURAS below. The
+        # tech shows text lines only (no unit cards); the abilities are switched on by a script force bundle.
+        'name': 'Mantles of the Coven',
+        'lore': ("A Sorceress of the Cult never goes to war alone. Her magic hangs about her like perfume: shadows that "
+                 "hide her sisters, Dark Magic that quickens every art, and a bliss that closes wounds before they are felt."),
+        'effects': [_u('aura_shadow_display', 1.0, 'faction_to_faction_own'),
+                    _u('aura_dark_display', 1.0, 'faction_to_faction_own'),
+                    _u('aura_slaanesh_display', 1.0, 'faction_to_faction_own')],
     },
     'druchii_tech_def_2_3_2': {
-        'name': 'Cultists of Desire',
-        'lore': "The Cultists walk among the people, and where they walk, the people begin to want.",
-        'effects': [_u('cultist_rank', 2.0, 'faction_to_province_own_unseen'), _e(SPREAD_CORRUPTION, 1.0), _e(SLAANESH, 1.0)],
+        # 2026-12-16 (author): redone (was Cultists of Desire: Cultist rank +2, corruption action +1, Slaanesh
+        # corruption +1). Converts after won battles (script, CONVERTS_* below) + post-battle loot +15%.
+        'name': 'Converts of the Battlefield',
+        'lore': ("When the killing is done, some of the beaten throw down their arms and crawl to the Cult's banners, "
+                 "begging to share in a joy they have only glimpsed. The Cult never turns away a willing soul."),
+        'effects': [_u('converts_display', 20.0, 'faction_to_faction_own'),
+                    _u('converts_corruption_display', 20.0, 'faction_to_faction_own'),
+                    _e(('wh_main_effect_force_all_campaign_post_battle_loot_mod', 'faction_to_character_own_unseen'), 15.0)],
     },
     'druchii_tech_def_2_3_3': {
         'name': 'Bloodwrack Visions',
         'lore': "The Bloodwrack sisters see what others cannot bear to. The Cult has learned to bear it.",
-        'effects': [_u('bloodwrack_ward', 10.0), _u('bloodwrack_upkeep', -10.0)],
+        # 2026-12-16 (author): + Bloodwrack visions (script, human Cult only; see VISIONS_* below)
+        'effects': [_u('bloodwrack_ward', 10.0), _u('bloodwrack_upkeep', -10.0),
+                    _u('bloodwrack_visions_display', 6.0, 'faction_to_faction_own')],
     },
     # ---------------- Era 4 ----------------
     'druchii_tech_def_3_0_0': {
@@ -663,6 +843,7 @@ CULT_CHANGES = {
             (E + 'revels_ward_display', 'faction_to_faction_own_unseen', 10.0),
         ],
         'name': 'Revels of the Dark Prince',
+        'cost': 800,   # 2026-12-15 (author): as the Dark Elf tech on the same spot (CA's Festivals of Ruin: 600)
         'description': "When the Cult offers its great sacrifice, the Dark Prince walks among His chosen. Their fear "
                        "falls away, His gaze turns them from harm, and His touch lingers on every land they hold.",
     },

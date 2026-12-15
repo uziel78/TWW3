@@ -956,3 +956,88 @@ User mods Total War: Warhammer III with RPFM.
   enemies only, no slow, Acquiescence's Slaanesh icon; new CULT_PHASES in cult_tech_tree.py, made by build_tech_tree.py;
   CA's gnoblar poison contact effect as template). Tech-Tree, Cult and Cult-Characters packs rebuilt and
   installed; techcheck OK.
+- **2026-12-15, Cult tech tree batch 2 (untested).** Author's list; cult_tech_tree.py. Frenzied Throng: charge 15 -> 18%,
+  speed 5 -> 6%, + Causes Fear for Devotees and Depraved Cultists (CA's Corsairs' unit-set attribute effect). Initiates
+  of the Coven: speed removed; + Depraved Cultists casualty replenishment +6% (campaign, CA's unit-set bonus
+  replenishment_percentage_bonus, as its High Elf tech). The Coven Ascendant: Winds of Magic 10 -> 6, + local
+  recruitment capacity +1 (wh_main_effect_unit_recruitment_points, faction_to_province_own as CA's techs). Seductive
+  Diplomacy: + hero recruitment cost -15% (stacks with Whisperers in Every Court's -15%) + the Slaanesh corruption from
+  each Slaanesh (Supreme) Sorceress, moved from The Sorceress's Pupils (PUPILS_TECH now druchii_tech_cult_def_2_3_0 in
+  cult_tech_tree.py and druchii_tech_tree.lua; the character bundle is now titled "Seductive Diplomacy"). The Verdant
+  Covens: growth 15 -> 10. Processions of Pleasure: raiding-stance replenishment idea dropped
+  (author). Trade Princes renamed Fleshmarket Connections: + slaves per turn from Dark Elf ports, Landing / Harbour /
+  Port +5 / +10 / +15 (own copy druchii_tech_effect_cult_port_slaves of CA's building slave effect, same factor
+  def_slaves_buildings; building rows behind the context Owner.IsTechnologyResearched("druchii_tech_cult_def_2_2_0"));
+  tariffs +10% and income +5% unchanged; a text line on the tech. Building browser (author): the Coven
+  copies of the Cult city stay (no change was made to them; the layout difference the author saw isn't from a build).
+  Tech-Tree pack rebuilt and installed; techcheck OK.
+- **2026-12-15, Cult Era 3, Processions branch (untested).** Author picked from 10 options per tech (cult_tech_tree.py).
+  Processions of Pleasure: + magic item drop chance from battle +10% (CA's ancillary drop effect, its tech scope; items
+  only, CA has no follower-chance effect). Ecstatic Numbness: physical resistance 5 -> 6% (stacks with Draughts of
+  Delirious Delights' +6%), + missile resistance +10% for Devotees and Depraved Cultists. Chaos-Touched Champions:
+  + Chaos Warriors of Slaanesh unit capacity +3 (the Cult's fixed cap 3 -> 6): effect row in the Tech-Tree pack,
+  unit_cap junction on the Cult's copy druchii_cult_chs_inf_chaos_warriors_msla in build_cult.py section 41. The
+  Depraved Court renamed "Placeholder 1" for now; its Depraved Noble rank +2 removed (Gilded Invitations has it); lords'
+  leadership +5 stays. Tech-Tree and Cult packs rebuilt and installed; techcheck OK.
+- **2026-12-15, Cult Era 3, Fleshmarket branch part 1 (untested).** Eyes Among Partners: relations +5 with all factions
+  dropped (author: the trade partners' visibility is big enough alone). Seekers' Chase: + charge bonus +10% for Seekers
+  of Slaanesh and Pleasureseekers. Fleshmarket Connections and Gifts for the Pens: new options asked for. Tech-Tree pack
+  rebuilt and installed.
+- **2026-12-15, Cult Era 3, Fleshmarket branch part 2 (untested).** Fleshmarket Connections: Slavemaster hero capacity +1
+  (agent type engineer, the Slavemaster only, as the Characters pack's own cap effect) instead of tariffs +10% (tariffs
+  are already +25% from Era 1-2); income +5% and port slaves stay. Gifts for the Pens: + Scourgerunner Chariots missile
+  strength +10% (CA's Scourgerunner set). Tech-Tree pack rebuilt and installed.
+- **2026-12-15, Chaos-Touched Champions: cap dropped (untested).** Author reconsidered the Chaos Warriors of Slaanesh unit
+  capacity +3 (maybe later): removed (effect row and the Cult pack's unit_cap junction); instead speed +6% for Chaos
+  Warriors of Slaanesh. The Cult's fixed cap stays 3. Tech-Tree and Cult packs rebuilt and installed.
+- **2026-12-15, Cult tree research costs.** Author: the Cult's tree should cost as the modded Dark Elf one. Checked all
+  52 Cult nodes against the Dark Elf node on the same spot: 51 already matched; Revels of the Dark Prince had CA's
+  Festivals of Ruin cost 600, now 800 as the Dark Elf tech there ('cost' in CULT_CHANGES). Tech-Tree pack rebuilt.
+- **2026-12-15, The Voiceless Ones (untested).** Placeholder 1 (was The Depraved Court) renamed The Voiceless Ones, own
+  lore (tongueless Coven Guard). Leadership +5 now for Coven Guard and Depraved Nobles only (was all lords and embedded
+  heroes): sets cult_coven_guard (Cult pack, the Dreadspears copy) and cult_noble_hero (Noble on foot, the card) +
+  hidden twin cult_noble_hero_other (mounted variants 1-4, force bundle druchii_tech_bundle_mounts_cult_def_2_1_3, added to
+  MOUNT_TECHS in druchii_tech_tree.lua). Coven Guard armour +10. Coven Guard faction cap +3: the Cult script's levy caps
+  (druchii_cult_recruitment.lua section 6, VOICELESS_LEVY_BONUS; its card locks read the script's caps, so a DB cap effect
+  alone wouldn't lift the lock), refreshed on research; a text line on the tech. build_cult_characters.py: the tree's
+  set block moved below the Noble's copy. Tech-Tree, Cult and Cult-Characters packs rebuilt and installed.
+- **2026-12-15, The Voiceless Ones: cap dropped (untested).** Author: Ghrond's Convent already raises the Coven Guard cap,
+  so the tech's +3 (script) is gone again (VOICELESS_LEVY_BONUS and its research listener removed from
+  druchii_cult_recruitment.lua); instead Coven Guard melee attack +6 and melee defence +6. The tech now: leadership +5
+  (Coven Guard, Depraved Nobles), Coven Guard melee attack +6, melee defence +6, armour +10. Tech-Tree and Cult packs
+  rebuilt and installed.
+- **2026-12-15, The Voiceless Ones: leadership dropped (untested).** Author: the leadership +5 line removed, with what only
+  it used (Noble sets cult_noble_hero / _other, the hidden twin's army bundle and its MOUNT_TECHS entry). The tech now:
+  Coven Guard melee attack +6, melee defence +6, armour +10. Tech-Tree and Cult-Characters packs rebuilt and installed.
+- **2026-12-15, Gilded Invitations: High Elf relations from Slaanesh corruption (untested).** Author: the fixed High Elf
+  relations +10 replaced. Per High Elf faction (18 listed, cult_tech_tree.py SEDUCTION_HEF_FACTIONS): average Slaanesh
+  corruption over its regions / 10, rounded up (max +10, no regions = 0), both ways. Data: one diplomacy effect per High
+  Elf faction (faction junction, on the Cult) + one towards the Cult (on the High Elves); two empty faction bundles
+  (druchii_tech_bundle_cult_seduction / _seduced). Script (druchii_tech_tree.lua, last section): at the Cult's turn start
+  and after the research, custom bundles with add_effect for values above 0; skips when the saved state is unchanged.
+  The tech shows a text line ("up to %+n, rising with the Slaanesh corruption"). Tech-Tree pack rebuilt and installed.
+- **2026-12-16, Seductive Diplomacy trimmed (untested).** Author: relations +5 with all and loyalty +1 dropped; hero
+  action success +10% added. The tech now: Slaanesh corruption from each Slaanesh (Supreme) Sorceress, hero recruitment
+  cost -15%, hero action success +10%. Tech-Tree pack rebuilt and installed.
+- **2026-12-16, Bloodwrack Visions: random visions (untested).** Author: + a script feature, human Cult only. At its turn
+  start, 6% per Bloodwrack Shrine in its armies (vanilla or Cult copy; garrisons not counted). On a hit, a random faction
+  (alive, holds regions; not the Cult, rebels, quest-battle or invasion/incursion factions) has every region made visible
+  in the shroud (cm:make_region_visible_in_shroud, lasts about a turn), and a located message names it (primary line =
+  factions_screen_name_<target>; click goes to its capital). Tech text line added; ward save and upkeep unchanged.
+  druchii_tech_tree.lua (last section), cult_tech_tree.py VISIONS_LOC. Tech-Tree pack rebuilt and installed.
+- **2026-12-16, Mantles of the Coven (was Whisperers in Every Court; untested).** Author: redone as lore auras for the
+  Cult's Sorceresses (35 m) and Supreme Sorceresses (55 m), same values: Lore of Shadows "Veil of Shadows" (allies gain
+  Stalk), Lore of Dark Magic "Quickening Darkness" (ability recharge -15, CA's sign: negative = faster), Lore of Slaanesh
+  "Bliss of the Dark Prince" (heal 0.15% of hit points a second). Six passives copied from CA's Shadow Banner
+  (wh3_dlc29_unit_passive_provide_aoe_stalk) with own range/phase fields; icons from Prismatic Plurality / Blood Oath.
+  The tech shows three text lines (no unit cards); the switches are in the force bundle druchii_tech_bundle_cult_auras,
+  put on every Cult army through MOUNT_TECHS (turn start, research, new army). Sets: Tech-Tree pack (Dark, Shadows) and
+  Cult-Characters pack (Slaanesh copies). Hero action success +10% / hero cost -15% gone from this slot. Tech-Tree and
+  Cult-Characters packs rebuilt and installed.
+- **2026-12-16, Converts of the Battlefield (was Cultists of Desire; untested).** Author: redone (Cultist rank +2,
+  corruption action +1 and Slaanesh corruption +1 gone). After a battle won by a Cult lord who led it (first attacker or
+  defender in CA's pending battle cache), chance 20% + Slaanesh corruption in the region / 5 (max 40%; at sea 20%) that a
+  Depraved Cultists unit (druchii_cult_inf_depraved_cultists) joins the army if it has under 20 units
+  (cm:grant_unit_to_character). Human and AI Cult; the human gets a located message. Never on turn 1. + post-battle loot
+  +15% (CA effect, faction_to_character_own_unseen). Siege option declined by the author (CA's siege rework is coming).
+  druchii_tech_tree.lua (last section), cult_tech_tree.py CONVERTS_LOC. Tech-Tree pack rebuilt and installed.
