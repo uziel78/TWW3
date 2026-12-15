@@ -53,6 +53,10 @@
 --   - Ghrond Cult of Pleasure Minor Cult (Cult): nothing needed here (placed by the Cult script).
 --   - Depraved Cultists (Cult, 2026-12-09): 2 units join Morathi's army on the first tick (new campaign), after the
 --     Cult script has reshaped it (step "Depraved Cultists"). Also recruitable from any Pleasure Cult temple.
+--   - Cult Era 2-4 techs (2026-12-15/16): step 4 researches everything, so the script features that check the tech
+--     at turn start (lore auras, savanna/jungle, Bloodwrack Visions, Gilded Invitations, Converts) start working at
+--     the next turn start. The climate popups (The Verdant Covens, Empire of Pleasure) need a real research completion:
+--     test them in a campaign without TEST, or by researching one of the two techs normally.
 -- =====================================================================================================
 
 local GOLD, SLAVES, LEVEL = 100000, 5000, 30

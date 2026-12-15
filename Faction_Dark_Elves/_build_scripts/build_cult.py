@@ -2705,6 +2705,25 @@ for _r in _jungle:
         continue                                        # CA's hidden mercenary-pool lines aren't penalties
     add('effect_bundles_to_effects_junctions_tables', **dict(_r, effect_bundle_key=JUNGLE_BUNDLE, value=-_r['value']))
 print('Jungle acclimatisation:', [(r['effect_key'], -r['value']) for r in _jungle if not r['effect_key'].endswith('_hidden')])
+# 43d. Savanna acclimatisation (author 2026-12-16): the same for the savanna climate with Empire of Pleasure
+#      (druchii_tech_cult_def_3_0_0, Era 4): CA's unsuitable-savanna penalties at the opposite value, put on by the same
+#      script part (jungle_refresh). Reverse: delete this block and the savanna lines in jungle_refresh.
+SAVANNA_BUNDLE = 'druchii_cult_savanna_acclimatised'
+_savanna = [r for r in table(db, 'effect_bundles_to_effects_junctions_tables')
+            if r['effect_bundle_key'] == 'wh3_dlc20_climate_unsuitable_savannah']
+assert _savanna, 'CA unsuitable-savanna bundle not found'
+add('effect_bundles_tables', **dict(template_bundle, key=SAVANNA_BUNDLE, localised_title='Empire of Pleasure',
+                                    localised_description='', bundle_target='region',
+                                    ui_icon=next(r['ui_icon'] for r in table(db, 'effect_bundles_tables')
+                                                 if r['key'] == 'wh3_dlc20_climate_suitable_savannah')))
+loc[f'effect_bundles_localised_title_{SAVANNA_BUNDLE}'] = 'Empire of Pleasure'
+loc[f'effect_bundles_localised_description_{SAVANNA_BUNDLE}'] = (
+    'Sun-baked grasslands hold no terrors for a Cult that has learned to love the heat.')
+for _r in _savanna:
+    if _r['effect_key'].endswith('_hidden'):
+        continue
+    add('effect_bundles_to_effects_junctions_tables', **dict(_r, effect_bundle_key=SAVANNA_BUNDLE, value=-_r['value']))
+print('Savanna acclimatisation:', [(r['effect_key'], -r['value']) for r in _savanna if not r['effect_key'].endswith('_hidden')])
 
 # --------------------------------------------------------------------------
 # 44. The Cult's short-victory follower (author 2026-12-11): CA gives every Dark Elf lord the Black Ark Privateer

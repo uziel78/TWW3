@@ -1328,7 +1328,8 @@ for _ab in _cult_tree.CULT_AURAS:
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_AB, effect_key=_ae, effect_scope='force_to_force_own',
         value=1.0, advancement_stage='start_turn_completed')
 loc.update(_cult_tree.VISIONS_LOC)   # the Cult's Bloodwrack Visions message (2026-12-16)
-loc.update(_cult_tree.CONVERTS_LOC)   # the Cult's Converts of the Battlefield message (2026-12-16)
+loc.update(_cult_tree.CONVERTS_LOC)
+loc.update(_cult_tree.POPUP_LOC)   # the Cult's climate popups (2026-12-16)   # the Cult's Converts of the Battlefield message (2026-12-16)
 # The Cult's Gilded Invitations (2026-12-15): relations with each High Elf faction from the Slaanesh corruption in its
 # lands, both ways. One diplomacy effect per High Elf faction (on the Cult) and one towards the Cult (on the High Elves),
 # as Naggarond's Eataine hatred; both bundles are empty here, the script adds the effects with their values.

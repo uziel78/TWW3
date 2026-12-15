@@ -1041,3 +1041,17 @@ User mods Total War: Warhammer III with RPFM.
   (cm:grant_unit_to_character). Human and AI Cult; the human gets a located message. Never on turn 1. + post-battle loot
   +15% (CA effect, faction_to_character_own_unseen). Siege option declined by the author (CA's siege rework is coming).
   druchii_tech_tree.lua (last section), cult_tech_tree.py CONVERTS_LOC. Tech-Tree pack rebuilt and installed.
+- **2026-12-16, Converts of the Battlefield fixed (untested).** Author: the two converts lines merged into one; post-battle
+  loot +15% replaced by casualties captured post-battle +15% (slaves; stacks with Chains of Velvet's +10%).
+- **2026-12-16, Cult Era 4 reworked (untested).** Author: to the Dark Elf tree's format, three lines per tech, the two
+  empty end slots filled (CULT_OWN wh2_main_tech_def_3_2_1 / druchii_tech_def_3_3_2, nodes and links copied from the
+  Dark Elf ones). Empire of Pleasure: growth -> savanna acclimatisation (build_cult.py 43d SAVANNA_BUNDLE, CA's
+  unsuitable-savanna penalties reversed; druchii_cult_recruitment.lua jungle_refresh handles both climates, + research
+  listener). New: The Velvet Shades (Shades: poison attacks via CA's wh_main_unit_contact_poison, rank +2, melee attack
+  +5), Chosen of the Dark Prince (Chaos Warriors of Slaanesh: armour +10, melee attack +5, rank +2). Third lines added:
+  Anointed Host (Maidens/Brides upkeep -10%), Perfect Excess (their AP damage +15%), Palaces of Indulgence (Cult
+  building construction -15%), Wealth Beyond Measure (lord/hero upkeep -15%), Daemonic Hosts (ward save +10%), Morathi's
+  Favour (lord/hero leadership +10), Sorcerous Supremacy (spellcaster XP +25%).
+  Climate popups: human Cult, on researching The Verdant Covens or Empire of Pleasure, CA's dialogue_box with a
+  checkbox_toggle ("Do not show this again", remembered in druchii_tech_tree_popups.txt next to the logs); falls back to
+  an event message. Tech-Tree and Cult packs rebuilt and installed.

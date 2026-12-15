@@ -325,10 +325,26 @@ CULT_EFFECTS = {
                                   'Lore of Slaanesh Sorceresses: aura "Bliss of the Dark Prince" (nearby allies slowly '
                                   'heal; wider around Supreme Sorceresses)'),
     E + 'converts_display': ('wh2_main_effect_agent_action_assist_army_scavenge_buff', 'text', None, None,
-                             'Converts: %+n% chance after each battle a Cult lord wins that a Depraved Cultists unit joins '
-                             "the winning lord's army (if it has room)"),
-    E + 'converts_corruption_display': ('wh2_main_effect_agent_action_assist_army_scavenge_buff', 'text', None, None,
-                                        'Converts: up to %+n% more chance where Slaanesh corruption is high'),
+                             'Converts: %+n% chance that a Depraved Cultists unit joins the army after a won battle '
+                             '(more where Slaanesh corruption runs high)'),
+    # Era 4 rework (2026-12-16, author)
+    E + 'savanna_display': ('wh3_dlc24_effect_ksl_commandment_anti_chaos_dummy', 'text', None, None,
+                            "Savanna climate: no climate penalties in the Cult's settlements"),
+    E + 'brides_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_brides_group', 'Upkeep: %+n% for ' + _BRIDES),
+    E + 'brides_ap': ('wh2_dlc09_effect_force_stat_weapon_strength_tmb_all_monster_rank7', 'set', 'melee_damage_ap_mod_mult',
+                      S + 'cult_brides_group', 'Armour-piercing weapon damage: %+n% for ' + _BRIDES),
+    E + 'daemons_ward': (_T_WARD, 'set', 'unit_damage_resistance_all_mod', S + 'cult_daemons',
+                         'Ward save: %+n% for Daemonettes and Seekers of Slaanesh units'),
+    E + 'warriors_armour': ('wh2_main_effect_force_stat_armour_def_militia', 'set', 'armour_mod', S + 'cult_warriors_group',
+                            'Armour: %+n for Chaos Warriors of Slaanesh units'),
+    E + 'warriors_melee_attack': (_T_MA, 'set', 'melee_attack_mod', S + 'cult_warriors_group',
+                                  'Melee attack: %+n for Chaos Warriors of Slaanesh units'),
+    E + 'warriors_rank': (_T_RANK, 'set', 'unit_xp_mod', S + 'cult_warriors_group',
+                          'Recruit rank: %+n for Chaos Warriors of Slaanesh units'),
+    # CA's poison contact phase, as CA's Shadow Warriors tech effect (wh3_dlc27_effect_enable_poison_attacks_hef_shadow_warriors)
+    E + 'shades_poison': ('wh3_dlc27_effect_enable_poison_attacks_hef_shadow_warriors', 'phase', 'wh_main_unit_contact_poison',
+                          'druchii_tech_set_shades', 'Enables poison attacks for Shades units'),
+    E + 'shades_melee_attack': (_T_MA, 'set', 'melee_attack_mod', 'druchii_tech_set_shades', 'Melee attack: %+n for Shades units'),
     E + 'port_slaves_display': ('wh3_main_pooled_resource_def_slaves_buildings_gained', 'text', None, None,
                                 'Slaves: extra per turn from Dark Elf ports'),
     E + 'jungle_display': ('wh3_dlc24_effect_ksl_commandment_anti_chaos_dummy', 'text', None, None,
@@ -401,6 +417,24 @@ CONVERTS_LOC = {
     'campaign_localised_strings_string_druchii_tech_converts_detail': (
         "After the battle, some of the beaten threw down their arms and begged to join the revel. A unit of Depraved "
         "Cultists has joined the victorious army."),
+}
+
+# Climate popups (2026-12-16, author): when the human Cult researches The Verdant Covens (jungle) or Empire of Pleasure
+# (savanna), a dialog explains why battles look and play the same; a "Do not show this again" checkbox, remembered in a
+# file next to the game's logs (druchii_tech_tree.lua CLIMATE_POPUPS). Fallback: an event message with the same text.
+_POPUP_BATTLE = ("\n\nThis changes what the climate does to the Cult on the campaign map, not the land itself. The "
+                 "settlement panel still calls the climate Unsuitable: a hidden bonus on each such region cancels the "
+                 "penalties, the way CA's own techs change a climate. Battles are not affected: a battle map's weather, "
+                 "heat and vigour come from its terrain, so these battles look and play as they always have.")
+POPUP_LOC = {
+    'campaign_localised_strings_string_druchii_tech_popup_title': 'A Climate Embraced',
+    'campaign_localised_strings_string_druchii_tech_popup_verdant': (
+        "The Verdant Covens: the Cult's settlements in jungle regions no longer suffer climate penalties." + _POPUP_BATTLE
+        + "\n\nTick the box to stop this message in later campaigns."),
+    'campaign_localised_strings_string_druchii_tech_popup_empire': (
+        "Empire of Pleasure: the Cult's settlements in savanna regions no longer suffer climate penalties." + _POPUP_BATTLE
+        + "\n\nTick the box to stop this message in later campaigns."),
+    'campaign_localised_strings_string_druchii_tech_popup_checkbox': 'Do not show this again',
 }
 
 # Bloodwrack Visions (2026-12-16, author): the script (druchii_tech_tree.lua) rolls 6% per Bloodwrack Shrine in the
@@ -756,13 +790,12 @@ CULT_OWN = {
     },
     'druchii_tech_def_2_3_2': {
         # 2026-12-16 (author): redone (was Cultists of Desire: Cultist rank +2, corruption action +1, Slaanesh
-        # corruption +1). Converts after won battles (script, CONVERTS_* below) + post-battle loot +15%.
+        # corruption +1). Converts after won battles (script, CONVERTS_* below).
         'name': 'Converts of the Battlefield',
         'lore': ("When the killing is done, some of the beaten throw down their arms and crawl to the Cult's banners, "
                  "begging to share in a joy they have only glimpsed. The Cult never turns away a willing soul."),
-        'effects': [_u('converts_display', 20.0, 'faction_to_faction_own'),
-                    _u('converts_corruption_display', 20.0, 'faction_to_faction_own'),
-                    _e(('wh_main_effect_force_all_campaign_post_battle_loot_mod', 'faction_to_character_own_unseen'), 15.0)],
+        # 2026-12-16 (author): the two converts lines merged into one; post-battle loot -> captives (slaves) +15%
+        'effects': [_u('converts_display', 20.0, 'faction_to_faction_own'), _e(CAPTIVES, 15.0)],
     },
     'druchii_tech_def_2_3_3': {
         'name': 'Bloodwrack Visions',
@@ -772,15 +805,19 @@ CULT_OWN = {
                     _u('bloodwrack_visions_display', 6.0, 'faction_to_faction_own')],
     },
     # ---------------- Era 4 ----------------
+    # 2026-12-16 (author): Era 4 reworked to the Dark Elf tree's format: three lines in every tech and the two empty
+    # end-branch slots filled (wh2_main_tech_def_3_2_1: The Velvet Shades, with the Shades' poison; druchii_tech_def_3_3_2:
+    # Chosen of the Dark Prince). Empire of Pleasure: growth -> savanna acclimatisation (build_cult.py 43d, script).
     'druchii_tech_def_3_0_0': {
         'name': 'Empire of Pleasure',
-        'lore': "From the Land of Chill to the courts of the world, all of it is the Cult's to enjoy.",
-        'effects': [_e(ALL_INCOME, 10.0), _e(SLAANESH, 1.0), _e(GROWTH, 10.0)],
+        'lore': ("From the Land of Chill to the sun-baked plains of the south, all of it is the Cult's to enjoy, and the "
+                 "Cult has learned to love the heat."),
+        'effects': [_e(ALL_INCOME, 10.0), _e(SLAANESH, 1.0), _u('savanna_display', 1.0, 'faction_to_faction_own')],
     },
     'druchii_tech_def_3_1_0': {
         'name': 'The Anointed Host',
         'lore': "The faithful march as one body, and that body knows no shame and no fear.",
-        'effects': [_u('faithful_leadership', 5.0), _u('brides_rank', 2.0, _RANK)],
+        'effects': [_u('faithful_leadership', 5.0), _u('brides_rank', 2.0, _RANK), _u('brides_upkeep', -10.0)],
     },
     'druchii_tech_def_3_1_1': {
         'name': 'Mistresses of the Convent',
@@ -790,7 +827,7 @@ CULT_OWN = {
     'druchii_tech_def_3_1_2': {
         'name': 'Perfect Excess',
         'lore': "There is no limit to what the body can bear. The Cult has checked.",
-        'effects': [_u('devoted_weapon', 10.0), _u('brides_melee_attack', 4.0)],
+        'effects': [_u('devoted_weapon', 10.0), _u('brides_melee_attack', 4.0), _u('brides_ap', 15.0)],
     },
     'druchii_tech_def_3_1_3': {
         'name': 'Supreme Indulgence',
@@ -800,27 +837,41 @@ CULT_OWN = {
     'druchii_tech_def_3_2_0': {
         'name': 'Palaces of Indulgence',
         'lore': "The Cult's palaces rise in every province, and every one of them turns a profit.",
-        'effects': [_e(LUXURIES, 15.0), _e(ORDER, 2.0)],
+        'effects': [_e(LUXURIES, 15.0), _e(ORDER, 2.0),
+                    _e(('wh_main_effect_building_construction_cost_mod_worship_def', 'faction_to_region_own_unseen'), -15.0)],
+    },
+    'wh2_main_tech_def_3_2_1': {
+        'name': 'The Velvet Shades',
+        'lore': ("The Cult's Shades learned their craft from Naggaroth's assassins, and their perfumes from the Cult. Their "
+                 "blades carry both, and the victims die smiling."),
+        'effects': [_u('shades_poison', 1.0),
+                    ('druchii_tech_effect_shades_recruit_rank', _RANK, 2.0), _u('shades_melee_attack', 5.0)],
     },
     'druchii_tech_def_3_2_2': {
         'name': 'Wealth Beyond Measure',
         'lore': "Gold flows to the Cult like the faithful do: eagerly, and never quite enough.",
-        'effects': [_e(TARIFFS, 15.0), _e(PORTS, 10.0)],
+        'effects': [_e(TARIFFS, 15.0), _e(PORTS, 10.0), _e(HERO_UPKEEP, -15.0)],
     },
     'druchii_tech_def_3_2_3': {
         'name': 'Daemonic Hosts',
         'lore': "The veil grows thin around the Cult. The Prince's servants step through it gladly.",
-        'effects': [_u('daemons_rank', 2.0, _RANK), _u('daemons_leadership', 5.0)],
+        'effects': [_u('daemons_rank', 2.0, _RANK), _u('daemons_leadership', 5.0), _u('daemons_ward', 10.0)],
     },
     'druchii_tech_def_3_3_0': {
         'name': "Morathi's Favour",
         'lore': "The Hag Sorceress smiles on her Cult, and the whole of Naggaroth takes note.",
-        'effects': [_e(REL_DEF_SLA, 15.0), _e(HERO_CAP, 1.0)],
+        'effects': [_e(REL_DEF_SLA, 15.0), _e(HERO_CAP, 1.0), _e(LORDS_LD, 10.0)],
     },
     'druchii_tech_def_3_3_1': {
         'name': 'Sorcerous Supremacy',
         'lore': "The Cult's magic flows without pause, and the enemy's wizards are left gasping for the winds.",
-        'effects': [_e(SPELL_COOLDOWN_ALL, -10.0), _e(WOM_CAP, 10.0)],
+        'effects': [_e(SPELL_COOLDOWN_ALL, -10.0), _e(WOM_CAP, 10.0), _e(CASTER_XP, 25.0)],
+    },
+    'druchii_tech_def_3_3_2': {
+        'name': 'Chosen of the Dark Prince',
+        'lore': ("The Cult's mortal champions have walked so long in the Prince's favour that the line between warrior "
+                 "and daemon has begun to blur."),
+        'effects': [_u('warriors_armour', 10.0), _u('warriors_melee_attack', 5.0), _u('warriors_rank', 2.0, _RANK)],
     },
     'druchii_tech_def_3_3_3': {
         'name': 'Night of a Thousand Pleasures',

@@ -1191,18 +1191,27 @@ end
 -- (Cathay's wh3_main_tech_cth_39 and its script). Reverse: delete JUNGLE_BUNDLE, jungle_refresh, its uses and the
 -- listener "druchii_cult_jungle_lost".
 local JUNGLE_BUNDLE = "druchii_cult_jungle_acclimatised"
+-- 2026-12-16 (author, build_cult.py 43d): the same for the savanna climate with Empire of Pleasure (Era 4).
+local CLIMATE_ACCLIMATISED = {
+	{ climate = "climate_jungle", bundle = JUNGLE_BUNDLE, tech = COVEN_TECH, label = "Verdant Covens: jungle" },
+	{ climate = "climate_savannah", bundle = "druchii_cult_savanna_acclimatised", tech = "druchii_tech_cult_def_3_0_0",
+	  label = "Empire of Pleasure: savanna" },
+}
 
 local function jungle_refresh(region)
 	local ok, climate = pcall(function() return region:settlement():get_climate() end)
-	local wanted = ok and climate == "climate_jungle" and not region:owning_faction():is_null_interface()
-		and region:owning_faction():name() == FACTION_KEY and has_coven_garrisons(region)
-	local has = region:has_effect_bundle(JUNGLE_BUNDLE)
-	if wanted and not has then
-		cm:apply_effect_bundle_to_region(JUNGLE_BUNDLE, region:name(), 0)
-		log("Verdant Covens: jungle acclimatisation on " .. region:name())
-	elseif has and not wanted then
-		cm:remove_effect_bundle_from_region(JUNGLE_BUNDLE, region:name())
-		log("Verdant Covens: jungle acclimatisation off " .. region:name())
+	local owner = region:owning_faction()
+	local ours = not owner:is_null_interface() and owner:name() == FACTION_KEY
+	for _, entry in ipairs(CLIMATE_ACCLIMATISED) do
+		local wanted = ok and climate == entry.climate and ours and owner:has_technology(entry.tech)
+		local has = region:has_effect_bundle(entry.bundle)
+		if wanted and not has then
+			cm:apply_effect_bundle_to_region(entry.bundle, region:name(), 0)
+			log(entry.label .. " acclimatisation on " .. region:name())
+		elseif has and not wanted then
+			cm:remove_effect_bundle_from_region(entry.bundle, region:name())
+			log(entry.label .. " acclimatisation off " .. region:name())
+		end
 	end
 end
 
@@ -1327,6 +1336,15 @@ core:add_listener("druchii_cult_coven_research", "ResearchCompleted",
 	end,
 	function()
 		log("The Verdant Covens researched: Coven garrisons and jungle acclimatisation")
+		convert_all_barracks()
+	end, true)
+-- Savanna acclimatisation right after Empire of Pleasure (2026-12-16), not only at the next turn start.
+core:add_listener("druchii_cult_empire_research", "ResearchCompleted",
+	function(context)
+		return context:technology() == "druchii_tech_cult_def_3_0_0" and context:faction():name() == FACTION_KEY
+	end,
+	function()
+		log("Empire of Pleasure researched: savanna acclimatisation")
 		convert_all_barracks()
 	end, true)
 -- A building completed in a Cult settlement changes the room left in its garrison.

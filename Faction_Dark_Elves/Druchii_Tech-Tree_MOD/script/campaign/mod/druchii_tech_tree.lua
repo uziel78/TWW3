@@ -1402,3 +1402,113 @@ core:add_listener("druchii_tech_converts_research", "ResearchCompleted",
 	function(context)
 		cm:set_saved_value("druchii_tech_" .. CONVERTS.tech .. "_" .. context:faction():name(), true)
 	end, true)
+
+-- Climate popups (author 2026-12-16): when the human Cult researches The Verdant Covens (jungle) or Empire of Pleasure
+-- (savanna), CA's dialog box (ui/common ui/dialogue_box) explains that the climate change is a campaign-map one and
+-- battles stay as they are. A checkbox (CA's ui/templates/checkbox_toggle) under the text: ticked when OK is pressed =
+-- the popup's id goes into POPUP_FILE (next to the game's logs), and that popup never shows again, in any campaign.
+-- If the dialog can't be built, an event message with the same text instead. UI only, no game state touched.
+local CLIMATE_POPUPS = {
+	druchii_tech_cult_def_1_0_0 = { id = "verdant_covens", text = "campaign_localised_strings_string_druchii_tech_popup_verdant" },
+	druchii_tech_cult_def_3_0_0 = { id = "empire_of_pleasure", text = "campaign_localised_strings_string_druchii_tech_popup_empire" },
+}
+local POPUP = {
+	file = "druchii_tech_tree_popups.txt",
+	title = "campaign_localised_strings_string_druchii_tech_popup_title",
+	checkbox = "campaign_localised_strings_string_druchii_tech_popup_checkbox",
+	faction = "wh2_main_def_cult_of_pleasure",
+	box = "druchii_tech_climate_popup",
+	tick = "druchii_tech_climate_popup_dont_show",
+}
+
+local function popup_hidden(id)
+	local ok, file = pcall(io.open, POPUP.file, "r")
+	if not ok or not file then
+		return false
+	end
+	for line in file:lines() do
+		if line == id then
+			file:close()
+			return true
+		end
+	end
+	file:close()
+	return false
+end
+
+local function popup_hide(id)
+	local ok, file = pcall(io.open, POPUP.file, "a")
+	if ok and file then
+		file:write(id .. "\n")
+		file:close()
+	end
+end
+
+local function popup_dialog(entry)
+	local box = core:get_or_create_component(POPUP.box, "ui/common ui/dialogue_box")
+	box:SetVisible(true)
+	box:LockPriority()
+	box:RegisterTopMost()
+	local text = common.get_localised_string(entry.text)
+	find_uicomponent(box, "DY_text"):SetStateText(text, entry.text)
+	for _, group in ipairs({ "both_group", "purchase_options" }) do
+		local uic = find_uicomponent(box, group)
+		if uic then
+			uic:SetVisible(false)
+		end
+	end
+	find_uicomponent(box, "ok_group"):SetVisible(true)
+	local tick = core:get_or_create_component(POPUP.tick, "ui/templates/checkbox_toggle", box)
+	local x, y = box:Position()
+	local _, h = box:Bounds()
+	tick:MoveTo(x + 30, y + h - 62)
+	tick:SetState("active")
+	tick:SetTooltipText(common.get_localised_string(POPUP.checkbox), true)
+	core:add_listener("druchii_tech_climate_popup_ok", "ComponentLClickUp",
+		function(context)
+			return context.string == "button_tick" and uicomponent_descended_from(UIComponent(context.component), POPUP.box)
+		end,
+		function()
+			local ok, err = pcall(function()
+				local uic = find_uicomponent(core:get_ui_root(), POPUP.box)
+				local ticked = false
+				if uic then
+					local cb = find_uicomponent(uic, POPUP.tick)
+					ticked = cb ~= false and cb ~= nil and string.find(cb:CurrentState(), "selected", 1, true) ~= nil
+					uic:UnLockPriority()
+					uic:Destroy()
+				end
+				if ticked then
+					popup_hide(entry.id)
+				end
+				log("Climate popup " .. entry.id .. " closed" .. (ticked and ", do not show again" or ""))
+			end)
+			if not ok then
+				log("ERROR closing climate popup: " .. tostring(err))
+			end
+		end, false)
+end
+
+core:add_listener("druchii_tech_climate_popup_research", "ResearchCompleted",
+	function(context)
+		return CLIMATE_POPUPS[context:technology()] ~= nil and context:faction():name() == POPUP.faction
+			and context:faction():is_human()
+	end,
+	function(context)
+		local entry = CLIMATE_POPUPS[context:technology()]
+		local ok, err = pcall(function()
+			if cm:get_local_faction_name(true) ~= POPUP.faction or popup_hidden(entry.id) then
+				return
+			end
+			cm:callback(function()
+				local shown = pcall(popup_dialog, entry)
+				if not shown then
+					log("Climate popup " .. entry.id .. ": dialog failed, event message instead")
+					cm:show_message_event(POPUP.faction, POPUP.title, POPUP.title, entry.text, false, 703)
+				end
+			end, 0.5)
+		end)
+		if not ok then
+			log("ERROR in climate popup: " .. tostring(err))
+		end
+	end, true)

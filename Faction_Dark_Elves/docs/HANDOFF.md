@@ -105,6 +105,14 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-16 (Cult Era 4): 12 techs, three lines each; The Velvet Shades (under Palaces of Indulgence) and Chosen of the
+  Dark Prince (under Morathi's Favour) sit in the slots that were empty. Shades show poison attacks after research.
+  Empire of Pleasure: savanna regions get the "Empire of Pleasure" region bundle (penalties cancelled).
+- 2026-12-16 (climate popups): researching The Verdant Covens / Empire of Pleasure as the human Cult shows a dialog
+  with OK and a checkbox (bottom left; tooltip "Do not show this again"). Check: text fits, checkbox position, OK closes,
+  a ticked box writes druchii_tech_tree_popups.txt and the popup stays away next campaign. If the dialog fails, an event
+  message appears instead and the log says so.
+- 2026-12-16 (Converts): one converts line + "Casualties captured post-battle: +15%".
 - 2026-12-16 (Converts of the Battlefield, was Cultists of Desire): name, lore, three lines. After each battle a Cult
   lord leads and wins, the log shows "Converts: ... % chance, rolled ..."; on a hit a Depraved Cultists unit joins (not
   in a full army) and the human gets a message. Reinforcing Cult armies must not roll too.
