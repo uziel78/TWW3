@@ -1,7 +1,8 @@
 -- Druchii_Hanil-Khar_MOD (campaign): the Hanil-Khar, the Dark Elves' oath-taking and tribute (author 2026-11-29).
 -- Source: _build_scripts/hanil_khar.lua; build_hanil_khar.py fills in the follower list and writes it to the pack.
 --
--- Every 4th turn from turn 4, at the start of a HUMAN Dark Elf faction's turn (AI factions are left alone):
+-- Every 4th turn from turn 4, at the start of a HUMAN Dark Elf faction's turn (AI factions are left alone; never the Cult
+-- of Pleasure, author 2026-12-16: no tribute for it, and its Black Arks pay Malekith nothing):
 --   - if it has vassals (any race): each vassal renews its oaths and brings tribute: slaves and one magic item or
 --     follower, both growing on a logarithmic scale with the vassal's settlements (1 / 2-3 / 4-7 / 8+):
 --       slaves 10 / 20 / 30 / 40 (5 with no settlement), item common (or a Dark Elf follower) / uncommon / rare /
@@ -23,6 +24,7 @@
 
 local DEF_SUBCULTURE = "wh2_main_sc_def_dark_elves"
 local NAGGAROND = "wh2_main_def_naggarond"
+local CULT = "wh2_main_def_cult_of_pleasure"   -- (author 2026-12-16) the Cult has no Hanil-Khar: no tribute, no Black Ark share
 local INCIDENT = "druchii_hanil_khar"
 local FLEET_INCIDENT = "druchii_hanil_khar_fleets"
 local DILEMMA = "druchii_hanil_khar_paltry_tribute"
@@ -140,7 +142,7 @@ local function paying_fleetmaster(character)
 		return false
 	end
 	local faction = character:faction()
-	if faction:subculture() ~= DEF_SUBCULTURE then
+	if faction:subculture() ~= DEF_SUBCULTURE or faction:name() == CULT then
 		return false
 	end
 	local naggarond = cm:get_faction(NAGGAROND)
@@ -226,7 +228,8 @@ local function fleet_tribute(naggarond)
 	local factions = cm:model():world():faction_list()
 	for i = 0, factions:num_items() - 1 do
 		local f = factions:item_at(i)
-		if not f:is_dead() and f:subculture() == DEF_SUBCULTURE and (f:name() == NAGGAROND or not naggarond:at_war_with(f)) then
+		if not f:is_dead() and f:subculture() == DEF_SUBCULTURE and f:name() ~= CULT
+			and (f:name() == NAGGAROND or not naggarond:at_war_with(f)) then
 			local characters = f:character_list()
 			for j = 0, characters:num_items() - 1 do
 				local c = characters:item_at(j)
@@ -281,7 +284,7 @@ core:add_listener("druchii_hanil_khar_turn", "FactionTurnStart",
 			return false
 		end
 		local faction = context:faction()
-		return faction:is_human() and faction:subculture() == DEF_SUBCULTURE
+		return faction:is_human() and faction:subculture() == DEF_SUBCULTURE and faction:name() ~= CULT
 	end,
 	function(context)
 		local faction = context:faction()

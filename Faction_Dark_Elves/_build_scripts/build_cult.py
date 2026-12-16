@@ -2036,6 +2036,10 @@ add('effect_bonus_value_ritual_junctions_tables', bonus_value_id=_cost_bonus, ef
 for _letter in 'abc':
     add('effect_bonus_value_ritual_junctions_tables', bonus_value_id=_dur_bonus, effect=_TREE_E + 'diktat_duration',
         ritual=f'druchii_cult_ritual_slave_{_letter}')
+# Endless Debauchery (2026-12-16, author): Sacrifice to Slaanesh cooldown -5 turns (CA's ritual cooldown bonus id)
+from cult_tech_tree import RITE_COOLDOWN_EFFECT as _RITE_CD
+_cd_bonus = next(r['bonus_value_id'] for r in _vrj if r['effect'] == 'wh2_twa03_effect_cooldown_mod_ritual_def_hekarti')
+add('effect_bonus_value_ritual_junctions_tables', bonus_value_id=_cd_bonus, effect=_RITE_CD, ritual=SLAANESH_RITE)
 print('ritual bonuses:', _cost_bonus, _dur_bonus)
 for _set, _members in CULT_SET_MEMBERS.items():
     add('unit_sets_tables', key=_set, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
@@ -2149,6 +2153,20 @@ for _src in FIXED_CAP_SOURCES:
         effect_scope='faction_to_faction_own', value=float(FIXED_CAPS[_src]), advancement_stage='start_turn_completed')
     assert any(r['unit'] == _copy and r['campaign_cap'] == 0 for r in out_tables['main_units_tables']), _copy
 print('fixed caps:', {_COPIES[s]: FIXED_CAPS[s] for s in FIXED_CAP_SOURCES})
+# Night of a Thousand Pleasures (the Cult's tech, 2026-12-16, author): each Sacrifice to Slaanesh performed after the
+# research raises the caps of Chaos Warriors of Slaanesh and the Summoned Daemon Prince by 1, for good. A custom bundle
+# (druchii_cult_recruitment.lua apply_night_caps) with these two cap effects at the count; the script's own Daemon
+# Prince limit adds the same count.
+NIGHT_CAPS_BUNDLE = 'druchii_cult_night_caps'
+add('effect_bundles_tables', **dict(template_bundle, key=NIGHT_CAPS_BUNDLE, localised_title='Night of a Thousand Pleasures',
+                                     localised_description='', ui_icon='unit_capacity.png'))
+loc[f'effect_bundles_localised_title_{NIGHT_CAPS_BUNDLE}'] = 'Night of a Thousand Pleasures'
+loc[f'effect_bundles_localised_description_{NIGHT_CAPS_BUNDLE}'] = (
+    "Every great sacrifice draws more of the Dark Prince's champions to the Cult, and none of them ever leave.")
+for _effect in ('druchii_cult_effect_unit_cap_' + _COPIES['wh3_dlc20_chs_inf_chaos_warriors_msla'][len('druchii_cult_'):], CAP_P):
+    assert any(r['effect'] == _effect for r in out_tables['effects_tables']), _effect
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=NIGHT_CAPS_BUNDLE, effect_key=_effect,
+        effect_scope='faction_to_faction_own', value=1.0, advancement_stage='start_turn_completed')
 
 # --------------------------------------------------------------------------
 # 42. Coven Guard (author 2026-12-09): the Cult's Dreadspears copy (cult_unit_copies.py) is named Coven Guard, and so
@@ -2244,6 +2262,43 @@ loc[f'unit_abilities_tooltip_text_{POSSESSION}'] = (
     "The Maidens open themselves to the Prince's daemons. For a short while they move faster, cut deeper, strike "
     "with daemonic power and neither tire nor break, and wounds that would fell them slide off flesh that is no longer only theirs.")
 loc[f'special_ability_phases_onscreen_name_{POSSESSION}'] = 'Possessed!'
+# Daemonic Hosts (Tech-Tree, author 2026-12-16): weapon strength +20% while possessed. CA's upgrade pattern (Zhangu
+# war drum): the tech's effect disables Possession and enables an upgraded copy on a unit set of the Maidens.
+from cult_tech_tree import POSSESSION_UPGRADE_EFFECT as _POSS_FX
+POSSESSION_UP = POSSESSION + '_upgraded'
+POSSESSION_UP_WS = 1.2
+_uid = zlib.crc32(POSSESSION_UP.encode()) & 0x7fffffff
+while _uid in _uids or _uid == next(r['unique_id'] for r in out_tables['unit_special_abilities_tables'] if r['key'] == POSSESSION):
+    _uid += 1
+add('unit_abilities_tables', **dict(next(r for r in out_tables['unit_abilities_tables'] if r['key'] == POSSESSION),
+                                    key=POSSESSION_UP))
+add('unit_special_abilities_tables', **dict(next(r for r in out_tables['unit_special_abilities_tables'] if r['key'] == POSSESSION),
+                                            key=POSSESSION_UP, unique_id=_uid))
+add('special_ability_phases_tables', **dict(next(r for r in out_tables['special_ability_phases_tables'] if r['id'] == POSSESSION),
+                                            id=POSSESSION_UP))
+add('special_ability_to_special_ability_phase_junctions_tables', **dict(_link, special_ability=POSSESSION_UP, phase=POSSESSION_UP))
+for _r in table(db, 'special_ability_to_auto_deactivate_flags_tables'):
+    if _r['special_ability'] == _WB:
+        add('special_ability_to_auto_deactivate_flags_tables', **dict(_r, special_ability=POSSESSION_UP))
+for _stat, _value, _how in POSSESSION_STATS:
+    if _stat in ('stat_melee_damage_base', 'stat_melee_damage_ap'):
+        _value = round(_value * POSSESSION_UP_WS, 3)
+    add('special_ability_phase_stat_effects_tables', phase=POSSESSION_UP, stat=_stat, value=_value, how=_how)
+for _attr in POSSESSION_ATTRS:
+    add('special_ability_phase_attribute_effects_tables', phase=POSSESSION_UP, attribute=_attr, attribute_type='positive')
+loc[f'unit_abilities_onscreen_name_{POSSESSION_UP}'] = 'Possession'
+loc[f'unit_abilities_tooltip_text_{POSSESSION_UP}'] = loc[f'unit_abilities_tooltip_text_{POSSESSION}']
+loc[f'special_ability_phases_onscreen_name_{POSSESSION_UP}'] = 'Possessed!'
+POSSESSION_SET = 'druchii_cult_set_possession'
+add('unit_sets_tables', key=POSSESSION_SET, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
+    max_unit_exp_level_inclusive=-1, special_category='')
+add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
+    unit_record=_we_copy, unit_set=POSSESSION_SET)
+for _ability, _bonus in ((POSSESSION, 'disable'), (POSSESSION_UP, 'enable')):
+    _jk = f'druchii_cult_possession_{_bonus}'
+    add('unit_set_unit_ability_junctions_tables', key=_jk, unit_ability=_ability, unit_set=POSSESSION_SET)
+    add('effect_bonus_value_unit_set_unit_ability_junctions_tables', bonus_value_id=_bonus, effect=_POSS_FX,
+        unit_set_ability=_jk)
 
 # Brides of Ecstasy (author 2026-12-11): the Cult's Sisters of Slaughter copy. Name, Cult texts; the whip's poison
 # becomes CA's Charmed contact effect (the Exalted Daemonettes' claws: melee attack -8 for 10 s); Trial of Blades
@@ -2747,6 +2802,21 @@ loc[f'ancillaries_colour_text_{PURVEYOR}'] = (
     'for any tribe with gold to spend. Every port in the world has a hunger, highborn, and the Cult has a cure for it."')
 loc[f'ancillaries_explanation_text_{PURVEYOR}'] = ''
 print('Cult short-victory follower:', PURVEYOR)
+
+# 44b. The Cult's long-victory objectives (author 2026-12-16; druchii_cult_events.lua section 17, new campaigns): the
+#      Shrine of Widowmaker -> the Dark Library of Hoeth, the Sword of Khaine -> Itza with 100 Slaanesh corruption.
+#      Texts in CA's landmark objective format.
+loc['mission_text_text_druchii_cult_victory_hoeth_long'] = (
+    '{{tr:mission_text_text_wh3_dlc29_build_single_landmark_objective_template_prefix}}'
+    '{{tr:building_culture_variants_name_wh2_main_special_tower_of_hoeth_1_def}}'
+    '{{tr:mission_text_text_wh3_dlc29_build_single_landmark_objective_template_suffix}}')
+loc['mission_text_text_druchii_cult_victory_itza_long'] = (
+    'Own the settlement of Itza and raise [[img:icon_corruption_sla]][[/img]]Slaanesh corruption in its province '
+    'to 100%:')
+# Nagarythe -> Gaean Vale (author 2026-12-16): CA's region-control objective, the settlement listed after the colon.
+loc['mission_text_text_druchii_cult_victory_gaean_vale_long'] = (
+    'Control Gaean Vale, the heart of Avelorn, either by direct ownership or through [[img:icon_vassal]][[/img]]vassals '
+    'and [[img:icon_military_alliance]][[/img]]military allies:')
 
 # --------------------------------------------------------------------------
 # Write

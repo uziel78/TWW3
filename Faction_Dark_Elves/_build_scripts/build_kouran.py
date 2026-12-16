@@ -328,7 +328,11 @@ for k, n in _mount_nodes.items():
 SKILL_RANKS = {
     'druchii_kouran_skill_tower_of_grief': 3,
     'druchii_kouran_skill_captain_of_the_black_guard': 5,
-    'druchii_kouran_skill_only_the_strongest': 5,
+    # 2026-12-16 (author: compare with the Master): his unique row as the Master's 3/5/7/9 (Noble-Born, Sycophantic
+    # Schemer, Weakness Abhorred, Martial Name of Power): Commoner's Command 3 (template), Iron Rule 5 (was 3), Weakness
+    # Abhorred 7 (CA's), Only the Strongest 9 (was 5)
+    'druchii_kouran_skill_iron_rule': 5,
+    'druchii_kouran_skill_only_the_strongest': 9,
     'druchii_kouran_skill_gutter_brawler': 7,
     'druchii_kouran_skill_hold_the_line': 11,          # No Retreat
 }

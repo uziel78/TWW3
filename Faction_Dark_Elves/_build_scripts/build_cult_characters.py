@@ -804,8 +804,10 @@ new_skill('wh_main_skill_all_all_self_foe-seeker', OV + 'slavers_net', name="Hun
 for _r in out_tables['character_skills_tables']:
     if _r['key'] == OV + 'slavers_net':
         _r['unlocked_at_rank'] = 4
-add('character_skill_level_details_tables', campaign_key='', faction_key='', image_path='', level=1, skill_key=OV + 'slavers_net',
-    subculture_key='', unlocked_at_rank=4)
+# 2026-12-16 (author): level 2 three ranks later, level 3 six ranks later (ranks 7 and 10)
+for _lv, _rank in ((1, 4), (2, 7), (3, 10)):
+    add('character_skill_level_details_tables', campaign_key='', faction_key='', image_path='', level=_lv,
+        skill_key=OV + 'slavers_net', subculture_key='', unlocked_at_rank=_rank)
 # Anti-infantry, on himself.
 new_skill('wh2_dlc11_skill_all_lord_self_blade_master', OV + 'flaying_lash', name='Flaying Lash',
           description='The lash finds the gaps in every shield wall.', drop=_all_effects('wh2_dlc11_skill_all_lord_self_blade_master'),
@@ -979,6 +981,41 @@ new_skill('wh2_main_skill_def_combat_sea_dragon_cloak', OV + 'dawi_hide_khaitan'
 _cloak = [n for n in set_nodes(SLAVER_SET) if n['character_skill_key'] == 'wh2_main_skill_def_combat_sea_dragon_cloak']
 assert len(_cloak) == 1, _cloak
 _cloak[0]['character_skill_key'] = OV + 'dawi_hide_khaitan'
+# Whiplash! at half strength (author 2026-12-16): the Slavemaster's copy of CA's Whiplash! (the High Beastmaster's and
+# Rakarth's, left as they are), every bonus halved (x1.5 -> x1.25, x1.25 -> x1.125, x1.2 -> x1.1); same duration,
+# recharge, icon and texts. Key with "slaver" in it, so slavemaster_vanilla.py copies it for the Dark Elf Slavemaster.
+WHIP_SRC = 'wh2_dlc14_lord_abilities_whiplash'
+WHIP = 'druchii_cult_character_abilities_slaver_whiplash'
+_uid3 = zlib.crc32(WHIP.encode()) & 0x7fffffff
+while _uid3 in _uids:
+    _uid3 = (_uid3 + 1) & 0x7fffffff
+_uids.add(_uid3)
+for r in T('unit_abilities_tables'):
+    if r['key'] == WHIP_SRC:
+        add('unit_abilities_tables', **dict(r, key=WHIP))
+for r in T('unit_special_abilities_tables'):
+    if r['key'] == WHIP_SRC:
+        add('unit_special_abilities_tables', **dict(r, key=WHIP, unique_id=_uid3))
+for r in T('special_ability_phases_tables'):
+    if r['id'] == WHIP_SRC:
+        add('special_ability_phases_tables', **dict(r, id=WHIP))
+_whip_stats = [r for r in T('special_ability_phase_stat_effects_tables') if r['phase'] == WHIP_SRC]
+assert len(_whip_stats) == 4 and all(r['how'] == 'mult' and r['value'] > 1 for r in _whip_stats), _whip_stats
+for r in _whip_stats:
+    add('special_ability_phase_stat_effects_tables', **dict(r, phase=WHIP, value=round(1 + (r['value'] - 1) / 2, 4)))
+for r in T('special_ability_to_special_ability_phase_junctions_tables'):
+    if r['special_ability'] == WHIP_SRC:
+        add('special_ability_to_special_ability_phase_junctions_tables', **dict(r, special_ability=WHIP, phase=WHIP))
+for r in T('special_ability_to_invalid_target_flags_tables'):
+    if r['special_ability'] == WHIP_SRC:
+        add('special_ability_to_invalid_target_flags_tables', **dict(r, special_ability=WHIP))
+for _k in ('onscreen_name', 'tooltip_text'):
+    loc[f'unit_abilities_{_k}_{WHIP}'] = loc_vanilla.get(f'unit_abilities_{_k}_{WHIP_SRC}', '')
+_whip_rows = [r for r in out_tables['land_units_to_unit_abilites_junctions_tables']
+              if r['ability'] == WHIP_SRC and r['land_unit'] in set(M_SLAVER.values())]
+assert len(_whip_rows) == 3, _whip_rows   # on foot and the two mounts
+for r in _whip_rows:
+    r['ability'] = WHIP
 # A hero now: out of CA's lord-only set the High Beastmaster lord copy brought along.
 drop_rows('unit_set_to_unit_junctions_tables', lambda r: r['unit_set'] == 'wh3_dlc27_all_non_legendary_lords'
           and r['unit_record'] in set(M_SLAVER.values()))

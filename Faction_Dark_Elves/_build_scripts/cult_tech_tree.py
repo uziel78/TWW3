@@ -42,9 +42,14 @@ CULT_SETS = {
            for i in range(6)]),
 }
 # Mantles of the Coven (2026-12-16): CA's Sorceresses of the Cult's two vanilla lores, every mount, hero and lord apart.
+# Sorcerous Supremacy (2026-12-16, author): CA's Sorceresses and Supreme Sorceresses (every lore and mount) and Morathi;
+# the Cult's Slaanesh ones are in the Characters pack's set (cult_casters_characters).
+CULT_SETS[S + 'cult_casters_vanilla'] = [u for u in CULT_SETS[S + 'cult_revels_vanilla'] if 'anointed' not in u]
 for _lore in ('dark', 'shadow'):
     CULT_SETS[S + f'cult_aura_{_lore}_sorceress'] = [f'wh2_main_def_cha_sorceress_{_lore}_{i}' for i in range(4)]
     CULT_SETS[S + f'cult_aura_{_lore}_supreme'] = [f'wh2_dlc10_def_cha_supreme_sorceress_{_lore}_{i}' for i in range(6)]
+# 2026-12-16 (author): Morathi counts as a Lore of Shadows Supreme Sorceress where a tech picks one of the three lores
+CULT_SETS[S + 'cult_aura_shadow_supreme'] += ['wh2_main_def_cha_morathi_0', 'wh2_main_def_cha_morathi_1']
 CULT_SET_MEMBERS = {                                    # set -> the Cult pack's units (its copies by original key)
     S + 'cult_depraved': ['druchii_cult_inf_depraved_cultists'],
     S + 'cult_brides': [COPIES['wh2_main_def_inf_witch_elves_0'], COPIES['wh2_dlc10_def_inf_sisters_of_slaughter']],
@@ -57,6 +62,9 @@ CULT_SET_MEMBERS = {                                    # set -> the Cult pack's
     S + 'cult_bloodwrack': [COPIES['wh2_dlc14_def_mon_bloodwrack_medusa_0'], COPIES['wh2_dlc14_def_veh_bloodwrack_shrine_0']],
     S + 'cult_warriors': [COPIES['wh3_dlc20_chs_inf_chaos_warriors_msla']],
     S + 'cult_coven_guard': [COPIES['wh2_main_def_inf_dreadspears_0']],        # The Voiceless Ones (2026-12-15)
+    # Riders of Excess (2026-12-16, author; was Mistresses of the Convent)
+    S + 'cult_cold_one_knights': [COPIES['wh2_main_def_cav_cold_one_knights_0']],
+    S + 'cult_chaos_knights': [COPIES['wh3_dlc20_chs_cav_chaos_knights_msla']],
 }
 # Sets of the Cult-Characters pack's own heroes (empty here and in the Cult pack; that pack fills them).
 # 2026-12-14 (author: the Cultist's picture showed twice in The Sorceress's Pupils): the tech names only the Cultist's
@@ -74,6 +82,9 @@ CULT_CHARACTER_SET_MEMBERS = {
 CULT_CHARACTER_SET_MEMBERS[S + 'cult_aura_slaanesh_sorceress'] = [f'druchii_cult_def_cha_sorceress_slaanesh_{i}' for i in range(4)]
 CULT_CHARACTER_SET_MEMBERS[S + 'cult_aura_slaanesh_supreme'] = [
     f'druchii_cult_def_cha_supreme_sorceress_slaanesh_{i}' for i in range(6)]
+CULT_CHARACTER_SET_MEMBERS[S + 'cult_casters_characters'] = (
+    [f'druchii_cult_def_cha_sorceress_slaanesh_{i}' for i in range(4)]
+    + [f'druchii_cult_def_cha_supreme_sorceress_slaanesh_{i}' for i in range(6)])
 CULT_HIDDEN_SETS = {S + 'cult_cultist_hero_other'}
 for _s in CULT_CHARACTER_SET_MEMBERS:
     CULT_SETS.setdefault(_s, [])
@@ -100,6 +111,8 @@ CULT_GROUPS = {
     S + 'cult_scouts': ('def_shades', 'def_darkriders'),   # CA's sets (CA's own reload effect uses the same two)
     S + 'cult_coven_guard_group': (S + 'cult_coven_guard',),
     S + 'cult_revels': (S + 'cult_revels_vanilla', S + 'cult_brides', S + 'cult_revels_characters'),
+    S + 'cult_riders': (S + 'cult_cold_one_knights', S + 'cult_chaos_knights', S + 'cult_pleasureseekers'),
+    S + 'cult_casters': (S + 'cult_casters_vanilla', S + 'cult_casters_characters'),
 }
 
 _FORCE = 'faction_to_force_own_unseen'
@@ -139,6 +152,20 @@ HUMAN_SUBCULTURES = ['wh_main_sc_emp_empire', 'wh_main_sc_brt_bretonnia', 'wh3_m
                      'wh_main_sc_teb_teb']
 
 _DEVOTED = 'Devotees of Slaanesh and Depraved Cultists units'
+_RIDERS = 'Cold One Knights, Chaos Knights of Slaanesh and Pleasureseekers units'
+_CASTERS = 'Sorceresses, Supreme Sorceresses and Morathi'
+PLEASURE_TEMPLES_COST = E + 'pleasure_temples_cost'
+PLEASURE_TEMPLES_SET = 'druchii_tech_set_cult_pleasure_temples'      # building set (Pleasure Cult levels 1-5)
+PLEASURE_TEMPLES = [f'wh2_main_def_pleasure_cult_{i}' for i in range(1, 6)]
+GATE_USES_EFFECT = E + 'gate_uses'
+GATE_ABILITY = 'druchii_cult_character_abilities_gate_of_slaanesh'   # cult_gates.py
+RITE_COOLDOWN_EFFECT = E + 'slaanesh_rite_cooldown'
+# Daemonic Hosts (2026-12-16, author): the Anointed Blade Maidens' Possession swapped for an upgraded copy (weapon
+# strength +20% while possessed). The ability rows (unit set, disable/enable junctions) are in the Cult pack (build_cult.py).
+POSSESSION_UPGRADE_EFFECT = E + 'possession_upgrade'
+# The lores whose spells Sorcerous Supremacy speeds up (CA's lore groups; passives left out by the builder)
+SUPREMACY_LORES = [g + u for g in ('wh2_main_lore_dark_magic', 'wh_dlc05_lore_shadows', 'wh3_main_lore_slaanesh',
+                                   'wh_main_lore_fire', 'wh_main_lore_death', 'wh_dlc03_lore_beasts') for u in ('', '_upgraded')]
 _BRIDES = 'Anointed Blade Maidens and Brides of Ecstasy units'
 _ALLURE = 'Devotees of Slaanesh, Depraved Cultists, Bleakswords, Darkshards and Coven Guard units'
 _FAITHFUL = 'Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and Brides of Ecstasy units'
@@ -316,8 +343,8 @@ CULT_EFFECTS = {
                                        'armies to reveal the lands of a random faction until your next turn'),
     # Mantles of the Coven (2026-12-16): the tech's lines (text) and the bundle's ability switches (CULT_AURAS)
     E + 'aura_shadow_display': ('wh3_dlc27_effect_ability_enable_frenzy_garrison', 'text', None, None,
-                                'Lore of Shadows Sorceresses: aura "Veil of Shadows" (nearby allies gain Stalk; wider '
-                                'around Supreme Sorceresses)'),
+                                'Lore of Shadows Sorceresses and Morathi: aura "Veil of Shadows" (nearby allies gain Stalk; '
+                                'wider around Supreme Sorceresses and Morathi)'),
     E + 'aura_dark_display': ('wh3_dlc27_effect_ability_enable_frenzy_garrison', 'text', None, None,
                               'Lore of Dark Magic Sorceresses: aura "Quickening Darkness" (nearby allies\' abilities and '
                               'spells recharge faster; wider around Supreme Sorceresses)'),
@@ -335,12 +362,6 @@ CULT_EFFECTS = {
                       S + 'cult_brides_group', 'Armour-piercing weapon damage: %+n% for ' + _BRIDES),
     E + 'daemons_ward': (_T_WARD, 'set', 'unit_damage_resistance_all_mod', S + 'cult_daemons',
                          'Ward save: %+n% for Daemonettes and Seekers of Slaanesh units'),
-    E + 'warriors_armour': ('wh2_main_effect_force_stat_armour_def_militia', 'set', 'armour_mod', S + 'cult_warriors_group',
-                            'Armour: %+n for Chaos Warriors of Slaanesh units'),
-    E + 'warriors_melee_attack': (_T_MA, 'set', 'melee_attack_mod', S + 'cult_warriors_group',
-                                  'Melee attack: %+n for Chaos Warriors of Slaanesh units'),
-    E + 'warriors_rank': (_T_RANK, 'set', 'unit_xp_mod', S + 'cult_warriors_group',
-                          'Recruit rank: %+n for Chaos Warriors of Slaanesh units'),
     # CA's poison contact phase, as CA's Shadow Warriors tech effect (wh3_dlc27_effect_enable_poison_attacks_hef_shadow_warriors)
     E + 'shades_poison': ('wh3_dlc27_effect_enable_poison_attacks_hef_shadow_warriors', 'phase', 'wh_main_unit_contact_poison',
                           'druchii_tech_set_shades', 'Enables poison attacks for Shades units'),
@@ -351,7 +372,49 @@ CULT_EFFECTS = {
                            'Jungle climate: no climate penalties in the Cult\'s settlements'),
     # Tooltip line only: the script puts PUPILS_CORRUPTION_BUNDLE on each Slaanesh Sorceress and Supreme Sorceress
     E + 'pupils_corruption_display': (_T_CORRUPTION, 'text', None, None,
-                                      'Slaanesh corruption: %+n for Sorceresses and Supreme Sorceresses (Lore of Slaanesh)'),
+                                      'Slaanesh corruption: %+n for Sorceresses and Supreme Sorceresses (Lore of Slaanesh) and Morathi'),
+    # Converts of the Battlefield, third line (2026-12-16, author: option 3)
+    E + 'depraved_upkeep': (_T_UPKEEP, 'set', 'upkeep_mod', S + 'cult_depraved', 'Upkeep: %+n% for Depraved Cultists units'),
+    # Riders of Excess (2026-12-16, author: Cold One Knights, Chaos Knights of Slaanesh and Pleasureseekers, four buffs)
+    E + 'riders_charge': (_T_CHARGE, 'set', 'charge_bonus', S + 'cult_riders', 'Charge bonus: %+n% for ' + _RIDERS),
+    E + 'riders_melee_attack': (_T_MA, 'set', 'melee_attack_mod', S + 'cult_riders', 'Melee attack: %+n for ' + _RIDERS),
+    E + 'riders_melee_defence': (_T_MD, 'set', 'melee_defence_mod', S + 'cult_riders', 'Melee defence: %+n for ' + _RIDERS),
+    E + 'riders_rank': (_T_RANK, 'set', 'unit_xp_mod', S + 'cult_riders', 'Recruit rank: %+n for ' + _RIDERS),
+    # Palaces of Indulgence (2026-12-16, author: no Khaine): CA's temple cost effect read "Cult of Khaine or Cult of
+    # Pleasure buildings"; own effect on an own building set of the Pleasure Cult chain only (build_tech_tree.py)
+    PLEASURE_TEMPLES_COST: ('wh_main_effect_building_construction_cost_mod_worship_def', 'text', None, None,
+                            'Construction cost: %+n% for Pleasure Cult buildings'),
+    # Sorcerous Supremacy (2026-12-16, author): tooltip lines; the effects sit in SUPREMACY_BUNDLE (a force bundle the
+    # script puts on every Cult army, MOUNT_TECHS), so the tech draws no unit cards for all the Sorceress variants
+    E + 'supremacy_miscast_display': ('wh2_dlc12_effect_force_stat_miscast_doomflayer_mounts', 'text', None, None,
+                                      'Miscast base chance: %+n% for ' + _CASTERS),
+    E + 'supremacy_cooldown_display': ('wh2_dlc12_effect_magic_cooldown_all_lores', 'text', None, None,
+                                       'Cooldown: %+n% to all spells of ' + _CASTERS),
+    E + 'supremacy_miscast': ('wh2_dlc12_effect_force_stat_miscast_doomflayer_mounts', 'set', 'miscast_chance_mod',
+                              S + 'cult_casters', 'Miscast base chance: %+n% for ' + _CASTERS),
+    E + 'supremacy_cooldown': ('wh2_dlc12_effect_magic_cooldown_all_lores', 'set_ability', ('recharge_mod', SUPREMACY_LORES),
+                               S + 'cult_casters', 'Cooldown: %+n% to all spells of ' + _CASTERS),
+    # +1 use of the Cult's own Gate of Slaanesh (Sorceresses, Supreme Sorceresses, Morathi; Daemonettes). Not the Greater
+    # Gate: Morathi still calls a single Keeper of Secrets. The ability junction is in the packs that have the ability
+    # (cult_gates.py: Cult-Characters and Morathi packs); here the effect row and its text, as the rite cost above.
+    GATE_USES_EFFECT: ('wh3_main_effect_ability_uses_gate_of_slaanesh', 'text', None, None,
+                       'Ability number of uses: %+n for "Gate of Slaanesh" (' + _CASTERS + ')'),
+    # Night of a Thousand Pleasures (2026-12-16, author): caps raised by the Cult pack's script for each rite performed
+    E + 'night_caps_display': ('wh2_dlc09_effect_unit_cap_tmb_art_casket_of_souls_0', 'text', None, None,
+                               'Each Sacrifice to Slaanesh performed: unit capacity %+n for Chaos Warriors of Slaanesh and '
+                               'Summoned Daemon Princes of Slaanesh, for the rest of the campaign'),
+    # Endless Debauchery (2026-12-16, author): the Cult's own version of CA's node. Rite cooldown (ritual junction in the
+    # Cult pack, as the rite cost above) and the Daemonette caps doubled (the Cult pack's script, update_den_caps).
+    POSSESSION_UPGRADE_EFFECT: ('wh2_dlc09_effect_force_stat_weapon_strength_tmb_all_monster_rank7', 'text', None, None,
+                                'Weapon strength: %+n% while possessed ("Possession") for Anointed Blade Maidens units'),
+    RITE_COOLDOWN_EFFECT: ('wh2_twa03_effect_cooldown_mod_ritual_def_hekarti', 'text', None, None,
+                           'Cooldown: %+n turns for Sacrifice to Slaanesh'),
+    E + 'endless_caps_display': ('wh2_dlc09_effect_unit_cap_tmb_art_casket_of_souls_0', 'text', None, None,
+                                 'Unit capacity: %+n% for Daemonettes and Exalted Daemonettes'),
+    # Morathi's Favour (2026-12-16, author): Gilded Invitations' corruption relations, for the Dark Elf factions
+    E + 'favour_display': ('wh2_main_faction_political_diplomacy_mod_technology_dark_elves', 'text', None, None,
+                           'Diplomatic relations with each Dark Elf faction, both ways: up to %+n, rising with the '
+                           'Slaanesh corruption in its lands'),
 }
 
 # Fleshmarket Connections (2026-12-15, author): extra slaves per turn from each Dark Elf port level once the Cult's tech is
@@ -366,7 +429,8 @@ PORT_SLAVES = {'wh2_main_def_port_1': 5.0, 'wh2_main_def_port_2': 10.0, 'wh2_mai
 # and Supreme Sorceress (the Cult-Characters pack's subtypes) of a faction that has researched the Cult's copy of the tech.
 PUPILS_TECH = 'druchii_tech_cult_def_2_3_0'   # 2026-12-15 (author): Seductive Diplomacy (was The Sorceress's Pupils, 0_3_2)
 PUPILS_CORRUPTION_BUNDLE = 'druchii_tech_bundle_cult_pupils_corruption'
-PUPILS_SUBTYPES = ['druchii_cult_sorceress_slaanesh', 'druchii_cult_supreme_sorceress_slaanesh']
+PUPILS_SUBTYPES = ['druchii_cult_sorceress_slaanesh', 'druchii_cult_supreme_sorceress_slaanesh',
+                   'wh2_main_def_morathi']   # 2026-12-16 (author): Morathi counts as Lore of Slaanesh here
 PUPILS_CORRUPTION = (_T_CORRUPTION, 'character_to_province_own', 1.0)     # CA's scope in the Slaanesh characters' skills
 
 # Secrets of the Convent (2026-12-14): faction bundles for 1-9 Books of Nagash held by the Cult's armies; the script
@@ -515,6 +579,8 @@ SPELL_COOLDOWN_ALL = ('wh2_dlc12_effect_magic_cooldown_all_lores', 'faction_to_c
 WOM_COST_DARK = ('wh2_dlc16_effect_magic_reduce_wom_cost_shadows_dark', 'faction_to_force_own_unseen')
 COOLDOWN_SLAANESH = ('wh3_main_effect_ability_cooldown_lore_of_slaanesh_shadow', 'faction_to_force_own_unseen')
 CASTER_XP = ('wh2_main_effect_force_army_campaign_experience_hef_caster', 'faction_to_character_own_unseen')
+LORD_RANK = ('wh_main_faction_xp_increase_generals', 'faction_to_province_own_unseen')   # CA's tech scope
+AMBUSH = ('wh_main_effect_force_army_campaign_ambush_attack_success_chance', 'faction_to_force_own_unseen')   # CA's tech scope
 STALK_STANCE = ('wh3_dlc26_effect_enable_stance_stalk_skarsnik', 'faction_to_force_own')   # CA: Skarsnik's bundle, Dechala's gift
 
 
@@ -795,7 +861,8 @@ CULT_OWN = {
         'lore': ("When the killing is done, some of the beaten throw down their arms and crawl to the Cult's banners, "
                  "begging to share in a joy they have only glimpsed. The Cult never turns away a willing soul."),
         # 2026-12-16 (author): the two converts lines merged into one; post-battle loot -> captives (slaves) +15%
-        'effects': [_u('converts_display', 20.0, 'faction_to_faction_own'), _e(CAPTIVES, 15.0)],
+        # 2026-12-16 (author): third line, Depraved Cultists upkeep -15%
+        'effects': [_u('converts_display', 20.0, 'faction_to_faction_own'), _e(CAPTIVES, 15.0), _u('depraved_upkeep', -15.0)],
     },
     'druchii_tech_def_2_3_3': {
         'name': 'Bloodwrack Visions',
@@ -807,7 +874,7 @@ CULT_OWN = {
     # ---------------- Era 4 ----------------
     # 2026-12-16 (author): Era 4 reworked to the Dark Elf tree's format: three lines in every tech and the two empty
     # end-branch slots filled (wh2_main_tech_def_3_2_1: The Velvet Shades, with the Shades' poison; druchii_tech_def_3_3_2:
-    # Chosen of the Dark Prince). Empire of Pleasure: growth -> savanna acclimatisation (build_cult.py 43d, script).
+    # Chosen of the Dark Prince, removed the same day: that spot is CA's Endless Debauchery). Empire of Pleasure: growth -> savanna acclimatisation (build_cult.py 43d, script).
     'druchii_tech_def_3_0_0': {
         'name': 'Empire of Pleasure',
         'lore': ("From the Land of Chill to the sun-baked plains of the south, all of it is the Cult's to enjoy, and the "
@@ -820,32 +887,40 @@ CULT_OWN = {
         'effects': [_u('faithful_leadership', 5.0), _u('brides_rank', 2.0, _RANK), _u('brides_upkeep', -10.0)],
     },
     'druchii_tech_def_3_1_1': {
-        'name': 'Mistresses of the Convent',
-        'lore': "The winds bend to the Sorceresses of the Cult as easily as men do.",
-        'effects': [_e(WOM_PER_TURN, 3.0), _e(COOLDOWN_SLAANESH, -10.0), _e(WOM_COST_DARK, -1.0)],
+        # 2026-12-16 (author): redone (was Mistresses of the Convent: Winds +3 a turn, Slaanesh cooldown -10%, Dark Magic
+        # Winds cost -1). Four buffs for the Cult's riders.
+        'name': 'Riders of Excess',
+        'lore': ("Highborn on reeking Cold Ones, Chaos Knights in the Prince's colours, Pleasureseekers who laugh as they "
+                 "ride men down: the Cult's riders chase every sensation at full gallop, and the screams are the sweetest."),
+        'effects': [_u('riders_charge', 10.0), _u('riders_melee_attack', 5.0), _u('riders_melee_defence', 5.0),
+                    _u('riders_rank', 2.0, _RANK)],
     },
     'druchii_tech_def_3_1_2': {
         'name': 'Perfect Excess',
         'lore': "There is no limit to what the body can bear. The Cult has checked.",
-        'effects': [_u('devoted_weapon', 10.0), _u('brides_melee_attack', 4.0), _u('brides_ap', 15.0)],
+        # 2026-12-16 (author): + ward save for the Maidens and Brides (stacks with the other techs' ward)
+        'effects': [_u('devoted_weapon', 10.0), _u('brides_melee_attack', 4.0), _u('brides_ap', 15.0),
+                    _u('brides_ward', 6.0)],
     },
     'druchii_tech_def_3_1_3': {
         'name': 'Supreme Indulgence',
         'lore': "The Cult's lords take their pleasures first and their enemies' lives second. Both, thoroughly.",
-        'effects': [_e(HERO_RANK, 2.0), _e(LORDS_MA, 5.0), _e(LORDS_MD, 5.0)],
+        # 2026-12-16 (author): + Lord recruit rank
+        'effects': [_e(HERO_RANK, 2.0), _e(LORDS_MA, 5.0), _e(LORDS_MD, 5.0), _e(LORD_RANK, 2.0)],
     },
     'druchii_tech_def_3_2_0': {
         'name': 'Palaces of Indulgence',
         'lore': "The Cult's palaces rise in every province, and every one of them turns a profit.",
-        'effects': [_e(LUXURIES, 15.0), _e(ORDER, 2.0),
-                    _e(('wh_main_effect_building_construction_cost_mod_worship_def', 'faction_to_region_own_unseen'), -15.0)],
+        # 2026-12-16 (author): no Khaine (CA's temple cost line named the Cult of Khaine): own Pleasure Cult cost effect
+        'effects': [_e(LUXURIES, 15.0), _e(ORDER, 2.0), (PLEASURE_TEMPLES_COST, 'faction_to_region_own_unseen', -15.0)],
     },
     'wh2_main_tech_def_3_2_1': {
         'name': 'The Velvet Shades',
         'lore': ("The Cult's Shades learned their craft from Naggaroth's assassins, and their perfumes from the Cult. Their "
                  "blades carry both, and the victims die smiling."),
         'effects': [_u('shades_poison', 1.0),
-                    ('druchii_tech_effect_shades_recruit_rank', _RANK, 2.0), _u('shades_melee_attack', 5.0)],
+                    ('druchii_tech_effect_shades_recruit_rank', _RANK, 2.0), _u('shades_melee_attack', 5.0),
+                    _e(AMBUSH, 10.0)],   # 2026-12-16 (author): + ambush success chance, every army
     },
     'druchii_tech_def_3_2_2': {
         'name': 'Wealth Beyond Measure',
@@ -855,28 +930,33 @@ CULT_OWN = {
     'druchii_tech_def_3_2_3': {
         'name': 'Daemonic Hosts',
         'lore': "The veil grows thin around the Cult. The Prince's servants step through it gladly.",
-        'effects': [_u('daemons_rank', 2.0, _RANK), _u('daemons_leadership', 5.0), _u('daemons_ward', 10.0)],
+        # 2026-12-16 (author): + the Maidens' Possession upgraded (weapon strength while possessed)
+        'effects': [_u('daemons_rank', 2.0, _RANK), _u('daemons_leadership', 5.0), _u('daemons_ward', 10.0),
+                    (POSSESSION_UPGRADE_EFFECT, 'faction_to_force_own_unseen', 20.0)],
     },
     'druchii_tech_def_3_3_0': {
         'name': "Morathi's Favour",
         'lore': "The Hag Sorceress smiles on her Cult, and the whole of Naggaroth takes note.",
-        'effects': [_e(REL_DEF_SLA, 15.0), _e(HERO_CAP, 1.0), _e(LORDS_LD, 10.0)],
+        # 2026-12-16 (author): Dark Elf relations from Slaanesh corruption (as Gilded Invitations; was a flat +15)
+        'effects': [_u('favour_display', 10.0, 'faction_to_faction_own'), _e(HERO_CAP, 1.0), _e(LORDS_LD, 10.0)],
     },
     'druchii_tech_def_3_3_1': {
         'name': 'Sorcerous Supremacy',
         'lore': "The Cult's magic flows without pause, and the enemy's wizards are left gasping for the winds.",
-        'effects': [_e(SPELL_COOLDOWN_ALL, -10.0), _e(WOM_CAP, 10.0), _e(CASTER_XP, 25.0)],
+        # 2026-12-16 (author): miscast -15% and spell cooldown -10% for the Sorceresses and Morathi (SUPREMACY_BUNDLE),
+        # +1 Gate of Slaanesh (was all spells' cooldown -10%, Winds reserve +10, spellcaster XP +25%)
+        'effects': [_u('supremacy_miscast_display', -15.0, 'faction_to_faction_own'),
+                    _u('supremacy_cooldown_display', -10.0, 'faction_to_faction_own'),
+                    (GATE_USES_EFFECT, _FORCE, 1.0)],
     },
-    'druchii_tech_def_3_3_2': {
-        'name': 'Chosen of the Dark Prince',
-        'lore': ("The Cult's mortal champions have walked so long in the Prince's favour that the line between warrior "
-                 "and daemon has begun to blur."),
-        'effects': [_u('warriors_armour', 10.0), _u('warriors_melee_attack', 5.0), _u('warriors_rank', 2.0, _RANK)],
-    },
+    # 2026-12-16 (author): Chosen of the Dark Prince (druchii_tech_def_3_3_2: Chaos Warriors armour +10, melee attack +5,
+    # recruit rank +2) removed: its Cult node sat on the same spot as CA's Cult-only Endless Debauchery (tier 11, indent 7).
     'druchii_tech_def_3_3_3': {
         'name': 'Night of a Thousand Pleasures',
         'lore': "On that night, every Druchii city remembers who it truly worships.",
-        'effects': [_e(HERO_SUCCESS, 10.0), _e(SLAANESH, 1.0), _e(REL_CHAOS, 10.0)],
+        # 2026-12-16 (author): relations kept; +1 cap per rite for Chaos Warriors and Summoned Daemon Princes (was hero
+        # success +10%, Slaanesh corruption +1)
+        'effects': [_e(REL_CHAOS, 10.0), _u('night_caps_display', 1.0, 'faction_to_faction_own')],
     },
 }
 
@@ -898,4 +978,35 @@ CULT_CHANGES = {
         'description': "When the Cult offers its great sacrifice, the Dark Prince walks among His chosen. Their fear "
                        "falls away, His gaze turns them from harm, and His touch lingers on every land they hold.",
     },
+    # 2026-12-16 (author): CA's Endless Debauchery (Slaanesh corruption +1, Province Capital income +15%) -> the rite's
+    # cooldown -5 turns and the Daemonette and Exalted Daemonette caps doubled (Cult pack script). CA's name and lore kept.
+    'wh2_main_tech_def_3_3_2_slaanesh': {
+        'replace': [
+            (RITE_COOLDOWN_EFFECT, 'faction_to_faction_own_unseen', -5.0),
+            (E + 'endless_caps_display', 'faction_to_faction_own_unseen', 100.0),
+        ],
+        'name': 'Endless Debauchery',
+        'description': "Every depraved, degenerate, impure licentiousness; everything to excess, for that is the Dark Prince's wish.",
+    },
 }
+ENDLESS_TECH = 'druchii_tech_def_3_3_2_slaanesh'   # the replace key (as REVELS_TECH)
+NIGHT_TECH = 'druchii_tech_cult_def_3_3_3'
+SUPREMACY_TECH = 'druchii_tech_cult_def_3_3_1'
+SUPREMACY_BUNDLE = 'druchii_tech_bundle_cult_supremacy'
+SUPREMACY_EFFECTS = [(E + 'supremacy_miscast', -15.0), (E + 'supremacy_cooldown', -10.0)]   # force_to_force_own
+# Morathi's Favour (2026-12-16, author): Gilded Invitations' relations for the Dark Elf factions (not the Cult, its
+# separatists, rebels, quest-battle, invasion or Dark Mirror factions). Own effects and bundles, same script.
+FAVOUR_TECH = 'druchii_tech_cult_def_3_3_0'
+FAVOUR_DEF_FACTIONS = [
+    'wh2_dlc10_def_blood_voyage', 'wh2_dlc11_def_the_blessed_dread', 'wh2_dlc11_def_the_blessed_dread_separatists',
+    'wh2_main_def_bleak_holds', 'wh2_main_def_blood_hall_coven', 'wh2_main_def_clar_karond', 'wh2_main_def_cult_of_excess',
+    'wh2_main_def_dark_elves', 'wh2_main_def_deadwood_sentinels', 'wh2_main_def_drackla_coven', 'wh2_main_def_ghrond',
+    'wh2_main_def_hag_graef', 'wh2_main_def_hag_graef_separatists', 'wh2_main_def_har_ganeth',
+    'wh2_main_def_har_ganeth_separatists', 'wh2_main_def_karond_kar', 'wh2_main_def_naggarond',
+    'wh2_main_def_naggarond_separatists', 'wh2_main_def_scourge_of_khaine', 'wh2_main_def_ssildra_tor',
+    'wh2_main_def_the_forgebound', 'wh2_twa03_def_rakarth', 'wh2_twa03_def_rakarth_separatists',
+]
+FAVOUR_EFFECT_PREFIX = E + 'favour_'                       # + Dark Elf faction key; on the Cult
+FAVOUR_REVERSE_EFFECT = E + 'favoured_by_cult'             # on each Dark Elf faction
+FAVOUR_BUNDLE = 'druchii_tech_bundle_cult_favour'
+FAVOUR_REVERSE_BUNDLE = 'druchii_tech_bundle_cult_favoured'

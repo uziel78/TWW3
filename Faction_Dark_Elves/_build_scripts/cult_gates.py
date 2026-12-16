@@ -84,6 +84,12 @@ def add_cult_gates(add, loc, db, table, loc_vanilla):
     # CA's Gate cooldown reduction (dlc27) works on the Cult's copies too.
     for r in _rows(db, table, 'effect_bonus_value_unit_ability_junctions_tables', 'effect', 'wh3_dlc27_effect_cooldown_mod_cultist_sla_gates'):
         add('effect_bonus_value_unit_ability_junctions_tables', **dict(r, unit_ability=ABILITIES[r['unit_ability']]))
+    # Sorcerous Supremacy (the Cult's tech, 2026-12-16): +1 use of the Gate of Slaanesh. The effect row is in the
+    # Tech-Tree pack (cult_tech_tree.py GATE_USES_EFFECT); the ability junction here, with CA's bonus id (uses_mod).
+    from cult_tech_tree import GATE_USES_EFFECT, GATE_ABILITY
+    assert GATE_ABILITY == ABILITIES['wh3_main_character_abilities_gate_of_slaanesh']
+    add('effect_bonus_value_unit_ability_junctions_tables', effect=GATE_USES_EFFECT, bonus_value_id='uses_mod',
+        unit_ability=GATE_ABILITY)
     for old, new in SKILLS.items():
         _copy_skill(add, loc, db, table, loc_vanilla, old, new, EFFECTS)
     _copy_skill(add, loc, db, table, loc_vanilla, GATE_SKILL, GATE_SINGLE, EFFECTS, levels={1})

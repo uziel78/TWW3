@@ -1147,6 +1147,17 @@ for new_key, (_set, _range, name, tooltip, fields, attrs, look) in _cult_tree.CU
     loc[f'unit_abilities_tooltip_text_{new_key}'] = tooltip
     loc[f'special_ability_phases_onscreen_name_{new_key}'] = name
     _abilities.add(new_key)
+_lore_groups = {}
+for _r in table(db, 'special_ability_groups_to_unit_abilities_junctions_tables'):
+    _lore_groups.setdefault(_r['special_ability_groups'], []).append(_r['unit_special_abilities'])
+
+
+def _lore_spells(groups):
+    spells = sorted({a for g in groups for a in _lore_groups[g] if '_passive_' not in a})
+    assert spells and all(a in _abilities for a in spells), groups
+    return spells
+
+
 def emit_set_rows(effect, kind, bonus, sets):
     keys = [effect if len(sets) == 1 else f'{effect}_{i}' for i in range(len(sets))]   # junction keys, one per set
     for key, s in zip(keys, sets):
@@ -1158,6 +1169,13 @@ def emit_set_rows(effect, kind, bonus, sets):
             add('unit_set_special_ability_phase_junctions_tables', key=key, special_ability_phase=bonus, unit_set=s)
             add('effect_bonus_value_unit_set_special_ability_phase_junctions_tables', bonus_value_id='active', effect=effect,
                 unit_set_special_ability_phase_junction=key)
+        elif kind == 'set_ability':                     # CA: wh2_dlc16_effect_ability_mod_cooldown_sisters_of_the_thorn_bound_spells
+            # (bonus, [CA lore groups]): every spell of those lores (not the lore passives), for this unit set (2026-12-16)
+            for a in _lore_spells(bonus[1]):
+                junction = f'{key}_{a}'
+                add('unit_set_unit_ability_junctions_tables', key=junction, unit_ability=a, unit_set=s)
+                add('effect_bonus_value_unit_set_unit_ability_junctions_tables', bonus_value_id=bonus[0], effect=effect,
+                    unit_set_ability=junction)
         elif kind in ('ability_disable', 'ability_enable'):   # CA: wh2_dlc14_effect_ability_disable_tzarkan /
             assert bonus in _abilities, bonus                    # wh3_dlc20_effect_ability_soulhunters_seeker_chariots
             add('unit_set_unit_ability_junctions_tables', key=key, unit_ability=bonus, unit_set=s)
@@ -1327,6 +1345,28 @@ for _ab in _cult_tree.CULT_AURAS:
     assert _ae in NEW_EFFECTS, _ae
     add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_AB, effect_key=_ae, effect_scope='force_to_force_own',
         value=1.0, advancement_stage='start_turn_completed')
+# Sorcerous Supremacy (2026-12-16): the force bundle with the Sorceresses' and Morathi's miscast and spell cooldown
+# (script: MOUNT_TECHS, every Cult army).
+_SB = _cult_tree.SUPREMACY_BUNDLE
+add('effect_bundles_tables', **dict(bundle_template, key=_SB, localised_title='Sorcerous Supremacy', localised_description='',
+                                    ui_icon='magic.png', bundle_target='force', owner_only=True))
+loc[f'effect_bundles_localised_title_{_SB}'] = 'Sorcerous Supremacy'
+loc[f'effect_bundles_localised_description_{_SB}'] = "The Cult's Sorceresses bend the winds without a slip, and faster."
+for _se, _sv in _cult_tree.SUPREMACY_EFFECTS:
+    assert _se in NEW_EFFECTS, _se
+    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_SB, effect_key=_se, effect_scope='force_to_force_own',
+        value=_sv, advancement_stage='start_turn_completed')
+# Palaces of Indulgence (2026-12-16): construction cost for the Pleasure Cult chain only (own building set; CA's temple
+# set also holds the Khaine temples)
+_bs_template = next(r for r in table(db, 'building_sets_tables') if r['key'] == 'wh2_main_set_darkelf_temples')
+add('building_sets_tables', **dict(_bs_template, key=_cult_tree.PLEASURE_TEMPLES_SET))
+_buildings = {r['level_name'] for r in table(db, 'building_levels_tables')}
+for _b in _cult_tree.PLEASURE_TEMPLES:
+    assert _b in _buildings, _b
+    add('building_set_to_building_junctions_tables', building_chain='', building_level=_b,
+        building_set=_cult_tree.PLEASURE_TEMPLES_SET, exclude=False)
+add('effect_bonus_value_building_set_junctions_tables', bonus_value_id='mod_cost', building_set=_cult_tree.PLEASURE_TEMPLES_SET,
+    effect=_cult_tree.PLEASURE_TEMPLES_COST)
 loc.update(_cult_tree.VISIONS_LOC)   # the Cult's Bloodwrack Visions message (2026-12-16)
 loc.update(_cult_tree.CONVERTS_LOC)
 loc.update(_cult_tree.POPUP_LOC)   # the Cult's climate popups (2026-12-16)   # the Cult's Converts of the Battlefield message (2026-12-16)
@@ -1355,6 +1395,25 @@ for _sb, _title, _text in (
                                         ui_icon='diplomacy.png', bundle_target='faction', owner_only=True))
     loc[f'effect_bundles_localised_title_{_sb}'] = _title
     loc[f'effect_bundles_localised_description_{_sb}'] = _text
+# Morathi's Favour (2026-12-16): the same, for the Dark Elf factions (own effects and bundles)
+_dt_def = fx['wh2_main_faction_political_diplomacy_mod_technology_dark_elves']
+for _df in _cult_tree.FAVOUR_DEF_FACTIONS:
+    assert _df in _hef_factions and _hef_factions[_df]['subculture'] == 'wh2_main_sc_def_dark_elves', _df
+    _fe = _cult_tree.FAVOUR_EFFECT_PREFIX + _df
+    add('effects_tables', **dict(_dt_def, effect=_fe))
+    add('effect_bonus_value_faction_junctions_tables', bonus_value_id='diplomatic_mod', effect=_fe, faction=_df)
+    loc[f'effects_description_{_fe}'] = f'Diplomatic relations: %+n with {loc_vanilla["factions_screen_name_" + _df]}'
+_fr = _cult_tree.FAVOUR_REVERSE_EFFECT
+add('effects_tables', **dict(_dt_def, effect=_fr))
+add('effect_bonus_value_faction_junctions_tables', bonus_value_id='diplomatic_mod', effect=_fr,
+    faction='wh2_main_def_cult_of_pleasure')
+loc[f'effects_description_{_fr}'] = 'Diplomatic relations: %+n with the Cult of Pleasure'
+for _fb, _text in ((_cult_tree.FAVOUR_BUNDLE, "Where Slaanesh already whispers, Naggaroth remembers who Morathi is."),
+                   (_cult_tree.FAVOUR_REVERSE_BUNDLE, "The corruption in these lands makes the Hag Sorceress's envoys welcome.")):
+    add('effect_bundles_tables', **dict(bundle_template, key=_fb, localised_title="Morathi's Favour", localised_description='',
+                                        ui_icon='diplomacy.png', bundle_target='faction', owner_only=True))
+    loc[f'effect_bundles_localised_title_{_fb}'] = "Morathi's Favour"
+    loc[f'effect_bundles_localised_description_{_fb}'] = _text
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=BLACK_ARK_SIGHT_BUNDLE,
     effect_key='wh_main_effect_agent_field_line_of_sight_mod', effect_scope='force_to_general_own', value=25.0,
     advancement_stage='start_turn_completed')

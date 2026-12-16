@@ -105,9 +105,57 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-16 (Cult batch 5): climate popups once per campaign (saved value), queued one at a time, "don't show again"
+  tick tracked from its own clicks (was never read: popup came back each turn with TEST). Long victory: Nagarythe ->
+  control Gaean Vale (CA region objective; new campaigns). No Hanil-Khar for the Cult (no tribute, its Black Arks pay
+  Malekith nothing). Perfect Excess + ward save 6 (Maidens/Brides, stacks); Supreme Indulgence + Lord recruit rank 2;
+  The Velvet Shades + ambush success 10%; Daemonic Hosts: Maidens' Possession swapped for an upgraded copy (weapon
+  strength x1.2 while possessed: base 1.8, AP 2.4) via unit-set disable/enable (CA's Zhangu pattern).
+- 2026-12-16 **CRASH 12** (new Cult campaign, loading screen; dump `D2026-12-16_T17-29-23`, `Warhammer3.exe+0x2453d7f`,
+  null read +0x18): the Cult log's last line is the pre-first-tick "victory config: ... Purveyor" (the first line of a
+  run), 1 s before the dump; no first-tick log from any pack. The next code is section 17's pre-first-tick callback
+  (long-victory swap), which should have logged and didn't. Step logs ("victory step: ...") added; next suspects if
+  they all show: CA's new-game victory missions built from the swapped objectives, then today's DB changes.
+  Run 2 (dump T17-40-08, same address): last line "victory step: new game true, long config true", so the crash is
+  inside victory_long_objectives (table.concat/string.find over CA's conditions, new objectives table). Rewritten to
+  compare strings only and edit CA's objective tables in place, a log line per objective. **Fixed (author 2026-12-16).**
+- 2026-12-16 (NEW pack Druchii_Dilemmas_MOD, enable it in the launcher): CA's old Dark Elf court dilemmas (the dead
+  WH2 loyalty ones) for human Dark Elf factions: first on turn 10, then every 12 turns, aimed at a random Lord with an
+  army who is not the faction leader; no repeats until the pool is used up. With TEST: one per turn from turn 2.
+  Check: the dilemma shows, choice payloads land on that Lord (XP, traits, wounds) and **loyalty changes** (CA's LOYALTY
+  payload, unused since WH2: if it does nothing, switch to cm:modify_character_personal_loyalty_factor in script).
+  Cult text variants: Black Dragon Egg, The Sorcerer Delinquent, Wrongly Accused?. Log: druchii_dilemmas_log.txt.
 - 2026-12-16 (Cult Era 4): 12 techs, three lines each; The Velvet Shades (under Palaces of Indulgence) and Chosen of the
   Dark Prince (under Morathi's Favour) sit in the slots that were empty. Shades show poison attacks after research.
   Empire of Pleasure: savanna regions get the "Empire of Pleasure" region bundle (penalties cancelled).
+- 2026-12-16 (victory, Kouran, Seductive Diplomacy): the Cult's Short victory now counts its own Daemonettes (rank 6)
+  and its Slaanesh Sorceresses (Short rank 10, Long rank 20) on CA's objectives, every campaign. NEW campaigns only:
+  Long victory objectives "Construct landmark: Dark Library of Hoeth" (White Tower of Hoeth; the tier 5 Sorcerous White
+  Tower counts too) and "Own Itza with 100% Slaanesh corruption" replace the Shrine of Widowmaker and the Sword of
+  Khaine (druchii_cult_events.lua section 17; Cult log lines "victory config: Cult long objectives swapped: 2 of 2" and
+  "victory: Cult long objectives ... active"). Check: the victory panel shows the two new lines, they tick when done.
+  Kouran: Iron Rule rank 5 (was 3), Only the Strongest are Worthy rank 9 (was 5), as the Master's 3/5/7/9.
+  Seductive Diplomacy: Morathi gets the Slaanesh corruption bundle (counts as Lore of Slaanesh there).
+- 2026-12-16 (Morathi, Slavemaster): Mantles of the Coven gives Morathi the Shadows Supreme aura (Veil of Shadows,
+  55 m; author: she counts as a Lore of Shadows Supreme Sorceress where a tech picks a lore). Both Slavemasters (Cult and
+  Dark Elf) have their own Whiplash! at half strength (charge speed x1.125, charge x1.1, melee and AP damage x1.25;
+  Rakarth's and the High Beastmaster's untouched), and Hunter's Trap levels 2/3 need ranks 7/10 (level 1 rank 4).
+  Check: Morathi shows the aura in battle; the Slavemaster's Whiplash! tooltip values; the skill tree's rank locks.
+- 2026-12-16 (Cult Era 4, second pass): Converts of the Battlefield third line (Depraved Cultists upkeep -15%).
+  Riders of Excess (was Mistresses of the Convent): Cold One Knights, Chaos Knights of Slaanesh, Pleasureseekers charge
+  +10%, melee attack +5, melee defence +5, recruit rank +2. Palaces of Indulgence: own "Pleasure Cult buildings" cost line
+  (no Khaine). Sorcerous Supremacy: miscast -15% and spell cooldown -10% for Sorceresses, Supreme Sorceresses and
+  Morathi (army bundle "Sorcerous Supremacy" from the next turn start), Gate of Slaanesh +1 use (Greater Gate untouched:
+  Morathi still one Keeper). Night of a Thousand Pleasures: Chaos relations kept; each Sacrifice to Slaanesh after the
+  research +1 Chaos Warriors of Slaanesh and +1 Summoned Daemon Prince cap for good (bundle "Night of a Thousand
+  Pleasures", log line in the Cult log). Endless Debauchery (CA's Cult node, now own tech): rite cooldown -5,
+  Daemonette and Exalted caps doubled. Morathi's Favour: Dark Elf relations from Slaanesh corruption, as Gilded
+  Invitations (bundle "Morathi's Favour" on the Cult and the Dark Elf factions). Check each in game: the cap "x/y" on
+  the cards, the rite's cooldown, the Gate's use count in battle, miscast/cooldown in the spell tooltips.
+  Chosen of the Dark Prince removed (it sat on Endless Debauchery's spot; author 2026-12-16).
+- 2026-12-16 (climate popup padding): author saw the popup via TEST (it appears during the load screen there, because TEST
+  researches everything on the first tick); text sat flush against the top, so the text now starts with a blank line.
+  Check: a little space above the first line; real research (not TEST) shows it once the campaign is running.
 - 2026-12-16 (climate popups): researching The Verdant Covens / Empire of Pleasure as the human Cult shows a dialog
   with OK and a checkbox (bottom left; tooltip "Do not show this again"). Check: text fits, checkbox position, OK closes,
   a ticked box writes druchii_tech_tree_popups.txt and the popup stays away next campaign. If the dialog fails, an event
@@ -302,6 +350,7 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 - **Royal Hydra recolour** (red head scales): needs a recoloured copy of `def_war_hydra_01_base_colour.dds`, own
   material + wsmodel + variantmeshdefinition, and the variant row pointed at it (CA's Chill of Sontar does the same).
   Check first whether the `_mask` texture tints those scales. CA-asset copies stay in the masters, not in the repo.
+- **Era 5 (Dark Elf and Cult) on hold** until at least game update 9.1 (about mid-January 2027, author's call 2026-12-16): stays locked/TBA, no work before then.
 - Era 4: check Death Night Cometh! in game (bundle on/off with the rite); Era 5 gate name/effects and names/effects of the 12 Era 5 placeholder techs (theme: the End Times foe); Placeholder 3 name. Check Supremacy of the Seas: Kharibdyss card shows
   x/(6 + Black Arks), log line "Supremacy of the Seas" in druchii_tech_tree_log.txt. Check The Exiles in game: army
   bundle values follow its Dark Riders/Shades (log `druchii_tech_tree_log.txt`), refresh after moving units between armies.

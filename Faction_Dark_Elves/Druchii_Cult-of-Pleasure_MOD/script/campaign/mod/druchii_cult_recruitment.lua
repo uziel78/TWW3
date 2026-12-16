@@ -119,6 +119,38 @@ local function apply_fixed_caps(faction)
 	end
 end
 
+-- 5d. The Cult's techs (Druchii_Tech-Tree_MOD, 2026-12-16, author):
+--   Endless Debauchery doubles the Daemonette and Exalted caps (the temples' values x2);
+--   Night of a Thousand Pleasures: each Sacrifice to Slaanesh performed after the research adds 1 to the Chaos Warriors
+--   of Slaanesh and Summoned Daemon Prince caps, for good (count saved by druchii_cult_events.lua). The count goes on
+--   the custom bundle druchii_cult_night_caps (both caps, game-enforced) and into the script's own Prince limit.
+local ENDLESS_TECH = "druchii_tech_def_3_3_2_slaanesh"
+local NIGHT_BUNDLE = "druchii_cult_night_caps"
+local NIGHT_COUNT = "druchii_cult_night_rites"
+
+local function faction_has_tech(faction, tech)
+	local ok, result = pcall(function() return faction:has_technology(tech) end)
+	return ok and result
+end
+
+local function apply_night_caps(faction, count)
+	if cm:get_saved_value("druchii_cult_night_caps_applied") == count and (count == 0 or faction:has_effect_bundle(NIGHT_BUNDLE)) then
+		return
+	end
+	cm:remove_effect_bundle(NIGHT_BUNDLE, FACTION_KEY)
+	if count > 0 then
+		local bundle = cm:create_new_custom_effect_bundle(NIGHT_BUNDLE)
+		local effects = bundle:effects()
+		for i = 0, effects:num_items() - 1 do
+			bundle:set_effect_value(effects:item_at(i), count)
+		end
+		bundle:set_duration(0)
+		cm:apply_custom_effect_bundle_to_faction(bundle, faction)
+	end
+	cm:set_saved_value("druchii_cult_night_caps_applied", count)
+	log("Night of a Thousand Pleasures: Chaos Warriors of Slaanesh and Daemon Prince caps +" .. count)
+end
+
 function update_den_caps()
 	local faction = cm:get_faction(FACTION_KEY)
 	if not faction or faction:is_null_interface() or faction:is_dead() then
@@ -128,6 +160,11 @@ function update_den_caps()
 	local dens, houses, halls, palaces, executioners = count_dens(faction)
 	local d, e = BASE_DAEMONETTES + dens, BASE_EXALTED + halls
 	local s, p = BASE_SEEKERS, BASE_PRINCE   -- fixed since 2026-12-10
+	if faction_has_tech(faction, ENDLESS_TECH) then
+		d, e = d * 2, e * 2
+	end
+	local night = cm:get_saved_value(NIGHT_COUNT) or 0
+	apply_night_caps(faction, night)
 	local old = cm:get_saved_value("druchii_cult_den_caps_base")
 	if not (type(old) == "table" and old.d == d and old.e == e and old.s == s and old.p == p) then
 		cm:set_saved_value("druchii_cult_den_caps_base", { d = d, e = e, s = s, p = p })
@@ -156,6 +193,11 @@ core:add_listener("druchii_cult_den_caps_building", "BuildingCompleted",
 			return building:faction():name() == FACTION_KEY and string.find(building:name(), "pleasure_cult") ~= nil
 		end)
 		return ok and result
+	end,
+	function() cm:callback(function() pcall(update_den_caps) end, 0.2) end, true)
+core:add_listener("druchii_cult_den_caps_research", "ResearchCompleted",
+	function(context)
+		return context:faction():name() == FACTION_KEY and context:technology() == ENDLESS_TECH
 	end,
 	function() cm:callback(function() pcall(update_den_caps) end, 0.2) end, true)
 core:add_listener("druchii_cult_den_caps_region", "RegionFactionChangeEvent",
@@ -259,6 +301,8 @@ end
 -- Faction caps per daemon unit key.
 local function daemon_caps()
 	local d, e, s, p = base_caps()
+	-- + Night of a Thousand Pleasures (its own bundle carries the same count, section 5d)
+	p = p + (cm:get_saved_value("druchii_cult_night_rites") or 0)
 	return { [DAEMONETTE] = d, [EXALTED] = e, [SEEKERS] = s, [PRINCE] = p }
 end
 -- Levy units (section 6; the values are now fixed faction caps, 2026-12-09: only the keys are used).

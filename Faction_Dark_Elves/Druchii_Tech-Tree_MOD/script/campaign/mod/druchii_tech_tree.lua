@@ -345,6 +345,7 @@ local MOUNT_TECHS = {
 	-- 2026-12-16: the Cult's Mantles of the Coven: the lore auras of its Sorceresses and Supreme Sorceresses (the bundle
 	-- switches the abilities on; the tech itself only shows text lines, so no unit cards)
 	druchii_tech_cult_def_2_3_1 = "druchii_tech_bundle_cult_auras",
+	druchii_tech_cult_def_3_3_1 = "druchii_tech_bundle_cult_supremacy",   -- Sorcerous Supremacy (2026-12-16)
 }
 
 local function refresh_mounts(faction, tech, reason)
@@ -851,6 +852,7 @@ local PUPILS_BUNDLE = "druchii_tech_bundle_cult_pupils_corruption"
 local PUPILS_SUBTYPES = {
 	druchii_cult_sorceress_slaanesh = true,
 	druchii_cult_supreme_sorceress_slaanesh = true,
+	wh2_main_def_morathi = true,   -- 2026-12-16 (author): Morathi counts as Lore of Slaanesh here
 }
 
 local function pupils_refresh(faction, reason)
@@ -1087,29 +1089,56 @@ core:add_listener("druchii_tech_revels_research", "ResearchCompleted",
 -- Data and the faction list: _build_scripts/cult_tech_tree.py (SEDUCTION_*). Faction bundles only; safe on any turn.
 local SEDUCTION_TECH = "druchii_tech_cult_def_1_3_2"
 local SEDUCTION_FACTION = "wh2_main_def_cult_of_pleasure"
+-- 2026-12-16 (author): Morathi's Favour (druchii_tech_cult_def_3_3_0) does the same for the Dark Elf factions, with its
+-- own effects and bundles (FAVOUR_* in cult_tech_tree.py): SEDUCTION_GROUPS below, one entry per tech.
 local SEDUCTION = {
-	hef = {
-		"wh2_dlc15_hef_imrik", "wh2_main_hef_avelorn", "wh2_main_hef_caledor", "wh2_main_hef_chrace",
-		"wh2_main_hef_citadel_of_dusk", "wh2_main_hef_cothique", "wh2_main_hef_eataine", "wh2_main_hef_ellyrion",
-		"wh2_main_hef_fortress_of_dawn", "wh2_main_hef_high_elves", "wh2_main_hef_nagarythe",
-		"wh2_main_hef_order_of_loremasters", "wh2_main_hef_saphery", "wh2_main_hef_tiranoc", "wh2_main_hef_tor_elasor",
-		"wh2_main_hef_yvresse", "wh3_dlc27_hef_aislinn", "wh3_dlc27_hef_aislinn_confederation_owner",
-	},
-	effect_prefix = "druchii_tech_effect_cult_seduction_",
-	reverse_effect = "druchii_tech_effect_cult_seduced_by_cult",
-	bundle = "druchii_tech_bundle_cult_seduction",
-	reverse_bundle = "druchii_tech_bundle_cult_seduced",
 	corruption = "wh3_main_corruption_slaanesh",
 	scope = "faction_to_faction_own",
 	max = 10,
-	saved = "druchii_tech_seduction_state",
+}
+local SEDUCTION_GROUPS = {
+	{
+		name = "Gilded Invitations",
+		tech = SEDUCTION_TECH,
+		factions = {
+			"wh2_dlc15_hef_imrik", "wh2_main_hef_avelorn", "wh2_main_hef_caledor", "wh2_main_hef_chrace",
+			"wh2_main_hef_citadel_of_dusk", "wh2_main_hef_cothique", "wh2_main_hef_eataine", "wh2_main_hef_ellyrion",
+			"wh2_main_hef_fortress_of_dawn", "wh2_main_hef_high_elves", "wh2_main_hef_nagarythe",
+			"wh2_main_hef_order_of_loremasters", "wh2_main_hef_saphery", "wh2_main_hef_tiranoc", "wh2_main_hef_tor_elasor",
+			"wh2_main_hef_yvresse", "wh3_dlc27_hef_aislinn", "wh3_dlc27_hef_aislinn_confederation_owner",
+		},
+		effect_prefix = "druchii_tech_effect_cult_seduction_",
+		reverse_effect = "druchii_tech_effect_cult_seduced_by_cult",
+		bundle = "druchii_tech_bundle_cult_seduction",
+		reverse_bundle = "druchii_tech_bundle_cult_seduced",
+		saved = "druchii_tech_seduction_state",
+	},
+	{
+		name = "Morathi's Favour",
+		tech = "druchii_tech_cult_def_3_3_0",
+		factions = {
+			"wh2_dlc10_def_blood_voyage", "wh2_dlc11_def_the_blessed_dread", "wh2_dlc11_def_the_blessed_dread_separatists",
+			"wh2_main_def_bleak_holds", "wh2_main_def_blood_hall_coven", "wh2_main_def_clar_karond",
+			"wh2_main_def_cult_of_excess", "wh2_main_def_dark_elves", "wh2_main_def_deadwood_sentinels",
+			"wh2_main_def_drackla_coven", "wh2_main_def_ghrond", "wh2_main_def_hag_graef", "wh2_main_def_hag_graef_separatists",
+			"wh2_main_def_har_ganeth", "wh2_main_def_har_ganeth_separatists", "wh2_main_def_karond_kar",
+			"wh2_main_def_naggarond", "wh2_main_def_naggarond_separatists", "wh2_main_def_scourge_of_khaine",
+			"wh2_main_def_ssildra_tor", "wh2_main_def_the_forgebound", "wh2_twa03_def_rakarth",
+			"wh2_twa03_def_rakarth_separatists",
+		},
+		effect_prefix = "druchii_tech_effect_cult_favour_",
+		reverse_effect = "druchii_tech_effect_cult_favoured_by_cult",
+		bundle = "druchii_tech_bundle_cult_favour",
+		reverse_bundle = "druchii_tech_bundle_cult_favoured",
+		saved = "druchii_tech_favour_state",
+	},
 }
 
-local function seduction_value(hef)
-	if not hef or hef:is_null_interface() or hef:is_dead() then
+local function seduction_value(target)
+	if not target or target:is_null_interface() or target:is_dead() then
 		return 0
 	end
-	local regions = hef:region_list()
+	local regions = target:region_list()
 	local count = regions:num_items()
 	if count == 0 then
 		return 0
@@ -1121,25 +1150,25 @@ local function seduction_value(hef)
 	return math.min(SEDUCTION.max, math.max(0, math.ceil(total / count / 10)))
 end
 
-local function seduction_refresh(cult, reason)
-	local researched = has_tech(cult, SEDUCTION_TECH)
+local function seduction_refresh_group(cult, group, reason)
+	local researched = has_tech(cult, group.tech)
 	local values, parts = {}, {}
-	for _, key in ipairs(SEDUCTION.hef) do
+	for _, key in ipairs(group.factions) do
 		local value = researched and seduction_value(cm:get_faction(key)) or 0
 		values[key] = value
 		parts[#parts + 1] = key .. "=" .. value
 	end
 	local state = table.concat(parts, ";")
-	if cm:get_saved_value(SEDUCTION.saved) == state then
+	if cm:get_saved_value(group.saved) == state then
 		return
 	end
-	-- Cult side: one effect per High Elf faction with a value above 0.
-	cm:remove_effect_bundle(SEDUCTION.bundle, SEDUCTION_FACTION)
+	-- Cult side: one effect per target faction with a value above 0.
+	cm:remove_effect_bundle(group.bundle, SEDUCTION_FACTION)
 	local bundle, shown = nil, {}
-	for _, key in ipairs(SEDUCTION.hef) do
+	for _, key in ipairs(group.factions) do
 		if values[key] > 0 then
-			bundle = bundle or cm:create_new_custom_effect_bundle(SEDUCTION.bundle)
-			bundle:add_effect(SEDUCTION.effect_prefix .. key, SEDUCTION.scope, values[key])
+			bundle = bundle or cm:create_new_custom_effect_bundle(group.bundle)
+			bundle:add_effect(group.effect_prefix .. key, SEDUCTION.scope, values[key])
 			shown[#shown + 1] = key .. " +" .. values[key]
 		end
 	end
@@ -1147,28 +1176,30 @@ local function seduction_refresh(cult, reason)
 		bundle:set_duration(0)
 		cm:apply_custom_effect_bundle_to_faction(bundle, cult)
 	end
-	-- High Elf side: the reverse effect towards the Cult, same value.
-	for _, key in ipairs(SEDUCTION.hef) do
-		local hef = cm:get_faction(key)
-		if hef and not hef:is_null_interface() then
-			cm:remove_effect_bundle(SEDUCTION.reverse_bundle, key)
-			if values[key] > 0 and not hef:is_dead() then
-				local reverse = cm:create_new_custom_effect_bundle(SEDUCTION.reverse_bundle)
-				reverse:add_effect(SEDUCTION.reverse_effect, SEDUCTION.scope, values[key])
+	-- Target side: the reverse effect towards the Cult, same value.
+	for _, key in ipairs(group.factions) do
+		local target = cm:get_faction(key)
+		if target and not target:is_null_interface() then
+			cm:remove_effect_bundle(group.reverse_bundle, key)
+			if values[key] > 0 and not target:is_dead() then
+				local reverse = cm:create_new_custom_effect_bundle(group.reverse_bundle)
+				reverse:add_effect(group.reverse_effect, SEDUCTION.scope, values[key])
 				reverse:set_duration(0)
-				cm:apply_custom_effect_bundle_to_faction(reverse, hef)
+				cm:apply_custom_effect_bundle_to_faction(reverse, target)
 			end
 		end
 	end
-	cm:set_saved_value(SEDUCTION.saved, state)
-	log("Gilded Invitations (" .. reason .. "): " .. (researched and "" or "not researched, ")
-		.. (#shown > 0 and table.concat(shown, ", ") or "no High Elf relations"))
+	cm:set_saved_value(group.saved, state)
+	log(group.name .. " (" .. reason .. "): " .. (researched and "" or "not researched, ")
+		.. (#shown > 0 and table.concat(shown, ", ") or "no relations"))
 end
 
-local function seduction_safe(label, fn)
-	local ok, err = pcall(fn)
-	if not ok then
-		log("ERROR in Gilded Invitations (" .. label .. "): " .. tostring(err))
+local function seduction_refresh(cult, reason)
+	for _, group in ipairs(SEDUCTION_GROUPS) do
+		local ok, err = pcall(seduction_refresh_group, cult, group, reason)
+		if not ok then
+			log("ERROR in " .. group.name .. " (" .. reason .. "): " .. tostring(err))
+		end
 	end
 end
 
@@ -1177,21 +1208,18 @@ core:add_listener("druchii_tech_seduction_turn", "FactionTurnStart",
 		return context:faction():name() == SEDUCTION_FACTION
 	end,
 	function(context)
-		seduction_safe("turn start", function()
-			seduction_refresh(context:faction(), "turn start")
-		end)
+		seduction_refresh(context:faction(), "turn start")
 	end, true)
 
 core:add_listener("druchii_tech_seduction_research", "ResearchCompleted",
 	function(context)
-		return context:technology() == SEDUCTION_TECH and context:faction():name() == SEDUCTION_FACTION
+		local tech = context:technology()
+		return (tech == SEDUCTION_TECH or tech == SEDUCTION_GROUPS[2].tech) and context:faction():name() == SEDUCTION_FACTION
 	end,
 	function(context)
-		seduction_safe("research", function()
-			local faction = context:faction()
-			cm:set_saved_value("druchii_tech_" .. SEDUCTION_TECH .. "_" .. faction:name(), true)
-			seduction_refresh(faction, "research")
-		end)
+		local faction = context:faction()
+		cm:set_saved_value("druchii_tech_" .. context:technology() .. "_" .. faction:name(), true)
+		seduction_refresh(faction, "research")
 	end, true)
 
 -- The Cult's Bloodwrack Visions (druchii_tech_cult_def_2_3_3, author 2026-12-16): at the human Cult's turn start,
@@ -1444,12 +1472,23 @@ local function popup_hide(id)
 	end
 end
 
-local function popup_dialog(entry)
+-- 2026-12-16 (author: the popup came back every turn, ticked or not): the tick is now tracked from its own clicks (its
+-- state name wasn't "selected" when ticked), the two popups queue (they shared one box), and each shows at most once per
+-- campaign (saved value), so the TEST script's per-turn research can't bring it back.
+local popup_queue, popup_open, popup_ticked = {}, false, false
+
+local function popup_next()
+	if popup_open or #popup_queue == 0 then
+		return
+	end
+	local entry = table.remove(popup_queue, 1)
+	popup_open, popup_ticked = true, false
 	local box = core:get_or_create_component(POPUP.box, "ui/common ui/dialogue_box")
 	box:SetVisible(true)
 	box:LockPriority()
 	box:RegisterTopMost()
-	local text = common.get_localised_string(entry.text)
+	-- the leading blank line is top padding: without it the text sits flush against the box's top edge
+	local text = "\n" .. common.get_localised_string(entry.text)
 	find_uicomponent(box, "DY_text"):SetStateText(text, entry.text)
 	for _, group in ipairs({ "both_group", "purchase_options" }) do
 		local uic = find_uicomponent(box, group)
@@ -1464,28 +1503,33 @@ local function popup_dialog(entry)
 	tick:MoveTo(x + 30, y + h - 62)
 	tick:SetState("active")
 	tick:SetTooltipText(common.get_localised_string(POPUP.checkbox), true)
+	core:add_listener("druchii_tech_climate_popup_tick", "ComponentLClickUp",
+		function(context) return context.string == POPUP.tick end,
+		function()
+			popup_ticked = not popup_ticked
+		end, true)
 	core:add_listener("druchii_tech_climate_popup_ok", "ComponentLClickUp",
 		function(context)
 			return context.string == "button_tick" and uicomponent_descended_from(UIComponent(context.component), POPUP.box)
 		end,
 		function()
 			local ok, err = pcall(function()
+				core:remove_listener("druchii_tech_climate_popup_tick")
 				local uic = find_uicomponent(core:get_ui_root(), POPUP.box)
-				local ticked = false
 				if uic then
-					local cb = find_uicomponent(uic, POPUP.tick)
-					ticked = cb ~= false and cb ~= nil and string.find(cb:CurrentState(), "selected", 1, true) ~= nil
 					uic:UnLockPriority()
 					uic:Destroy()
 				end
-				if ticked then
+				if popup_ticked then
 					popup_hide(entry.id)
 				end
-				log("Climate popup " .. entry.id .. " closed" .. (ticked and ", do not show again" or ""))
+				log("Climate popup " .. entry.id .. " closed" .. (popup_ticked and ", do not show again" or ""))
 			end)
 			if not ok then
 				log("ERROR closing climate popup: " .. tostring(err))
 			end
+			popup_open = false
+			cm:callback(function() pcall(popup_next) end, 0.3)
 		end, false)
 end
 
@@ -1497,13 +1541,20 @@ core:add_listener("druchii_tech_climate_popup_research", "ResearchCompleted",
 	function(context)
 		local entry = CLIMATE_POPUPS[context:technology()]
 		local ok, err = pcall(function()
+			local saved = "druchii_tech_popup_shown_" .. entry.id
+			if cm:get_saved_value(saved) then
+				return
+			end
+			cm:set_saved_value(saved, true)
 			if cm:get_local_faction_name(true) ~= POPUP.faction or popup_hidden(entry.id) then
 				return
 			end
+			popup_queue[#popup_queue + 1] = entry
 			cm:callback(function()
-				local shown = pcall(popup_dialog, entry)
+				local shown, err2 = pcall(popup_next)
 				if not shown then
-					log("Climate popup " .. entry.id .. ": dialog failed, event message instead")
+					popup_open = false
+					log("Climate popup " .. entry.id .. ": dialog failed (" .. tostring(err2) .. "), event message instead")
 					cm:show_message_event(POPUP.faction, POPUP.title, POPUP.title, entry.text, false, 703)
 				end
 			end, 0.5)

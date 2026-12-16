@@ -388,6 +388,16 @@ core:add_listener("druchii_cult_rite_performed", "RitualCompletedEvent",
 			log("Sacrifice to Slaanesh performed")
 			cm:set_saved_value("druchii_cult_rites_performed", (cm:get_saved_value("druchii_cult_rites_performed") or 0) + 1)
 			rite_step("gift", function() give_rite_gift(faction) end)
+			-- Night of a Thousand Pleasures (the Cult's tech, 2026-12-16): +1 to the Chaos Warriors and Daemon Prince
+			-- caps for each rite performed after the research (druchii_cult_recruitment.lua section 5d)
+			rite_step("night caps", function()
+				if faction:has_technology("druchii_tech_cult_def_3_3_3") then
+					local count = (cm:get_saved_value("druchii_cult_night_rites") or 0) + 1
+					cm:set_saved_value("druchii_cult_night_rites", count)
+					log("Night of a Thousand Pleasures: rite " .. count)
+					update_den_caps()
+				end
+			end)
 		end, 0.5)
 	end, true)
 
@@ -1033,5 +1043,174 @@ cm:add_pre_first_tick_callback(function()
 	end)
 	if not ok then
 		log("ERROR in the victory config change: " .. tostring(err))
+	end
+end)
+
+---------------------------------------------------------------------------
+-- 17. The Cult's victory conditions (author 2026-12-16)
+---------------------------------------------------------------------------
+-- Short victory, every campaign: CA's objectives ask for CA's Daemonettes (rank 6) and CA's Sorceresses (rank 10;
+-- long: rank 20). The Cult recruits its own Daemonette copy and its own Slaanesh Sorceresses, so extra listeners count
+-- those on the same objectives (CA's helper keeps one counted-agents list per objective: nobody counts twice).
+-- Long victory, new campaigns only (missions are issued on a new game's first tick): the Shrine of Widowmaker
+-- landmark -> the Dark Library of Hoeth (the Dark Elf tier 4 landmark at the White Tower of Hoeth; its tier 5 upgrade
+-- counts too), the Sword of Khaine -> own Itza with 100 Slaanesh corruption there, and (author 2026-12-16) control of
+-- Nagarythe -> control of Gaean Vale (CA's own region objective, checked by the game). CA's two Khaine listeners are
+-- removed in those campaigns; older campaigns keep CA's long objectives as they were issued.
+local VICTORY = {
+	long_v2 = "druchii_cult_victory_long_v2",            -- saved: this campaign was issued the Cult's long objectives
+	short_mission = "wh_main_short_victory",
+	long_mission = "wh_main_long_victory",
+	daemonettes = { "druchii_cult_sla_inf_daemonette_0" },
+	sorceresses = { "druchii_cult_sorceress_slaanesh" },
+	hoeth_key = "druchii_cult_victory_hoeth_long",
+	hoeth_region = "wh3_main_combi_region_white_tower_of_hoeth",
+	hoeth_buildings = { wh2_main_special_tower_of_hoeth_1_def = true, wh2_main_special_tower_of_hoeth_2_def = true },
+	itza_key = "druchii_cult_victory_itza_long",
+	itza_region = "wh3_main_combi_region_itza",
+	corruption = "wh3_main_corruption_slaanesh",
+	corruption_needed = 100,
+	ca_landmark_key = "wh3_dlc29_def_morathi_construct_landmark_long",
+	ca_province = "wh3_main_combi_province_nagarythe",
+	gaean_vale_region = "wh3_main_combi_region_gaean_vale",
+	gaean_vale_key = "druchii_cult_victory_gaean_vale_long",
+	ca_sword_key = "wh3_dlc29_def_morathi_acquire_sword_of_khaine_long",
+	ca_listeners = { "IEVictoryConditionDefMorathiBuildLandmarkLong", "IEVictoryConditionDefMorathiGainSwordOfKhaineLong" },
+}
+
+-- 2026-12-16: the first version (table.concat + string.find over the conditions, a new objectives table) crashed the
+-- game natively in this function twice (Warhammer3.exe+0x2453d7f). This one only compares strings and edits CA's
+-- objective tables in place, with a log line per step.
+local function victory_long_objectives(long)
+	local swapped = 0
+	local wanted = {
+		["script_key " .. VICTORY.ca_landmark_key] = VICTORY.hoeth_key,
+		["script_key " .. VICTORY.ca_sword_key] = VICTORY.itza_key,
+	}
+	local objectives = long.objectives
+	for i = 1, #objectives do
+		local objective = objectives[i]
+		local conditions = type(objective) == "table" and objective.conditions
+		local first = type(conditions) == "table" and conditions[1]
+		log("victory step: objective " .. i .. ": " .. tostring(objective and objective.type) .. " / " .. tostring(first))
+		local new_key = type(first) == "string" and wanted[first]
+		if first == "province " .. VICTORY.ca_province then
+			-- 2026-12-16 (author): Nagarythe (the whole province) -> the settlement of Gaean Vale
+			objective.type = "CONTROL_N_REGIONS_FROM"
+			objective.conditions = { "region " .. VICTORY.gaean_vale_region, "total 1",
+				"override_text mission_text_text_" .. VICTORY.gaean_vale_key }
+			swapped = swapped + 1
+			log("victory step: objective " .. i .. " -> " .. VICTORY.gaean_vale_region)
+		elseif new_key then
+			objective.conditions = { "script_key " .. new_key, "override_text mission_text_text_" .. new_key }
+			swapped = swapped + 1
+			log("victory step: objective " .. i .. " -> " .. new_key)
+		end
+	end
+	return swapped
+end
+
+-- Done objectives stay done (as CA's landmark objectives).
+local function victory_complete(script_key, region)
+	if cm:get_saved_value("druchii_cult_victory_done_" .. script_key) then
+		return
+	end
+	cm:set_saved_value("druchii_cult_victory_done_" .. script_key, true)
+	cm:set_scripted_mission_entity_completion_states(VICTORY.long_mission, script_key, { { region, true } })
+	cm:complete_scripted_mission_objective(FACTION_KEY, VICTORY.long_mission, script_key, true)
+	log("victory: long objective " .. script_key .. " completed")
+end
+
+local function victory_check_long()
+	if not cm:get_saved_value(VICTORY.long_v2) then
+		return
+	end
+	local hoeth = cm:get_region(VICTORY.hoeth_region)
+	if hoeth and not hoeth:is_null_interface() and not hoeth:is_abandoned() and hoeth:owning_faction():name() == FACTION_KEY then
+		for building in pairs(VICTORY.hoeth_buildings) do
+			if cm:region_has_building(hoeth, building) then
+				victory_complete(VICTORY.hoeth_key, hoeth)
+				break
+			end
+		end
+	end
+	local itza = cm:get_region(VICTORY.itza_region)
+	if itza and not itza:is_null_interface() and not itza:is_abandoned() and itza:owning_faction():name() == FACTION_KEY
+		and (cm:get_corruption_value_in_region(itza, VICTORY.corruption) or 0) >= VICTORY.corruption_needed then
+		victory_complete(VICTORY.itza_key, itza)
+	end
+end
+
+local function victory_add_listeners(faction_key)
+	local helpers = victory_objectives_scripted_listeners
+	helpers.add_listener_SCRIPTED_RANKUP_N_UNITS("DruchiiCultVictoryRankupUnitsShort", VICTORY.short_mission,
+		"wh3_dlc29_def_morathi_rankup_units_short", faction_key, VICTORY.daemonettes, 6)
+	helpers.add_listener_SCRIPTED_RANK_UP_AGENTS("DruchiiCultVictoryRankupAgentsShort", VICTORY.short_mission,
+		"wh3_dlc29_def_morathi_rankup_heroes_short", faction_key, VICTORY.sorceresses, 10, 2)
+	helpers.add_listener_SCRIPTED_RANK_UP_AGENTS("DruchiiCultVictoryRankupAgentsLong", VICTORY.long_mission,
+		"wh3_dlc29_def_morathi_rankup_heroes_long", faction_key, VICTORY.sorceresses, 20, 4)
+	if not cm:get_saved_value(VICTORY.long_v2) then
+		return
+	end
+	for _, name in ipairs(VICTORY.ca_listeners) do
+		core:remove_listener(name)
+	end
+	cm:set_scripted_mission_entity_completion_states(VICTORY.long_mission, VICTORY.hoeth_key,
+		{ { cm:get_region(VICTORY.hoeth_region), cm:get_saved_value("druchii_cult_victory_done_" .. VICTORY.hoeth_key) == true } })
+	cm:set_scripted_mission_entity_completion_states(VICTORY.long_mission, VICTORY.itza_key,
+		{ { cm:get_region(VICTORY.itza_region), cm:get_saved_value("druchii_cult_victory_done_" .. VICTORY.itza_key) == true } })
+	core:add_listener("DruchiiCultVictoryLongTurn", "FactionTurnStart",
+		function(context) return context:faction():name() == faction_key end,
+		function() pcall(victory_check_long) end, true)
+	core:add_listener("DruchiiCultVictoryLongBuilding", "BuildingCompleted",
+		function(context)
+			local ok, yes = pcall(function()
+				return context:building():faction():name() == faction_key and VICTORY.hoeth_buildings[context:building():name()] == true
+			end)
+			return ok and yes
+		end,
+		function() cm:callback(function() pcall(victory_check_long) end, 0.2) end, true)
+	core:add_listener("DruchiiCultVictoryLongRegion", "RegionFactionChangeEvent",
+		function(context)
+			local name = context:region():name()
+			return name == VICTORY.hoeth_region or name == VICTORY.itza_region
+		end,
+		function() cm:callback(function() pcall(victory_check_long) end, 0.2) end, true)
+	log("victory: Cult long objectives (Dark Library of Hoeth, Itza) active")
+end
+
+cm:add_pre_first_tick_callback(function()
+	log("victory step: long objectives callback entered")   -- step logs (2026-12-16 crash right after the Purveyor line)
+	local ok, err = pcall(function()
+		local config = _victory_objectives_ie and _victory_objectives_ie.config
+		local own = config and config.factions and config.factions[FACTION_KEY]
+		local new_game = cm:is_new_game()
+		log("victory step: new game " .. tostring(new_game) .. ", long config " .. tostring(own and own.long ~= nil))
+		if new_game and own and own.long and is_table(own.long.objectives) then
+			local swapped = victory_long_objectives(own.long)
+			if swapped >= 2 then
+				cm:set_saved_value(VICTORY.long_v2, true)
+			end
+			log("victory config: Cult long objectives swapped: " .. swapped .. " of 3")
+		end
+		local listeners = _victory_objectives_ie and _victory_objectives_ie.listeners
+		local original = listeners and listeners[FACTION_KEY]
+		if original then
+			log("victory step: CA's Cult victory listeners wrapped")
+			listeners[FACTION_KEY] = function(faction_key)
+				log("victory step: CA's Cult victory listeners called")
+				original(faction_key)
+				log("victory step: CA's listeners added, adding the Cult's")
+				local ok2, err2 = pcall(victory_add_listeners, faction_key)
+				if not ok2 then
+					log("ERROR in the Cult's victory listeners: " .. tostring(err2))
+				end
+			end
+		else
+			log("victory: CA's Cult victory listeners not found, nothing added")
+		end
+	end)
+	if not ok then
+		log("ERROR in the Cult's victory change: " .. tostring(err))
 	end
 end)

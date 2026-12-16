@@ -1055,3 +1055,52 @@ User mods Total War: Warhammer III with RPFM.
   Climate popups: human Cult, on researching The Verdant Covens or Empire of Pleasure, CA's dialogue_box with a
   checkbox_toggle ("Do not show this again", remembered in druchii_tech_tree_popups.txt next to the logs); falls back to
   an event message. Tech-Tree and Cult packs rebuilt and installed.
+
+- 2026-12-16 (climate popup padding): the author saw the climate popup in game via TEST; its text sat flush with the
+  top edge, so the popup text now starts with a blank line (druchii_tech_tree.lua popup_dialog). Tech-Tree pack rebuilt
+  and installed. Era 5 (Dark Elf and Cult) stays locked until at least update 9.1.
+
+- 2026-12-16 (Cult Era 4, second pass, untested): Converts of the Battlefield + Depraved Cultists upkeep -15%;
+  Mistresses of the Convent -> Riders of Excess (Cold One Knights, Chaos Knights of Slaanesh, Pleasureseekers: charge,
+  melee attack, melee defence, recruit rank); Palaces of Indulgence: own Pleasure Cult building set and cost effect
+  (CA's line named the Cult of Khaine); Sorcerous Supremacy: miscast and per-spell cooldown for the Sorceresses and
+  Morathi (new builder kind 'set_ability', force bundle via MOUNT_TECHS) and Gate of Slaanesh +1 use (junction in
+  cult_gates.py: Characters and Morathi packs); Night of a Thousand Pleasures: +1 Chaos Warriors / Daemon Prince cap per
+  rite after research (Cult pack: druchii_cult_night_caps, druchii_cult_night_rites); Endless Debauchery replaced on
+  CA's node: rite cooldown -5 (ritual junction in the Cult pack), Daemonette/Exalted caps x2 (update_den_caps);
+  Morathi's Favour: Gilded Invitations' corruption relations for 23 Dark Elf factions (SEDUCTION_GROUPS). Tech-Tree,
+  Cult, Cult-Characters, Morathi and TEST packs rebuilt and installed.
+
+- 2026-12-16 (untested): Morathi added to Mantles of the Coven's Shadows Supreme set (cult_aura_shadow_supreme). The
+  Slavemaster's own Whiplash! (druchii_cult_character_abilities_slaver_whiplash, copied for the Dark Elf Slavemaster by
+  slavemaster_vanilla.py), every bonus halved; Hunter's Trap level details ranks 4/7/10. Tech-Tree, Cult-Characters and
+  Units packs rebuilt and installed.
+
+- 2026-12-16 (untested): Chosen of the Dark Prince removed (Cult node collided with CA's Endless Debauchery). Seductive
+  Diplomacy: Morathi (wh2_main_def_morathi) in PUPILS_SUBTYPES. Kouran: Iron Rule rank 5, Only the Strongest rank 9.
+  Cult victory (druchii_cult_events.lua section 17): extra short/long listeners for the Cult's Daemonette copy and
+  Slaanesh Sorceresses; new campaigns get long objectives druchii_cult_victory_hoeth_long (Dark Library of Hoeth) and
+  druchii_cult_victory_itza_long (own Itza, 100 Slaanesh corruption), CA's two Khaine listeners removed there.
+  Tech-Tree, Cult and Kouran packs rebuilt and installed.
+
+- 2026-12-16 (untested): NEW pack Druchii_Dilemmas_MOD (build_dilemmas.py + dilemmas.lua). 18 of CA's WH2 Dark Elf
+  loyalty dilemmas (generate off, never triggered in WH3) copied to druchii_dilemma_* keys with CA's choices and
+  payloads (loyalty kept), no CND conditions; triggered by script for human Dark Elf factions, turn 10 then every 12
+  (never on a Hanil-Khar or Decrees turn), at a random non-leader Lord with an army; no repeats until the pool is used.
+  Pools: All Along the Watchtowers only Naggarond, Har Ganeth, Hag Graef; Black Council (negative) not Naggarond or
+  the Cult; Black Dragon Egg and Sorcerer Delinquent not Naggarond (Malekith himself); Blessing of Khaine not the Cult;
+  Insurgents only Naggarond; Price of Treachery, A Tribute, Assassin!, The Alchemist, The Audience, Curse of Kurnous,
+  The Dagger, The Hermit, The Relic, The Statue, The Traitors, Wrongly Accused? for all. Cult text variants (_cult):
+  Black Dragon Egg and Sorcerer Delinquent (Malekith as Morathi's son), Wrongly Accused? (the Cult's court). Left out:
+  Contest of Claws, Dark Crag, Stitch-Up, Sunless Seas, The Purge, positive Black Council (Naggarond's Decrees do it),
+  The Beastmaster. TEST step 11: dilemmas from turn 2, one per turn. Dilemmas and TEST packs built and installed.
+
+- 2026-12-16 **CRASH 12** (new Cult campaign, loading screen, `Warhammer3.exe+0x2453d7f`, 2 dumps): inside the Cult's
+  pre-first-tick long-victory swap (victory_long_objectives: table.concat + string.find over CA's objective conditions,
+  a new objectives table). Rewritten to compare strings only and edit CA's objective tables in place: fixed (author).
+- 2026-12-16 (untested): climate popups once per campaign + queued + tick tracked by clicks (Tech-Tree script). Cult
+  long victory Nagarythe -> Gaean Vale (CONTROL_N_REGIONS_FROM, loc mission_text_text_druchii_cult_victory_gaean_vale_long).
+  Hanil-Khar: Cult excluded (vassal tribute, fleet tribute, plunder share). Techs: Perfect Excess + brides_ward 6;
+  Supreme Indulgence + wh_main_faction_xp_increase_generals 2; The Velvet Shades + ambush attack success 10;
+  Daemonic Hosts + druchii_tech_effect_cult_possession_upgrade (Cult pack: druchii_cult_unit_abilities_possession_upgraded,
+  set druchii_cult_set_possession, disable/enable junctions). Tech-Tree, Cult, Hanil-Khar packs built and installed.
