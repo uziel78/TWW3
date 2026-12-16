@@ -17,6 +17,11 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   Continue. New-campaign first-tick callbacks run before every-load ones.
   Giving ancillaries (`cm:force_add_ancillary`, 16 items/followers) to a lord in a turn-1 load where another
   character was killed likely did it too (Faction_Dark_Elves CRASH 11, same address `+0x1cba448`; fix untested).
+- **Don't copy a CA incident that CA sends with a target and send it without one.** A target-less copy of CA's Minor
+  Cult intro (`wh3_main_minor_cult_intro`, region-targeted, `ui_image` minor_cult) crashed the game whenever its World
+  Events entry was hovered or opened (`Warhammer3.exe+0x1eb7d2c`, null read at 0x8; Faction_Dark_Elves CRASH 13). For a
+  plain script popup copy `wh2_main_incident_intercontinental_diplomacy` (no option rows, no payload,
+  `cm:trigger_incident`). A World Events tooltip crash can sit in any entry: list the entries and remove suspects.
 - **`cm:apply_dilemma_diplomatic_bonus` from a `FactionTurnStart` callback crashed** (with an ally
   and a vassal present). Use data instead: a `diplomatic_mod` effect in a bundle.
 - **Encamp (`SET_CAMP`) for Dark Elf armies crashes natively**, however it is granted.

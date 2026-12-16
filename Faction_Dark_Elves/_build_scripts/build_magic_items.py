@@ -20,7 +20,7 @@ Items:
   Effects (v2): an aura from the unit that carries it (leadership +15, physical resistance +10%, 60 m) and Unbreakable
   for that unit. Large lore popup: Malekith's loyalists in Nagarythe kept it for his return.
   Not for the Cult (2026-12-14, author): Cloak of Hag Graef and Armour of Living Death use an own faction set (Dark
-  Elves minus the Cult of Pleasure), so the Cult never gets them.
+  Elves minus the Cult of Pleasure), so the Cult never gets them. The Banner of Nagarythe too (2026-12-16).
   The Cult's replacement (2026-12-14, author): a new Soulstone (arcane item, Cult only, miscast base chance -35%). The
   Rod of Command is already the Cult's (build_cult.py section 26).
   More Cult-only pieces (2026-12-14, author): Demon Dagger (weapon: Spirit Leech + Inevitable End attacks) and the
@@ -264,6 +264,9 @@ for _r in table(db, 'ancillaries_tables'):
         assert _r['faction_set'] == 'anc_set_exclusive_dark_elves', _r
         add('ancillaries_tables', **dict(_r, faction_set=NOT_CULT_SET))
 assert sum(r['key'] in NOT_CULT_ITEMS for r in out_tables['ancillaries_tables']) == 2
+# The Banner of Nagarythe too (author 2026-12-16): Malekith's loyalists' banner is no item for the Cult.
+_banner_row = next(r for r in out_tables['ancillaries_tables'] if r['key'] == BANNER)
+_banner_row['faction_set'] = NOT_CULT_SET
 
 # --------------------------------------------------------------------------
 # The Cult's replacement (author 2026-12-14). (The Rod of Command was also asked for: it is already the Cult's since

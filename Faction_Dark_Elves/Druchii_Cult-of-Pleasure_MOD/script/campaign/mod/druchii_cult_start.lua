@@ -531,6 +531,15 @@ end
 -- The Cult's starting diplomacy (was inline in the first tick until 2026-12-03).
 local function start_diplomacy(when)
 	log("start diplomacy (" .. when .. ")")
+	-- 2026-12-16 crash fix: opening the "Military Alliance with Seducers of Slaanesh" message that force_alliance
+	-- posts at the first tick crashed the game (Warhammer3.exe+0x1eb7d2c). The diplomacy messages are switched off
+	-- while the treaties are made and back on a moment later, as CA's scripts do around scripted treaties
+	-- (disable_event_feed_events on wh_event_category_diplomacy).
+	cm:disable_event_feed_events(true, "wh_event_category_diplomacy", "", "")
+	cm:callback(function()
+		cm:disable_event_feed_events(false, "wh_event_category_diplomacy", "", "")
+		log("diplomacy messages switched back on")
+	end, 2)
 	local ok, err
 	-- Start allied with N'Kari (Seducers of Slaanesh): peace first, then a military alliance,
 	-- the way CA's Chaos invasion episode allies factions.
@@ -589,6 +598,20 @@ cm:add_first_tick_callback_new(function()
 	if cm:get_campaign_name() ~= "main_warhammer" then
 		return
 	end
+	-- 2026-12-16 crash fix (CRASH 13, Warhammer3.exe+0x1eb7d2c): opening the turn-1 "hero recruited" messages of the
+	-- heroes made here (Druchii Anointed, Sorceress, Coven Assassin, the Cult of Excess's Sorceress, who is embedded
+	-- in Arathar's army right after) crashed the game. Character and agent messages are off during this set-up and
+	-- back on a moment later, as CA's scripts do around their own spawns (wh_event_category_character / _agent).
+	-- Province messages too: the Quintex building swap's "Demolition complete" (a dismantled slot rebuilt at once).
+	cm:disable_event_feed_events(true, "wh_event_category_character", "", "")
+	cm:disable_event_feed_events(true, "wh_event_category_agent", "", "")
+	cm:disable_event_feed_events(true, "wh_event_category_provinces", "", "")
+	cm:callback(function()
+		cm:disable_event_feed_events(false, "wh_event_category_character", "", "")
+		cm:disable_event_feed_events(false, "wh_event_category_agent", "", "")
+		cm:disable_event_feed_events(false, "wh_event_category_provinces", "", "")
+		log("character, agent and province messages switched back on")
+	end, 2)
 	local ok, err = pcall(function()
 		local faction = cm:get_faction(FACTION_KEY)
 		if not faction or faction:is_null_interface() or faction:is_dead() then
@@ -672,52 +695,31 @@ cm:add_first_tick_callback_new(function()
 	spawn_starting_heroes()
 end)
 
--- Cult of Pleasure Minor Cult in Ghrond (author 2026-11-30): on a new campaign, CA's Minor Cult "Cult of Pleasure"
--- is placed in Ghrond with CA's own call (spawn_minor_cult, wh3_campaign_minor_cults.lua: building, +10 Slaanesh
--- corruption, and it counts as used, so CA never spawns a second one), and the Cult gets its own event (builder section 39). Only the region is touched (no characters), a moment
--- after the first tick so CA's Minor Cult setup has run. Nothing happens if the Minor Cults aren't there.
-local function seed_ghrond_minor_cult()
-	local REGION = "wh3_main_combi_region_ghrond"
-	local CULT_KEY = "mc_cult_of_pleasure"
-	local MC_FACTION = "wh3_main_rogue_minor_cults"
-	if type(MINOR_CULT_LIST) ~= "table" or type(spawn_minor_cult) ~= "function" or type(MINOR_CULT_REGIONS) ~= "table" then
-		log("Ghrond Minor Cult: CA's Minor Cults not loaded, skipped")
+local SLAANESH_CORRUPTION_KEY = "wh3_main_corruption_slaanesh"
+-- The Faithful of Ghrond (author 2026-11-30, reworked 2026-12-16): on a new campaign the Slaanesh corruption of
+-- Ghrond's province is raised to GHROND_CORRUPTION (CA's change_corruption_in_province_by, "events" factor) and the
+-- Cult gets a popup (builder section 39). Until 2026-12-16 CA's Minor Cult "Cult of Pleasure" was placed in Ghrond
+-- with a target-less copy of CA's Minor Cult intro, whose World Events entry crashed the game when hovered (CRASH 13).
+local GHROND_REGION = "wh3_main_combi_region_ghrond"
+local GHROND_CORRUPTION = 60
+local GHROND_INCIDENT = "druchii_cult_incident_ghrond_minor_cult"
+
+local function seed_ghrond_corruption()
+	local region = cm:get_region(GHROND_REGION)
+	if not region or region:is_null_interface() then
+		log("Faithful of Ghrond: no region " .. GHROND_REGION .. ", skipped")
 		return
 	end
-	local region = cm:get_region(REGION)
-	if not region or region:is_null_interface() or region:is_abandoned() then
-		log("Ghrond Minor Cult: Ghrond not found or razed, skipped")
-		return
+	local current = cm:get_corruption_value_in_region(region, SLAANESH_CORRUPTION_KEY) or 0
+	if current < GHROND_CORRUPTION then
+		cm:change_corruption_in_province_by(region:province_name(), SLAANESH_CORRUPTION_KEY, GHROND_CORRUPTION - current, "events")
 	end
-	if MINOR_CULT_REGIONS[REGION] then
-		log("Ghrond Minor Cult: Ghrond already has " .. tostring(MINOR_CULT_REGIONS[REGION]) .. ", skipped")
-		return
+	log("Faithful of Ghrond: Slaanesh corruption in " .. region:province_name() .. " " .. tostring(current) .. " -> "
+		.. tostring(cm:get_corruption_value_in_region(region, SLAANESH_CORRUPTION_KEY)))
+	if faction_is_human(FACTION_KEY) then
+		cm:trigger_incident(FACTION_KEY, GHROND_INCIDENT, true)
+		log("Faithful of Ghrond: popup sent")
 	end
-	local mcf = cm:get_faction(MC_FACTION)
-	if not mcf or mcf:is_null_interface() then
-		log("Ghrond Minor Cult: no Minor Cults faction, skipped")
-		return
-	end
-	for i = 1, #MINOR_CULT_LIST do
-		local entry = MINOR_CULT_LIST[i]
-		if entry.key == CULT_KEY then
-			if not entry.cult or entry.cult.saved_data.status ~= 0 then
-				log("Ghrond Minor Cult: Cult of Pleasure not available (status " .. tostring(entry.cult and entry.cult.saved_data.status) .. ")")
-				return
-			end
-			local spawned, info = spawn_minor_cult(REGION, i)
-			log("Ghrond Minor Cult: " .. tostring(spawned) .. " - " .. tostring(info))
-			if not spawned then
-				return
-			end
-			-- v54: v53 crashed the game after this point (author's test). v53 also revealed the slot to the Cult
-			-- (CA only ever reveals a Minor Cult to the region's owner) and aimed the event at Ghrond, a region the
-			-- Cult can't see yet; both removed. The event now has no target, as the Cult's other events.
-			cm:trigger_incident(FACTION_KEY, "druchii_cult_incident_ghrond_minor_cult", true)
-			return
-		end
-	end
-	log("Ghrond Minor Cult: " .. CULT_KEY .. " not in CA's list, skipped")
 end
 
 cm:add_first_tick_callback_new(function()
@@ -725,11 +727,11 @@ cm:add_first_tick_callback_new(function()
 		return
 	end
 	cm:callback(function()
-		local ok, err = pcall(seed_ghrond_minor_cult)
+		local ok, err = pcall(seed_ghrond_corruption)
 		if not ok then
-			log("ERROR on first tick (Ghrond Minor Cult): " .. tostring(err))
+			log("ERROR on first tick (Faithful of Ghrond): " .. tostring(err))
 		end
-	end, 4)   -- v54: after grant_pact_allegiance switches event messages back on (1 s + 2 s)
+	end, 4)   -- after the set-up's messages are switched back on (pact incidents 1 s + 2 s)
 end)
 
 ---------------------------------------------------------------------------

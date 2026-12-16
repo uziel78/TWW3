@@ -108,6 +108,16 @@ local function replace_sorceress(faction)
 				log("Slavemaster action points refilled")
 			end, 0.2)
 		end, false)
+	-- 2026-12-16 (CRASH 13, Warhammer3.exe+0x1eb7d2c): another faction's turn-1 "hero recruited" World Event for a
+	-- script-made hero crashed the game when hovered or clicked. Character and agent messages are off while the
+	-- Slavemaster replaces the Sorceress and back on a moment later, as CA's scripts do around their spawns.
+	cm:disable_event_feed_events(true, "wh_event_category_character", "", "")
+	cm:disable_event_feed_events(true, "wh_event_category_agent", "", "")
+	cm:callback(function()
+		cm:disable_event_feed_events(false, "wh_event_category_character", "", "")
+		cm:disable_event_feed_events(false, "wh_event_category_agent", "", "")
+		log("character and agent messages switched back on")
+	end, 2)
 	local slavemaster = cm:create_agent(FACTION_KEY, SLAVEMASTER_TYPE, SLAVEMASTER_SUBTYPE, sx, sy, true)
 	if not slavemaster then
 		log("ERROR: the Slavemaster could not be created at " .. sx .. ", " .. sy .. " (is Druchii_Units_MOD enabled?); Sorceress kept")

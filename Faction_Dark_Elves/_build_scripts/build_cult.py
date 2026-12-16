@@ -2107,23 +2107,20 @@ add('building_units_allowed_tables', building='druchii_cult_beasts_3', unit=ROYA
     key=new_key('druchii_cult_beasts_3' + ROYAL_HYDRA, _taken), conditions=0, faction='', enabled=False)
 
 # --------------------------------------------------------------------------
-# 39. Cult of Pleasure Minor Cult in Ghrond (user 2026-11-30): the Cult script (druchii_cult_start.lua) places
-#     CA's Minor Cult "Cult of Pleasure" in Ghrond on a new campaign and sends this event to the Cult. A copy of
-#     CA's Minor Cult intro event (its picture), with the author's text. v54: no target (GEN_TARGET_NONE, as the
-#     Cult's other events; v53 aimed it at Ghrond and the game crashed).
+# 39. The Faithful of Ghrond (user 2026-11-30; reworked 2026-12-16, author): on a new campaign the Cult script
+#     (druchii_cult_start.lua) raises the Slaanesh corruption of Ghrond's province to 60 and sends this popup to the
+#     Cult. Until 2026-12-16 it placed CA's Minor Cult "Cult of Pleasure" in Ghrond and sent a target-less copy of
+#     CA's region-targeted Minor Cult intro, which crashed the game when its World Events entry was hovered or opened
+#     (CRASH 13). Now the Har Ganeth popup's pattern: CA's intercontinental-diplomacy incident, no options, no payload.
 # --------------------------------------------------------------------------
 GHROND_CULT_INCIDENT = 'druchii_cult_incident_ghrond_minor_cult'
-_intro = next(r for r in table(db, 'incidents_tables') if r['key'] == 'wh3_main_minor_cult_intro')
-add('incidents_tables', **dict(_intro, key=GHROND_CULT_INCIDENT))
-for r in table(db, 'cdir_events_incident_option_junctions_tables'):
-    if r['incident_key'] == 'wh3_main_minor_cult_intro':
-        option = 'GEN_TARGET_NONE' if r['option_key'] == 'GEN_TARGET_MODEL' else r['option_key']
-        add('cdir_events_incident_option_junctions_tables', **dict(r, id=zlib.crc32((GHROND_CULT_INCIDENT + option).encode()) & 0x7fffffff,
-                                                                   incident_key=GHROND_CULT_INCIDENT, option_key=option))
+add('incidents_tables', **dict(incident_template, key=GHROND_CULT_INCIDENT))
 loc[f'incidents_localised_title_{GHROND_CULT_INCIDENT}'] = 'The Faithful of Ghrond'
 loc[f'incidents_localised_description_{GHROND_CULT_INCIDENT}'] = (
-    'Some of the followers you left in Ghrond have started their work in preparing for your return...')
-loc[f'incidents_button_text_{GHROND_CULT_INCIDENT}'] = ''
+    'Some of the followers you left in Ghrond have started their work in preparing for your return. Whispers, perfumes '
+    'and secret revels spread through the province, and the Dark Prince\'s taint runs deep in its streets.')
+loc[f'incidents_button_text_{GHROND_CULT_INCIDENT}'] = loc_vanilla.get(
+    'incidents_button_text_wh2_main_incident_intercontinental_diplomacy', 'Continue')
 
 # --------------------------------------------------------------------------
 # 41. Fixed faction caps of 6 (author 2026-12-08): Chaos Warriors of Slaanesh, Chaos Knights of Slaanesh, Cold One

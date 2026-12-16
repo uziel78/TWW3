@@ -105,6 +105,24 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-16 CRASH 13 (Warhammer3.exe+0x1eb7d2c, null +0x8): clicking the turn-1 "Military Alliance with Seducers of
+  Slaanesh" message in World Events (posted by force_alliance at the first tick, druchii_cult_start.lua
+  start_diplomacy). Fix: diplomacy messages switched off during the starting treaties, on again 2 s later (CA's
+  pattern). Still crashed: the author then clicked the turn-1 "hero recruited" World Event (the script-made heroes:
+  Druchii Anointed, Sorceress, Coven Assassin; the Excess Sorceress embedded right after creation). Fix 2: character +
+  agent message categories off during the first-tick set-up (druchii_cult_start.lua), on again 2 s later.
+  Needs a NEW campaign. Test 3 still crashed (same address) on merely hovering a World Event (tooltip). Fix 3: the
+  Naggarond mod's turn-1 Sorceress -> Slavemaster swap (custom subtype; Naggarond meets every Dark Elf faction on
+  turn 1, so its events show for the Cult) hides character/agent messages the same way. Still crashed, BEFORE any
+  battle, and also with the 2026-12-14 packs (so older); fine with only Mixu's mod (so ours). Turn-1 World Events:
+  Demolition complete, The Faithful of Ghrond, Path to Glory, Mission Issued. Fix 4: the Ghrond Minor Cult event
+  (druchii_cult_incident_ghrond_minor_cult, a target-less copy of CA's region-targeted wh3_main_minor_cult_intro)
+  is no longer sent; the Quintex swap's demolition message hidden (province category). Morathi sorcery change of
+  fix 3b reverted (unchanged since 11-27). Fix 5 (author): no Minor Cult in Ghrond any more; on a new campaign the
+  script raises Ghrond province's Slaanesh corruption to 60 and sends "The Faithful of Ghrond" as a plain popup
+  (Har Ganeth pattern: intercontinental-diplomacy template, no options, no payload). Fix 5 CONFIRMED on turn 1 by
+  the author (World Events hover no longer crashes); a few more turns being played.
+- 2026-12-16: Banner of Nagarythe moved to druchii_items_set_dark_elves_not_cult (no item for the Cult). UNTESTED.
 - 2026-12-16 (Cult landmarks 2): Cult versions in the landmark slots of Itza (The Desecrated Altar of the Old Ones:
   Slaanesh corruption, Winds reserve, Lizardmen relations down; growth/replenishment kept), the Black Pyramid (The
   Pyramid of Bound Souls: Winds reserve + starting Winds up; CA's agent/general XP and magic resistance kept) and

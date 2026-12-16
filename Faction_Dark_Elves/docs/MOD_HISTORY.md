@@ -1119,3 +1119,9 @@ User mods Total War: Warhammer III with RPFM.
 - 2026-12-16 Cult region landmarks (Zlatlan, Sorcerers' Islands: no landmark slot): build_cult.py REGION_LANDMARKS
   region bundles + set druchii_cult_set_coldblood_pens; Lua REGION_LANDMARKS / region_landmark_refresh (called from
   jungle_refresh), tier 3+ while the Cult owns the city. Untested.
+- 2026-12-16 Magic items: Banner of Nagarythe on the not-Cult faction set (build_magic_items.py).
+- 2026-12-16 CRASH 13: turn-1 Military Alliance message crash; start_diplomacy hides wh_event_category_diplomacy messages for 2 s.
+- 2026-12-16 CRASH 13 fix 2: first-tick set-up hides wh_event_category_character / _agent messages for 2 s (script-made heroes' recruited messages crashed on click).
+- 2026-12-16 CRASH 13 fix 3: naggarond_faction_mod.lua Slavemaster swap hides character/agent messages for 2 s.
+- 2026-12-16 CRASH 13 fix 4: Ghrond Minor Cult incident not sent (target-less copy of CA's region-targeted intro); first-tick set-up also hides province messages (Quintex demolition).
+- 2026-12-16 Ghrond: Minor Cult placement removed; new campaign sets Ghrond province Slaanesh corruption to 60 (seed_ghrond_corruption) with a plain popup (build_cult.py section 39 reworked).
