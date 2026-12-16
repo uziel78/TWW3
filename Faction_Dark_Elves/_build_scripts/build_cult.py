@@ -2507,25 +2507,118 @@ CULT_LANDMARKS = {
                  ('wh3_main_effect_winds_of_magic_pool_cap', 'building_to_force_in_region_and_adjacent_regions', 15.0),
                  ('wh_main_faction_political_diplomacy_mod', 'building_to_faction_own', 10.0),
                  ('wh_main_effect_public_order_base', _PP, 10.0)]),
+    # 2026-12-16 (author): the Fiery Pits of Sacrifice (Har Ganeth) and the Corrupted Flame of Asuryan get Cult
+    # versions too. Fiery Pits: CA's Executioner lines (the Cult has none) on the Coven Guard instead (not the Blade
+    # Maidens and Brides: the Rapture Pits in the same city already give theirs), Death Hag / Khainite Assassin rank to
+    # the Cultist / Coven Assassin, CA's corruption reduction to Slaanesh corruption; loot kept.
+    'wh2_main_special_har_ganeth_temple_of_khaine_1': dict(
+        key='druchii_cult_special_har_ganeth_pits_of_agony', name='The Pits of Exquisite Agony', icon=None,
+        lore=("The fires of Khaine's altar still burn, but the Cult has taught its victims to beg for them. The Coven "
+              "Guard are blooded at the pits' rim, and every offering is savoured to the last."),
+        effects=[('druchii_cult_effect_building_recruitment_cost_coven_guard', _PP, -30.0),
+                 ('druchii_cult_effect_building_upkeep_coven_guard', _FF, -5.0),
+                 ('druchii_cult_effect_building_unit_xp_levels_coven_guard', _PP, 4.0),
+                 ('wh3_main_effect_agent_recruitment_xp_sla_cultist', 'faction_to_province_own', 1.0),
+                 ('druchii_cult_effect_agent_recruitment_xp_coven_assassin', 'faction_to_province_own', 1.0),
+                 ('wh3_main_effect_corruption_slaanesh_buildings', 'region_to_province_own_unseen', 2.0),
+                 ('wh_main_effect_force_all_campaign_post_battle_loot_mod', 'faction_to_faction_own', 10.0)]),
+    # Corrupted Flame: Slaanesh corruption only (CA's seven kinds at +6 each), stronger; relations and order kept.
+    'wh2_main_special_shrine_of_asuryan_1_def': dict(
+        key='druchii_cult_special_shrine_of_asuryan_flame_of_excess', name='The Flame of Excess', icon=None,
+        lore=("Asuryan's flame burns pink and gold now, and its warmth is a caress. Pilgrims still come to the "
+              "shrine, though few of them remember why, and none of them want to leave."),
+        effects=[('wh2_main_faction_political_diplomacy_mod_dark_elves', _FS, 50.0),
+                 ('wh2_main_faction_political_diplomacy_mod_high_elves', _FS, 100.0),
+                 ('wh3_main_effect_corruption_slaanesh_buildings', 'region_to_province_own_unseen', 15.0),
+                 ('wh_main_effect_public_order_base', _PP, 5.0)]),
+    # 2026-12-16 (author's picks): Itza, the Black Pyramid and Nagashizzar, in place of the landmark Dark Elves build
+    # there (CA's shared "other cultures" ones). CA's general lines kept; vampiric corruption and the anti-Undead
+    # lines dropped.
+    'wh2_main_special_itza_emerald_pools': dict(
+        key='druchii_cult_special_itza_desecrated_altar', name='The Desecrated Altar of the Old Ones', icon=None,
+        lore=("Where the Slann once read the will of the Old Ones, the Cult reads the desires of the Dark Prince. The "
+              "altar's glyphs have been chiselled into new shapes, and the jungle itself sighs at night."),
+        effects=[('wh3_main_effect_corruption_slaanesh_buildings', 'region_to_province_own_unseen', 20.0),
+                 ('wh3_main_effect_winds_of_magic_pool_cap', 'faction_to_force_own', 15.0),
+                 ('wh2_main_faction_political_diplomacy_mod_lizardmen', _FS, -50.0),
+                 ('wh_main_effect_province_growth_building', 'faction_to_province_own', 10.0),
+                 ('wh_main_effect_force_all_campaign_replenishment_rate', 'faction_to_force_own', 5.0)]),
+    'wh2_main_special_pyramid_of_nagash_other': dict(
+        key='druchii_cult_special_pyramid_of_bound_souls', name='The Pyramid of Bound Souls', icon=None,
+        lore=("Nagash built his pyramid to drink the winds of death. The Cult's sorceresses have taught it a sweeter "
+              "thirst, and the souls bound within it now pour out their power at a mistress's whim."),
+        effects=[('wh3_main_effect_winds_of_magic_pool_cap', 'faction_to_force_own', 30.0),
+                 ('wh3_main_effect_winds_of_magic_buildings', 'faction_to_force_own', 5.0),
+                 ('wh_main_effect_agent_recruitment_xp_all_agents', 'faction_to_province_own', 3.0),
+                 ('wh_main_effect_force_stat_magic_resistance', 'faction_to_force_own', 10.0),
+                 ('wh_main_faction_xp_increase_generals', 'province_to_province_own_factionwide', 3.0),
+                 ('wh_main_faction_xp_increase_generals_hidden', 'faction_to_force_own', 3.0),
+                 ('wh3_main_effect_corruption_slaanesh_buildings', 'region_to_province_own_unseen', 10.0)]),
+    'wh2_dlc14_special_nagashizzar_other': dict(
+        key='druchii_cult_special_nagashizzar_cursed_pit_rites', name='The Rites of the Cursed Pit', icon=None,
+        lore=("Deep beneath Nagashizzar, where the Great Necromancer's warpstone fell, the Cult holds rites that "
+              "even Nagash never dared. What crawls out of the Cursed Pit afterwards is lovely, and hungry."),
+        effects=[('druchii_cult_effect_building_unit_xp_levels_spawn', 'province_to_province_own_factionwide', 2.0),
+                 ('druchii_cult_effect_recruitment_cost_daemonic', 'faction_to_force_own', -10.0),
+                 ('wh_main_effect_economy_gdp_subsistance', 'building_to_building_own', 200.0),
+                 ('wh3_main_effect_corruption_slaanesh_buildings', 'region_to_province_own_unseen', 10.0)]),
 }
+# Spawn of Slaanesh rank (CA's Darkshards rank effect on a Spawn set) and Daemonic recruitment cost (CA's Slaanesh
+# mortal-units cost effect, as the Temple of Desires uses it, on the Cult's Daemonic units) for the Cursed Pit.
+_eff_rows_all = {r['effect']: r for r in table(db, 'effects_tables')}
+_SPAWN_SET, _DAEMONIC_SET = 'druchii_cult_set_spawn', 'druchii_cult_set_daemonic'
+unit_set(_SPAWN_SET, [SPAWN])
+unit_set(_DAEMONIC_SET, sorted(DAEMONIC_UNITS))
+for _v, _c, _set, _txt in [
+        ('wh2_main_effect_tech_unit_xp_levels_def_darkshards', 'druchii_cult_effect_building_unit_xp_levels_spawn',
+         _SPAWN_SET, 'Recruit rank: %+n for Spawn of Slaanesh units'),
+        ('wh3_dlc27_effect_recruitment_cost_reduction_sla_mortal_units', 'druchii_cult_effect_recruitment_cost_daemonic',
+         _DAEMONIC_SET, 'Recruitment cost: %+n% for Daemonic units')]:
+    _ids = {r['bonus_value_id'] for r in table(db, 'effect_bonus_value_ids_unit_sets_tables') if r['effect'] == _v}
+    assert len(_ids) == 1, (_v, _ids)
+    add('effects_tables', **dict(_eff_rows_all[_v], effect=_c))
+    add('effect_bonus_value_ids_unit_sets_tables', bonus_value_id=_ids.pop(), effect=_c, unit_set=_set)
+    loc[f'effects_description_{_c}'] = _txt
+# The Coven Guard's unit lines for the Pits (copies of CA's Executioner landmark effects on a Coven Guard set) and
+# the Coven Assassin's recruit rank (CA's Khainite one: the same "spy" agent type, Coven wording).
+_COVEN_GUARD_SET = 'druchii_cult_set_coven_guard'
+unit_set(_COVEN_GUARD_SET, [UNIT_COPIES[DREADSPEARS]])
+for _v, _c, _txt in [
+        ('wh2_main_effect_building_recruitment_cost_reduction_def_executioners',
+         'druchii_cult_effect_building_recruitment_cost_coven_guard', 'Recruitment cost: %+n% for Coven Guard units'),
+        ('wh2_main_effect_building_upkeep_reduction_def_executioners',
+         'druchii_cult_effect_building_upkeep_coven_guard', 'Upkeep: %+n% for Coven Guard units'),
+        ('wh2_main_effect_tech_unit_xp_levels_def_executioners',
+         'druchii_cult_effect_building_unit_xp_levels_coven_guard', 'Recruit rank: %+n for Coven Guard units')]:
+    _ids = {r['bonus_value_id'] for r in table(db, 'effect_bonus_value_ids_unit_sets_tables') if r['effect'] == _v}
+    assert len(_ids) == 1, (_v, _ids)
+    add('effects_tables', **dict(_eff_rows_all[_v], effect=_c))
+    add('effect_bonus_value_ids_unit_sets_tables', bonus_value_id=_ids.pop(), effect=_c, unit_set=_COVEN_GUARD_SET)
+    loc[f'effects_description_{_c}'] = _txt
+_COVEN_XP = 'druchii_cult_effect_agent_recruitment_xp_coven_assassin'
+add('effects_tables', **dict(_eff_rows_all['wh2_main_effect_agent_recruitment_xp_def_khainite_assassin'], effect=_COVEN_XP))
+add('effect_bonus_value_agent_junction_tables', effect=_COVEN_XP, bonus_value_id='recruitment_level', agent='spy')
+loc[f'effects_description_{_COVEN_XP}'] = 'Recruit rank: %+n for Coven Assassins'
 _proven = {(r['effect'], r['effect_scope']) for r in table(db, 'building_effects_junction_tables')}
+_proven |= {(r['effect'], r['effect_scope']) for r in out_tables['building_effects_junction_tables']}   # the Cult's own uses (Cultist rank)
 for _van, _lm in CULT_LANDMARKS.items():
     _new = _lm['key']
     _lvl = next(r for r in table(db, 'building_levels_tables') if r['level_name'] == _van)
-    assert _lvl['chain'] == _van and sum(r['chain'] == _van for r in table(db, 'building_levels_tables')) == 1, _van
-    add('building_chains_tables', **dict(next(r for r in table(db, 'building_chains_tables') if r['key'] == _van), key=_new))
+    _vch = _lvl['chain']          # the level's chain (2026-12-16: not always named like the level)
+    assert sum(r['chain'] == _vch for r in table(db, 'building_levels_tables')) == 1, _van
+    add('building_chains_tables', **dict(next(r for r in table(db, 'building_chains_tables') if r['key'] == _vch), key=_new))
     add('building_levels_tables', **dict(_lvl, level_name=_new, chain=_new))
     for r in table(db, 'building_chain_availability_sets_tables'):
-        if r['building_chain'] == _van and r['id'] == 'wh2_main_bas_def':
+        if r['building_chain'] == _vch and r['id'] == 'wh2_main_bas_def':
             add('building_chain_availability_sets_tables', **dict(r, building_chain=_new))
     for t, col in [('building_chain_set_items_tables', 'chain'), ('building_set_to_building_junctions_tables', 'building_chain'),
                    ('cai_construction_system_building_values_tables', 'building_chain')]:
         for r in table(db, t):
-            if r[col] == _van:
+            if r[col] == _vch:
                 add(t, **dict(r, **{col: _new}))
-    _var = [r for r in table(db, 'building_culture_variants_tables') if r['building'] == _van]
-    assert len(_var) == 1 and _var[0]['faction'] == '' and not _var[0]['disables'], _var
-    _v = dict(_var[0], icon=_lm['icon'], short_description=_new)
+    _var = [r for r in table(db, 'building_culture_variants_tables') if r['building'] == _van and r['faction'] == '']
+    assert len(_var) == 1 and not _var[0]['disables'], _var
+    _v = dict(_var[0], icon=_lm['icon'] or _var[0]['icon'], short_description=_new)
     add('building_culture_variants_tables', **dict(_var[0], faction=FACTION, disables=True))      # vanilla off for the Cult
     add('building_culture_variants_tables', **dict(_v, building=_new, disables=True))              # Cult's off for others
     add('building_culture_variants_tables', **dict(_v, building=_new, faction=FACTION, disables=False))
@@ -2537,6 +2630,46 @@ for _van, _lm in CULT_LANDMARKS.items():
         add('building_effects_junction_tables', building=_new, effect=_eff, effect_scope=_scope, value=_value,
             value_damaged=float(int(_value / 2)), value_ruined=0.0, context_requirement='')
     print('Cult landmark:', _lm['name'], _new)
+# Region landmarks (author 2026-12-16): Zlatlan and Sorcerers' Islands have no landmark slot (slots come from the
+# start position), so their Cult landmarks are region bundles the campaign script puts on the city while the Cult owns
+# it at settlement tier 3+ (druchii_cult_recruitment.lua, REGION_LANDMARKS; the jungle bundle's method). Effects are
+# faction-wide (faction_to_* scopes, as CA's region bundles use them) unless noted.
+# Reverse: delete this block and REGION_LANDMARKS / region_landmark_refresh in the Lua.
+_COLDBLOOD_SET = 'druchii_cult_set_coldblood_pens'
+unit_set(_COLDBLOOD_SET, sorted({COLD_ONE_KNIGHTS, FURIES} | {UNIT_COPIES[u] for u in (COLD_ONE_KNIGHTS, FURIES) if u in UNIT_COPIES}))
+for _v, _c, _txt in [
+        ('wh2_main_effect_building_recruitment_cost_reduction_def_executioners',
+         'druchii_cult_effect_recruitment_cost_coldblood', 'Recruitment cost: %+n% for Cold One Knights and Chaos Furies units'),
+        ('wh2_main_effect_tech_unit_xp_levels_def_executioners',
+         'druchii_cult_effect_unit_xp_levels_coldblood', 'Recruit rank: %+n for Cold One Knights and Chaos Furies units')]:
+    _ids = {r['bonus_value_id'] for r in table(db, 'effect_bonus_value_ids_unit_sets_tables') if r['effect'] == _v}
+    assert len(_ids) == 1, (_v, _ids)
+    add('effects_tables', **dict(_eff_rows_all[_v], effect=_c))
+    add('effect_bonus_value_ids_unit_sets_tables', bonus_value_id=_ids.pop(), effect=_c, unit_set=_COLDBLOOD_SET)
+    loc[f'effects_description_{_c}'] = _txt
+REGION_LANDMARKS = {
+    'druchii_cult_landmark_zlatlan': dict(
+        name='The Coldblood Pens',
+        lore=("In the steaming pens of Zlatlan the Cult breeds Cold Ones fat on jungle prey, and the Furies roost above "
+              "them, shrieking at every feeding."),
+        effects=[('druchii_cult_effect_recruitment_cost_coldblood', 'faction_to_force_own', -20.0),
+                 ('druchii_cult_effect_unit_xp_levels_coldblood', 'faction_to_force_own', 2.0)]),
+    'druchii_cult_landmark_sorcerers_islands': dict(
+        name='The Tower of Siren Song',
+        lore=("From the tallest tower of the Sorcerers' Islands, the Cult's sorceresses sing to every ship that passes. "
+              "Some captains steer for the rocks; the clever ones steer for the tower."),
+        effects=[('wh2_main_effect_agent_cap_increase_def_sorceress', 'faction_to_faction_own_unseen', 1.0),
+                 ('wh3_main_effect_winds_of_magic_pool_cap', 'region_to_force_own_provincewide', 20.0)]),   # this province
+}
+for _key, _lm in REGION_LANDMARKS.items():
+    add('effect_bundles_tables', **dict(template_bundle, key=_key, localised_title=_lm['name'], localised_description='',
+                                        bundle_target='region', ui_icon='slaanesh_points.png'))
+    loc[f'effect_bundles_localised_title_{_key}'] = _lm['name']
+    loc[f'effect_bundles_localised_description_{_key}'] = _lm['lore']
+    for _i, (_eff, _scope, _value) in enumerate(_lm['effects']):
+        add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=_key, effect_key=_eff, effect_scope=_scope,
+            value=_value, advancement_stage='start_turn_completed')
+    print('Cult region landmark:', _lm['name'], _key)
 _we_variant = next(r for r in out_tables['unit_variants_tables'] if r['unit'] == _we_copy)
 _we_variant['unit_card'] = _we_copy
 for _folder in ('icons', 'infopics'):

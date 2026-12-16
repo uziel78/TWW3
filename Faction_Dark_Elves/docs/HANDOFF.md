@@ -105,6 +105,19 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-16 (Cult landmarks 2): Cult versions in the landmark slots of Itza (The Desecrated Altar of the Old Ones:
+  Slaanesh corruption, Winds reserve, Lizardmen relations down; growth/replenishment kept), the Black Pyramid (The
+  Pyramid of Bound Souls: Winds reserve + starting Winds up; CA's agent/general XP and magic resistance kept) and
+  Nagashizzar (The Rites of the Cursed Pit: Spawn rank, Daemonic cost, CA's income kept). Shared "other cultures"
+  landmarks swap back for any owner, Dark Elf-only ones for Dark Elf owners only. Zlatlan / Sorcerers' Islands have
+  no landmark slot (start position): author chose region bundles instead, druchii_cult_landmark_zlatlan (The Coldblood
+  Pens: Cold One Knights + Chaos Furies cost/rank) and druchii_cult_landmark_sorcerers_islands (The Tower of Siren Song:
+  Sorceress cap, Winds reserve in the province), on while the Cult owns the city at settlement tier 3+. UNTESTED.
+- 2026-12-16 (Cult landmarks): Cult versions of the Fiery Pits of Sacrifice (The Pits of Exquisite Agony: Coven Guard
+  cost/upkeep/rank, Cultist + Coven Assassin rank, Slaanesh corruption, loot) and the Corrupted Flame of Asuryan (The
+  Flame of Excess: Slaanesh corruption only, +15). Laurelorn offers the Cult's Darkshards copy. Script swaps an
+  already-built vanilla landmark to the Cult one on capture/turn start, and back for any other owner (also covers the
+  Rapture Pits / Veiled Pavilion, which had no swap). Check: build, tooltips, capture swap, Laurelorn recruit. UNTESTED.
 - 2026-12-16 (Cult batch 5): climate popups once per campaign (saved value), queued one at a time, "don't show again"
   tick tracked from its own clicks (was never read: popup came back each turn with TEST). Long victory: Nagarythe ->
   control Gaean Vale (CA region objective; new campaigns). No Hanil-Khar for the Cult (no tribute, its Black Arks pay

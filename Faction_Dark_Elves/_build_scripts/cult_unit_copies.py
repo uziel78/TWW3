@@ -47,7 +47,9 @@ SOURCES += FIXED_CAP_SOURCES
 COPIES = {src: 'druchii_cult_' + src.split('_', 2)[2] for src in SOURCES}
 CULT_GROUP = 'wh3_main_def_morathi'
 # 2026-12-10: the Sorcery chain (Bloodwrack Medusa, Shrine) and Clar Karond's lairs (War Hydra) too
-VANILLA_BUILDING_PREFIXES = ('wh2_main_def_pleasure_cult_', 'wh2_main_def_sorcery_', 'wh2_main_special_clar_karond_lairs')
+# 2026-12-16 (author): Laurelorn Forest's Dark Elf landmark (Darkshards) too
+VANILLA_BUILDING_PREFIXES = ('wh2_main_def_pleasure_cult_', 'wh2_main_def_sorcery_', 'wh2_main_special_clar_karond_lairs',
+                             'wh2_main_special_salzenmund_laurelorn_def_')
 
 # Definition tables: column holding the unit key (or land unit key).
 DEFINITION = {

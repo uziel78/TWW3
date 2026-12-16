@@ -1070,6 +1070,46 @@ local SETTLEMENT_SWAPS = {
 	{ "wh2_main_def_defence_norsca_", "druchii_cult_defence_norsca_", false },
 }
 
+-- Cult landmarks (build_cult.py CULT_LANDMARKS; swap added 2026-12-16): the vanilla Dark Elf landmark is disabled for
+-- the Cult and the Cult one for everyone else, so one already standing when the settlement changes hands is swapped:
+-- vanilla -> Cult when the Cult owns it (convert_barracks), Cult -> vanilla for any other owner (listener
+-- "druchii_cult_landmark_returned"). The Dark Elf-only landmarks go back for Dark Elf owners only (other cultures have
+-- their own versions); CA's shared "other cultures" ones (Itza, Black Pyramid, Nagashizzar) for any owner.
+-- Reverse: delete these tables, their use in convert_barracks and that listener.
+local LANDMARK_SWAPS = {
+	["wh2_main_special_har_ganeth_hellebron_palace"] = "druchii_cult_special_har_ganeth_rapture_pits",
+	["wh2_main_special_yvresse_amphitheatre_def"] = "druchii_cult_special_tor_yvresse_veiled_pavilion",
+	["wh2_main_special_har_ganeth_temple_of_khaine_1"] = "druchii_cult_special_har_ganeth_pits_of_agony",
+	["wh2_main_special_shrine_of_asuryan_1_def"] = "druchii_cult_special_shrine_of_asuryan_flame_of_excess",
+	["wh2_main_special_itza_emerald_pools"] = "druchii_cult_special_itza_desecrated_altar",
+	["wh2_main_special_pyramid_of_nagash_other"] = "druchii_cult_special_pyramid_of_bound_souls",
+	["wh2_dlc14_special_nagashizzar_other"] = "druchii_cult_special_nagashizzar_cursed_pit_rites",
+}
+local LANDMARK_SHARED = {
+	["wh2_main_special_itza_emerald_pools"] = true,
+	["wh2_main_special_pyramid_of_nagash_other"] = true,
+	["wh2_dlc14_special_nagashizzar_other"] = true,
+}
+local LANDMARK_BACK, LANDMARK_BACK_DEF = {}, {}
+for vanilla, cult in pairs(LANDMARK_SWAPS) do
+	LANDMARK_BACK_DEF[cult] = vanilla
+	if LANDMARK_SHARED[vanilla] then
+		LANDMARK_BACK[cult] = vanilla
+	end
+end
+
+local function swap_landmark(region, slot, name, map)
+	local to = map[name]
+	if not to then
+		return false
+	end
+	log("step: swapping landmark " .. name .. " at " .. region:name())
+	cm:region_slot_instantly_dismantle_building(slot)
+	cm:region_slot_instantly_upgrade_building(slot, to)
+	log(region:name() .. ": landmark " .. name .. " -> " .. to)
+	return true
+end
+
 -- Coven garrisons (author 2026-12-12, build_cult.py section 43b): once the owner has researched The Verdant Covens (was The Coven Spreads)
 -- (the Cult's Era 2 head), a Cult settlement building becomes its Coven twin with k extra Depraved Cultists
 -- (druchii_cult_coven<k>_settlement_major_<tier>, k = 1..tier). The cultists never push other units out: k is the
@@ -1190,8 +1230,8 @@ local function convert_barracks(region)
 		local slot = slots:item_at(i)
 		if slot:has_building() then
 			local name = slot:building():name()
-			-- (Cult settlement chains, see SETTLEMENT_SWAPS)
-			if not swap_settlement_building(region, slot, name, true) then
+			-- (Cult landmarks, see LANDMARK_SWAPS; Cult settlement chains, see SETTLEMENT_SWAPS)
+			if not swap_landmark(region, slot, name, LANDMARK_SWAPS) and not swap_settlement_building(region, slot, name, true) then
 				local tier = string.match(name, "^wh2_main_def_barracks_(%d)$")
 				local murder_tier = string.match(name, "^wh2_main_def_murder_(%d)$")
 				local gate_tier = string.match(name, "^wh2_main_def_defence_major_(%d)$")
@@ -1242,6 +1282,47 @@ local CLIMATE_ACCLIMATISED = {
 	  label = "Empire of Pleasure: savanna" },
 }
 
+-- Region landmarks (author 2026-12-16, build_cult.py REGION_LANDMARKS): Zlatlan and Sorcerers' Islands have no
+-- landmark slot, so their Cult landmarks are region bundles, on while the Cult owns the city with its settlement at
+-- tier REGION_LANDMARK_TIER or more, off otherwise. Checked with the jungle bundle (turn start, capture, research,
+-- region lost). Reverse: delete these lines and the call at the end of jungle_refresh.
+local REGION_LANDMARKS = {
+	["wh3_main_combi_region_zlatlan"] = "druchii_cult_landmark_zlatlan",
+	["wh3_main_combi_region_sorcerers_islands"] = "druchii_cult_landmark_sorcerers_islands",
+}
+local REGION_LANDMARK_TIER = 3
+
+local function region_landmark_refresh(region)
+	local bundle = REGION_LANDMARKS[region:name()]
+	if not bundle then
+		return
+	end
+	local owner = region:owning_faction()
+	local tier = 0
+	if not owner:is_null_interface() and owner:name() == FACTION_KEY then
+		local slots = region:slot_list()
+		for i = 0, slots:num_items() - 1 do
+			local slot = slots:item_at(i)
+			if slot:has_building() then
+				local _, t = coven_parse(slot:building():name())
+				if t then
+					tier = t
+					break
+				end
+			end
+		end
+	end
+	local wanted = tier >= REGION_LANDMARK_TIER
+	local has = region:has_effect_bundle(bundle)
+	if wanted and not has then
+		cm:apply_effect_bundle_to_region(bundle, region:name(), 0)
+		log("Region landmark " .. bundle .. " on " .. region:name() .. " (tier " .. tier .. ")")
+	elseif has and not wanted then
+		cm:remove_effect_bundle_from_region(bundle, region:name())
+		log("Region landmark " .. bundle .. " off " .. region:name() .. " (tier " .. tier .. ")")
+	end
+end
+
 local function jungle_refresh(region)
 	local ok, climate = pcall(function() return region:settlement():get_climate() end)
 	local owner = region:owning_faction()
@@ -1257,6 +1338,7 @@ local function jungle_refresh(region)
 			log(entry.label .. " acclimatisation off " .. region:name())
 		end
 	end
+	region_landmark_refresh(region)
 end
 
 -- Coven garrisons and the jungle last, once every other building is the Cult's own (their garrison sizes count).
@@ -1366,6 +1448,33 @@ core:add_listener("druchii_cult_settlement_returned", "RegionFactionChangeEvent"
 				local slot = slots:item_at(i)
 				if slot:has_building() then
 					swap_settlement_building(region, slot, slot:building():name(), false)
+				end
+			end
+		end, 0.3)
+	end, true)
+-- A Cult landmark taken by anyone else: back to the vanilla Dark Elf one (see LANDMARK_SWAPS).
+core:add_listener("druchii_cult_landmark_returned", "RegionFactionChangeEvent",
+	function(context)
+		local owner = context:region():owning_faction()
+		return not owner:is_null_interface() and owner:name() ~= FACTION_KEY
+	end,
+	function(context)
+		local region_key = context:region():name()
+		cm:callback(function()
+			local region = cm:get_region(region_key)
+			if not region or region:is_null_interface() or region:owning_faction():is_null_interface()
+				or region:owning_faction():name() == FACTION_KEY then
+				return
+			end
+			local back = region:owning_faction():culture() == "wh2_main_def_dark_elves" and LANDMARK_BACK_DEF or LANDMARK_BACK
+			local slots = region:slot_list()
+			for i = 0, slots:num_items() - 1 do
+				local slot = slots:item_at(i)
+				if slot:has_building() then
+					local ok, err = pcall(swap_landmark, region, slot, slot:building():name(), back)
+					if not ok then
+						log("ERROR swapping a Cult landmark back at " .. region_key .. ": " .. tostring(err))
+					end
 				end
 			end
 		end, 0.3)

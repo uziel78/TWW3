@@ -1104,3 +1104,18 @@ User mods Total War: Warhammer III with RPFM.
   Supreme Indulgence + wh_main_faction_xp_increase_generals 2; The Velvet Shades + ambush attack success 10;
   Daemonic Hosts + druchii_tech_effect_cult_possession_upgrade (Cult pack: druchii_cult_unit_abilities_possession_upgraded,
   set druchii_cult_set_possession, disable/enable junctions). Tech-Tree, Cult, Hanil-Khar packs built and installed.
+
+- 2026-12-16 Cult landmarks (build_cult.py CULT_LANDMARKS, generalised for chains not named like their level):
+  druchii_cult_special_har_ganeth_pits_of_agony (Fiery Pits; Executioner lines -> Coven Guard via
+  druchii_cult_set_coven_guard, new druchii_cult_effect_agent_recruitment_xp_coven_assassin) and
+  druchii_cult_special_shrine_of_asuryan_flame_of_excess (Corrupted Flame; Slaanesh corruption only). Laurelorn def
+  landmark added to cult_unit_copies VANILLA_BUILDING_PREFIXES (Cult Darkshards copy). druchii_cult_recruitment.lua:
+  LANDMARK_SWAPS / swap_landmark in convert_barracks, listener druchii_cult_landmark_returned. Untested.
+- 2026-12-16 Cult landmarks 2: druchii_cult_special_itza_desecrated_altar, druchii_cult_special_pyramid_of_bound_souls,
+  druchii_cult_special_nagashizzar_cursed_pit_rites (replacing wh2_main_special_itza_emerald_pools,
+  wh2_main_special_pyramid_of_nagash_other, wh2_dlc14_special_nagashizzar_other for the Cult). New sets
+  druchii_cult_set_spawn / druchii_cult_set_daemonic, effects druchii_cult_effect_building_unit_xp_levels_spawn /
+  druchii_cult_effect_recruitment_cost_daemonic. Lua: LANDMARK_SHARED / LANDMARK_BACK_DEF. Untested.
+- 2026-12-16 Cult region landmarks (Zlatlan, Sorcerers' Islands: no landmark slot): build_cult.py REGION_LANDMARKS
+  region bundles + set druchii_cult_set_coldblood_pens; Lua REGION_LANDMARKS / region_landmark_refresh (called from
+  jungle_refresh), tier 3+ while the Cult owns the city. Untested.
