@@ -105,6 +105,7 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-16: Quintex starts with a Cultist Gathering (pleasure_cult_1) instead of a Den of Indulgence. UNTESTED.
 - 2026-12-16 CRASH 13 (Warhammer3.exe+0x1eb7d2c, null +0x8): clicking the turn-1 "Military Alliance with Seducers of
   Slaanesh" message in World Events (posted by force_alliance at the first tick, druchii_cult_start.lua
   start_diplomacy). Fix: diplomacy messages switched off during the starting treaties, on again 2 s later (CA's

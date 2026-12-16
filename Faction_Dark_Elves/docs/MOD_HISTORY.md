@@ -1125,3 +1125,4 @@ User mods Total War: Warhammer III with RPFM.
 - 2026-12-16 CRASH 13 fix 3: naggarond_faction_mod.lua Slavemaster swap hides character/agent messages for 2 s.
 - 2026-12-16 CRASH 13 fix 4: Ghrond Minor Cult incident not sent (target-less copy of CA's region-targeted intro); first-tick set-up also hides province messages (Quintex demolition).
 - 2026-12-16 Ghrond: Minor Cult placement removed; new campaign sets Ghrond province Slaanesh corruption to 60 (seed_ghrond_corruption) with a plain popup (build_cult.py section 39 reworked).
+- 2026-12-16 Quintex start building: Cultist Gathering (tier 1) instead of Den of Indulgence (tier 2).

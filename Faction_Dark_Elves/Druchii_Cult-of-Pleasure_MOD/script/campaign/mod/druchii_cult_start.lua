@@ -491,13 +491,14 @@ local function replace_assassin(faction, morathi)
 end
 
 ---------------------------------------------------------------------------
--- 3. Starting building: Conscription Halls -> Den of Indulgence at Quintex
+-- 3. Starting building: Conscription Halls -> Cultist Gathering at Quintex (tier 1 since 2026-12-16, author; was the
+--    tier 2 Den of Indulgence)
 ---------------------------------------------------------------------------
 -- Same instant swap CA uses (wh3_dlc27_nor_generic.lua): dismantle the slot, then place the
 -- new building in it. Only if the Cult of Pleasure owns Quintex at the start.
 local QUINTEX = "wh3_main_combi_region_ancient_city_of_quintex"
 local OLD_BUILDING = "wh2_main_def_barracks_1"        -- Conscription Halls
-local NEW_BUILDING = "wh2_main_def_pleasure_cult_2"   -- Den of Indulgence
+local NEW_BUILDING = "wh2_main_def_pleasure_cult_1"   -- Cultist Gathering
 
 local function swap_quintex_building()
 	local region = cm:get_region(QUINTEX)
