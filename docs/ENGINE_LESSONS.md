@@ -22,6 +22,19 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   Events entry was hovered or opened (`Warhammer3.exe+0x1eb7d2c`, null read at 0x8; Faction_Dark_Elves CRASH 13). For a
   plain script popup copy `wh2_main_incident_intercontinental_diplomacy` (no option rows, no payload,
   `cm:trigger_incident`). A World Events tooltip crash can sit in any entry: list the entries and remove suspects.
+- **Do no work inside a mod's `BuildingCompleted` listeners for the player's buildings.** Reading the event in a
+  mod condition (`context:building()`, even once, in a pcall, objects kept referenced), or just running several mod
+  conditions in the same dispatch, left the event's objects null for the next native read, ours or CA's
+  (`Warhammer3.exe+0x244a7df` `context:building()`, `+0x244b607` `context:garrison_residence()`; Faction_Dark_Elves
+  CRASH 14). It hit buildings finished by construction (the player's pre-turn phase, before its `FactionTurnStart`) and
+  instant (slave) builds; AI buildings and turns with no completion were fine. Removing `cm:model()` calls from the
+  conditions did not help. What worked: ONE listener, condition the literal `true` (CA's dispatcher then calls no Lua
+  for it), added at the faction's `FactionTurnStart` and removed at its `FactionTurnEnd` (so it sits after CA's
+  listeners), whose handler never touches `context` and only schedules a recount with `cm:callback` (0.3 s); turn-start
+  recounts cover the pre-turn completions. The context getters fetch the event object through a per-Lua-state
+  "lookup" record (registry `lookup`), which is why Lua work before them matters. To find which listener breaks an
+  event: wrap `core.add_listener` in a test-only pack to log each condition/handler (flushed) before it runs, then
+  register the suspects back one at a time from the same save.
 - **`cm:apply_dilemma_diplomatic_bonus` from a `FactionTurnStart` callback crashed** (with an ally
   and a vassal present). Use data instead: a `diplomatic_mod` effect in a bundle.
 - **Encamp (`SET_CAMP`) for Dark Elf armies crashes natively**, however it is granted.

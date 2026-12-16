@@ -324,18 +324,16 @@ function setup_cult_rite_lock()
 	end
 end
 
-core:add_listener("druchii_cult_rite_unlock_building", "BuildingCompleted",
-	function(context)
-		local building = context:building()
-		return not cm:get_saved_value(RITE_UNLOCKED_KEY) and building:faction():name() == FACTION_KEY
-			and is_rite_building(building:name())
-	end,
-	function()
-		local ok, err = pcall(unlock_cult_rite, true)
-		if not ok then
-			log("ERROR unlocking the rite: " .. tostring(err))
-		end
-	end, true)
+-- A House of Pleasure finished in the Cult's turn (CRASH 14: run outside the event, see druchii_cult_core.lua).
+on_cult_building_completed("rite unlock", function()
+	if cm:get_saved_value(RITE_UNLOCKED_KEY) then
+		return
+	end
+	local faction = cm:get_faction(FACTION_KEY)
+	if faction and not faction:is_null_interface() and faction:is_human() and cult_has_rite_building(faction) then
+		unlock_cult_rite(true)
+	end
+end)
 
 core:add_listener("druchii_cult_rite_unlock_capture", "GarrisonOccupiedEvent",
 	function(context)
@@ -1162,14 +1160,7 @@ local function victory_add_listeners(faction_key)
 	core:add_listener("DruchiiCultVictoryLongTurn", "FactionTurnStart",
 		function(context) return context:faction():name() == faction_key end,
 		function() pcall(victory_check_long) end, true)
-	core:add_listener("DruchiiCultVictoryLongBuilding", "BuildingCompleted",
-		function(context)
-			local ok, yes = pcall(function()
-				return context:building():faction():name() == faction_key and VICTORY.hoeth_buildings[context:building():name()] == true
-			end)
-			return ok and yes
-		end,
-		function() cm:callback(function() pcall(victory_check_long) end, 0.2) end, true)
+	on_cult_building_completed("long victory", victory_check_long)   -- CRASH 14: outside the event (druchii_cult_core.lua)
 	core:add_listener("DruchiiCultVictoryLongRegion", "RegionFactionChangeEvent",
 		function(context)
 			local name = context:region():name()

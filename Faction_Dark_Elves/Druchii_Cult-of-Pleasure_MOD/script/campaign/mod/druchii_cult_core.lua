@@ -100,6 +100,76 @@ function log(msg)
 	end
 end
 
+-- CRASH 14 (2026-12-16/17): a Cult building finishing crashed the game in a native context read of the same
+-- BuildingCompleted event (context:building() / context:garrison_residence() returning a null object,
+-- Warhammer3.exe+0x244a7df / +0x244b607): always the FIRST native read of the event after the Cult's own listener
+-- conditions had run (ours, or CA's next condition or handler), whether ours read the building (even once, in a
+-- pcall, keeping the objects referenced) or made no game call at all. Seen in the pre-turn phase (construction) and
+-- for an instant (slave) build in the Cult's turn. With no Cult code in the event, it never crashed.
+-- So the Cult does NO work inside BuildingCompleted:
+--   * one listener, condition the literal true (no Lua call while the game evaluates conditions), registered only
+--     while the Cult's turn runs (added at its FactionTurnStart, after CA's listeners; removed at its FactionTurnEnd);
+--   * its handler never touches the context: it only schedules the Cult's building reactions 0.3 s later, outside
+--     the event, where they read the Cult's own regions (each reaction is a full recount, like at turn start).
+-- Buildings finished before the Cult's turn starts are picked up by the turn-start recounts every reaction has.
+-- Add reactions with on_cult_building_completed(); never core:add_listener(..., "BuildingCompleted", ...).
+local building_reactions = {}
+local reactions_pending = false
+local building_listener_live = false
+
+-- A reaction to a Cult building finishing in the Cult's own turn (run outside the event, from turn 2).
+function on_cult_building_completed(label, fn)
+	table.insert(building_reactions, { label, fn })
+end
+
+local function run_building_reactions()
+	reactions_pending = false
+	if cm:model():turn_number() < 2 then   -- the turn-1 load lesson
+		return
+	end
+	for _, entry in ipairs(building_reactions) do
+		local ok, err = pcall(entry[2])
+		if not ok then
+			log("ERROR in the building reaction " .. entry[1] .. ": " .. tostring(err))
+		end
+	end
+end
+
+local function enable_building_listener()
+	if building_listener_live then
+		return
+	end
+	building_listener_live = true
+	core:add_listener("druchii_cult_building_completed", "BuildingCompleted", true,
+		function()
+			if not reactions_pending then
+				reactions_pending = true
+				cm:callback(run_building_reactions, 0.3)
+			end
+		end, true)
+end
+
+local function disable_building_listener()
+	if building_listener_live then
+		building_listener_live = false
+		core:remove_listener("druchii_cult_building_completed")
+	end
+end
+
+core:add_listener("druchii_cult_building_listener_on", "FactionTurnStart",
+	function(context) return context:faction():name() == FACTION_KEY end,
+	function() enable_building_listener() end, true)
+core:add_listener("druchii_cult_building_listener_off", "FactionTurnEnd",
+	function(context) return context:faction():name() == FACTION_KEY end,
+	function() disable_building_listener() end, true)
+-- A load (new game or save) lands inside a turn: live at once if it is the Cult's.
+cm:add_first_tick_callback(function()
+	local ok, cult_turn = pcall(function() return cm:is_factions_turn_by_key(FACTION_KEY) end)
+	if ok and cult_turn then
+		enable_building_listener()
+	end
+end)
+
 -- Every load (new or saved game): the province caps, the building conversions (so
 -- existing saves pick them up) and the Den caps.
 -- Crash notes: reading the character list in the turn-1 load (after the starting Assassin is

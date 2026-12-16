@@ -105,6 +105,24 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-17 **CRASH 14, FIXED (author 2026-12-17, test 11: slave build + end turn both fine).** A Cult building
+  finishing crashed the game (`Warhammer3.exe+0x244a7df` in `context:building()`, `+0x244b607` in
+  `context:garrison_residence()`, both null objects): by normal construction in the Cult's pre-turn phase (the
+  BuildingCompleted events fire before the Cult's FactionTurnStart), and by an instant slave build in its turn. Found
+  with the Druchii_Ascendant bundle (Quintex at tier 1 exposed it; the Den at tier 2 had only hidden it). A test-only
+  listener logger (`_bundle/debug/`, not in any pack) showed the crash is always the FIRST native read of the event
+  after the Cult's own listener conditions: ours or CA's next one (`custom_event_generator_ScriptEventPlayerBuildingCompleted`
+  condition, `building_completed_agriculturalist_trait` handler). Bisect: no Cult listener passed; adding them back
+  crashed by the fourth, even with conditions making no game call, and one shared reader (pcall, objects kept
+  referenced) didn't help. Fix (druchii_cult_core.lua): the Cult has ONE BuildingCompleted listener,
+  `druchii_cult_building_completed`, condition the literal `true`, live only in the Cult's turn (added at its
+  FactionTurnStart, removed at its FactionTurnEnd, on at load if it is the Cult's turn); its handler never reads the
+  context and only schedules the reactions 0.3 s later (`on_cult_building_completed`: den caps, province caps,
+  barracks + Coven garrisons via convert_all_barracks, rite unlock, long victory), each a full recount like at turn
+  start. Pre-turn completions are picked up by the turn-start recounts. Side effect: a vanilla barracks built
+  instantly converts at once. Root cause in the engine not found (the getter reads the event object through a
+  per-Lua-state "lookup" record); see docs/ENGINE_LESSONS.md.
+- 2026-12-16: **Workshop bundle, local test build** `Druchii_Ascendant.pack` (working title), built by `_build_scripts/build_bundle.py` from the 14 built `Druchii_*_MOD` packs (not TEST, not the `!!` faction-screen pack, which holds Mixu's file). No path collisions; one db conflict resolved in WINNERS (the Cult's vanilla Cultist row: Cult-Characters wins). Installed in data\ (normal bundle, rebuilt 2026-12-17 after CRASH 14). Test it with the 14 separate packs disabled. Description draft: docs/WORKSHOP_DESCRIPTION.md. Mixu's Unlocker is recommended, not required. UNTESTED.
 - 2026-12-16: Quintex starts with a Cultist Gathering (pleasure_cult_1) instead of a Den of Indulgence. UNTESTED.
 - 2026-12-16 CRASH 13 (Warhammer3.exe+0x1eb7d2c, null +0x8): clicking the turn-1 "Military Alliance with Seducers of
   Slaanesh" message in World Events (posted by force_alliance at the first tick, druchii_cult_start.lua

@@ -183,18 +183,7 @@ core:add_listener("druchii_cult_den_caps_turn", "FactionTurnStart",
 -- 2026-11-29: also recount when a Pleasure Cult building completes (from turn 2, the turn-1 load lesson;
 -- building reads in pcall) and when a settlement changes hands, so a new tier 5 temple's Daemon Prince
 -- counts at once (the tier 5 test: the Prince was cancelled at cap 0 until the next recount).
-core:add_listener("druchii_cult_den_caps_building", "BuildingCompleted",
-	function(context)
-		if cm:model():turn_number() < 2 then
-			return false
-		end
-		local ok, result = pcall(function()
-			local building = context:building()
-			return building:faction():name() == FACTION_KEY and string.find(building:name(), "pleasure_cult") ~= nil
-		end)
-		return ok and result
-	end,
-	function() cm:callback(function() pcall(update_den_caps) end, 0.2) end, true)
+on_cult_building_completed("den caps", update_den_caps)   -- CRASH 14: outside the event (druchii_cult_core.lua)
 core:add_listener("druchii_cult_den_caps_research", "ResearchCompleted",
 	function(context)
 		return context:faction():name() == FACTION_KEY and context:technology() == ENDLESS_TECH
@@ -1025,19 +1014,7 @@ core:add_listener("druchii_cult_province_caps_turn", "FactionTurnStart",
 	function() update_province_caps() end, true)
 -- The Convent of Sorcery finished, or a settlement changed hands (Ghrond won or lost): recount at once
 -- (from turn 2, the turn-1 load lesson; building reads in pcall).
-core:add_listener("druchii_cult_ghrond_convent_built", "BuildingCompleted",
-	function(context)
-		if cm:model():turn_number() < 2 then
-			return false
-		end
-		local ok, result = pcall(function()
-			local building = context:building()
-			return building:faction():name() == FACTION_KEY
-				and string.find(building:name(), "ghrond_convent_of_sorcery", 1, true) ~= nil
-		end)
-		return ok and result
-	end,
-	function() cm:callback(function() pcall(update_province_caps) end, 0.2) end, true)
+on_cult_building_completed("province caps", update_province_caps)   -- CRASH 14: outside the event (druchii_cult_core.lua)
 core:add_listener("druchii_cult_ghrond_region", "RegionFactionChangeEvent",
 	function(context)
 		if cm:model():turn_number() < 2 then
@@ -1501,31 +1478,8 @@ core:add_listener("druchii_cult_empire_research", "ResearchCompleted",
 		convert_all_barracks()
 	end, true)
 -- A building completed in a Cult settlement changes the room left in its garrison.
-core:add_listener("druchii_cult_coven_building", "BuildingCompleted",
-	function(context)
-		if cm:model():turn_number() < 2 then
-			return false
-		end
-		local ok, result = pcall(function()
-			return context:building():faction():name() == FACTION_KEY
-		end)
-		return ok and result
-	end,
-	function(context)
-		local ok, region_key = pcall(function() return context:building():region():name() end)
-		if not ok then
-			return
-		end
-		cm:callback(function()
-			local region = cm:get_region(region_key)
-			if region and not region:is_null_interface() and region:owning_faction():name() == FACTION_KEY then
-				local ok2, err = pcall(coven_adjust, region)
-				if not ok2 then
-					log("ERROR in Coven garrisons (building completed) at " .. region_key .. ": " .. tostring(err))
-				end
-			end
-		end, 0.3)
-	end, true)
+-- (CRASH 14: the whole faction, outside the event, see druchii_cult_core.lua; convert_barracks ends with coven_adjust.)
+on_cult_building_completed("barracks + Coven garrisons", convert_all_barracks)
 
 ---------------------------------------------------------------------------
 -- 16. Regiments of Renown for the Cult (2026-11-26)
