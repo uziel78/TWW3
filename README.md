@@ -4,11 +4,16 @@ Campaign and unit mods for **Total War: WARHAMMER III**, grouped by faction. Eac
 folder holds the ready-to-use `.pack` files, their source folders and the Python builders that
 generate the DB tables.
 
+**On the Steam Workshop:** the Dark Elf mods are published together as one bundle,
+[Vengeance of Naggaroth](https://steamcommunity.com/sharedfiles/filedetails/?id=3857915361). Subscribe there for the easy install; use the separate packs
+below if you only want some of them (don't enable both).
+
 | Faction | Folder | Mods |
 |---|---|---|
-| Dark Elves | [Faction_Dark_Elves](Faction_Dark_Elves) | Units, Naggarond (Malekith), Malekith lord effects + faction screen, Cult of Pleasure (Morathi), Morathi lord effects |
+| Dark Elves | [Faction_Dark_Elves](Faction_Dark_Elves) | Units, Naggarond (Malekith), Malekith lord effects, Cult of Pleasure (Morathi), Morathi lord effects |
 
 ## Using a mod
+The simplest way is the Steam Workshop bundle above. To use a separate pack instead:
 1. Copy the `.pack` file into the game's `data` folder.
 2. Enable it in the launcher's mod manager.
 3. Start a new campaign unless the mod's notes say an existing save works.
