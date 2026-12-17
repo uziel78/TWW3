@@ -105,6 +105,10 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-17 **Steam Workshop:** Vengeance of Naggaroth published as item 3857915361 (SteamCMD), public since 2026-12-17;
+  author confirmed the subscribed copy works (Morathi and Malekith campaigns). The author's data\ no longer holds the
+  separate Druchii packs or a local bundle; test new builds by uploading an update (or ask the author first).
+
 - 2026-12-17 (author's Malekith test feedback; UNTESTED):
   - **Malekith "Construction cost +0%"** on the faction screen (author's option 3; CONFIRMED in game 2026-12-17): the mod no longer zeroes CA's
     construction cost -15% on Malekith's innate skill; it stays in the vanilla skill and in the copy
