@@ -1,5 +1,10 @@
 """The Cult of Pleasure's own versions of three Dark Elf red-line (army) lord skills (user 2026-11-26).
 
+2026-12-17 (author, option A): every unit set here lists only units the Cult can field (CULT_UNITS), with the
+Cult's own copies (cult_unit_copies.COPIES) in place of the vanilla originals, and no vanilla set is reused. The
+skill cards then show each unit once and nothing the Cult can't recruit (Reaper, Black Ark Corsairs, the
+vanilla originals...). The Morathi pack therefore needs the Cult of Pleasure pack (the copies live there).
+
 Used by build_morathi.py (Morathi's tree) and build_cult_characters.py (the Cult's Supreme Sorceress
 and High Beastmaster trees). Both packs get identical rows under the same keys, so neither pack
 depends on the other. The vanilla skills and effects are shared by every Dark Elf lord, so these are
@@ -13,6 +18,45 @@ copies with their own effects and unit sets:
                 rite's upkeep set; the Summoned Daemon Prince isn't in it): level 1 melee attack +6,
                 level 2 also speed +6%, level 3 speed +12% (user 2026-11-26)
 """
+
+from cult_unit_copies import COPIES
+
+# Units the Cult of Pleasure can field (its building chains, script grants and the Regiments of Renown in its
+# roster). Every set built here is cut down to these (cult_only).
+CULT_UNITS = set(COPIES.values()) | {
+    'druchii_units_def_mon_royal_hydra', 'druchii_cult_inf_depraved_cultists',
+    'wh3_dlc27_sla_inf_devotees_of_slaanesh', 'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows',
+    'wh2_main_def_cav_dark_riders_0', 'wh2_main_def_cav_dark_riders_1', 'wh2_main_def_cav_dark_riders_2',
+    'wh2_main_def_inf_shades_0', 'wh2_main_def_inf_shades_1', 'wh2_main_def_inf_shades_2', 'wh2_main_def_inf_harpies',
+    'wh2_dlc10_def_cav_doomfire_warlocks_0', 'wh2_dlc14_def_cav_scourgerunner_chariot_0',
+    'wh3_main_sla_inf_chaos_furies_0', 'wh3_main_sla_mon_spawn_of_slaanesh_0',
+    # Regiments of Renown the Cult can hire (2026-12-17, author): CA's Dark Elf pool minus the six the Cult script
+    # takes out of it (druchii_cult_recruitment.lua ROR_REMOVED: Hellebronai, Singing Doom, Bolt-fiends, Harpies,
+    # Ebon Claw, Blades of the Blood Queen), plus the Slaanesh ones it adds (ROR_ADDED, ROR_ADDED_2). Keep in step.
+    'wh2_dlc10_def_cav_raven_heralds_ror_0', 'wh2_dlc10_def_cav_slaanesh_harvesters_ror_0',
+    'wh2_dlc10_def_mon_chill_of_sontar_ror_0', 'wh2_dlc14_def_cav_scourgerunner_chariot_ror_0',
+    'wh2_dlc14_def_mon_bloodwrack_medusa_ror_0',
+    'wh3_twa06_sla_inf_daemonette_ror_0', 'wh3_dlc27_sla_mon_champions_of_slaanesh_ror',
+    'wh3_twa10_sla_inf_marauders_spears_ror', 'wh3_dlc27_nor_cav_marauder_horsemen_ror',
+    'wh3_twa07_sla_cav_heartseekers_of_slaanesh_ror_0'}
+
+
+def cult_only(units):
+    """The units the Cult can field, copies in place of their originals, sorted, each once. Where the War Hydra
+    is listed, Druchii_Units_MOD's Royal Hydra comes too (that pack adds it to the vanilla sets, not to these)."""
+    units = set(units)
+    if 'wh2_main_def_mon_war_hydra' in units:
+        units.add('druchii_units_def_mon_royal_hydra')
+    return sorted({COPIES.get(u, u) for u in units} & CULT_UNITS)
+
+
+def add_set(add, key, units):
+    add('unit_sets_tables', key=key, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
+        max_unit_exp_level_inclusive=-1, special_category='')
+    for unit in cult_only(units):
+        add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
+            unit_record=unit, unit_set=key)
+
 
 SKILLS = {   # vanilla skill -> Cult skill
     'wh2_main_skill_def_army_buff_basic_infantry': 'druchii_cult_skill_def_army_buff_basic_infantry',
@@ -36,7 +80,7 @@ UNITS_TEXT = {
     'wh2_main_skill_def_army_buff_basic_infantry':
         'Dreadspears, Bleakswords, Darkshards, Devotees of Slaanesh, Depraved Cultists, Anointed Blade Maidens and '
         'Brides of Ecstasy units',
-    'wh2_main_skill_def_army_buff_missile': 'Darkshards, Devotees of Slaanesh (Crossbows) and Reaper Bolt Thrower units',
+    'wh2_main_skill_def_army_buff_missile': 'Darkshards and Devotees of Slaanesh (Crossbows) units',
     'wh2_main_skill_def_army_buff_beasts':
         'War Hydra, Bloodwrack Medusa, Bloodwrack Shrine, Chaos Furies and Spawn of Slaanesh units',
 }
@@ -50,35 +94,33 @@ def add_cult_army_skills(add, loc, db, table, loc_vanilla):
     set_members = {}
     for r in table(db, 'unit_set_to_unit_junctions_tables'):
         set_members.setdefault(r['unit_set'], []).append(r['unit_record'])
-    done = set()
+    # Every effect of these skills gets its own copy and one of the skill's own sets (2026-12-17): the effects
+    # that carried a dropped set get the skill's main set (its vanilla units, Cult-filtered, plus EXTRA_SETS);
+    # any other effect (Lash Master's Medusa reload) a second set with just its own units, Cult-filtered.
     for src, new in SKILLS.items():
-        new_set, units = EXTRA_SETS[src]
-        add('unit_sets_tables', key=new_set, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
-            max_unit_exp_level_inclusive=-1, special_category='')
-        for unit in units:
-            add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
-                unit_record=unit, unit_set=new_set)
-        effect_map = {}
-        for r in skill_effects:
-            if r['character_skill_key'] != src:
-                continue
-            sets = [b for b in bonus if b['effect'] == r['effect_key']]
-            if not any(b['unit_set'] in DROP_SETS for b in sets):
-                effect_map[r['effect_key']] = r['effect_key']      # unchanged (e.g. Medusa reload): reuse
-                continue
-            new_effect = effect_map.setdefault(r['effect_key'], 'druchii_cult_' + r['effect_key'].split('_', 2)[2])
-            if new_effect in done:
-                continue
-            done.add(new_effect)
-            add('effects_tables', **dict(effects[r['effect_key']], effect=new_effect))
-            bonus_ids = sorted({b['bonus_value_id'] for b in sets})
-            for b in sets:
-                if b['unit_set'] not in DROP_SETS:
-                    add('effect_bonus_value_ids_unit_sets_tables', **dict(b, effect=new_effect))
-            for bid in bonus_ids:
-                add('effect_bonus_value_ids_unit_sets_tables', bonus_value_id=bid, effect=new_effect, unit_set=new_set)
-            text = loc_vanilla.get(f'effects_description_{r["effect_key"]}', '')
-            loc[f'effects_description_{new_effect}'] = text.split(' for ')[0] + ' for ' + UNITS_TEXT[src]
+        new_set, extra = EXTRA_SETS[src]
+        effect_keys = sorted({r['effect_key'] for r in skill_effects if r['character_skill_key'] == src})
+        sets_of = {e: [b for b in bonus if b['effect'] == e] for e in effect_keys}
+        dropped = {e: any(b['unit_set'] in DROP_SETS for b in sets_of[e]) for e in effect_keys}
+        main = sorted({u for e in effect_keys if dropped[e] for b in sets_of[e] if b['unit_set'] not in DROP_SETS
+                       for u in set_members.get(b['unit_set'], [])} | set(extra))
+        add_set(add, new_set, main)
+        effect_map, n = {}, 1
+        for e in sorted(effect_keys, key=lambda e: not dropped[e]):
+            new_effect = 'druchii_cult_' + e.split('_', 2)[2]
+            effect_map[e] = new_effect
+            if dropped[e]:
+                unit_set = new_set
+            else:
+                n += 1
+                unit_set = f'{new_set}_{n}'
+                add_set(add, unit_set, [u for b in sets_of[e] for u in set_members.get(b['unit_set'], [])])
+            add('effects_tables', **dict(effects[e], effect=new_effect))
+            for bid in sorted({b['bonus_value_id'] for b in sets_of[e]}):
+                add('effect_bonus_value_ids_unit_sets_tables', bonus_value_id=bid, effect=new_effect, unit_set=unit_set)
+            text = loc_vanilla.get(f'effects_description_{e}', '')
+            loc[f'effects_description_{new_effect}'] = (text.split(' for ')[0] + ' for ' + UNITS_TEXT[src]) if dropped[e] \
+                else text
         for t, col in (('character_skills_tables', 'key'), ('character_skill_level_details_tables', 'skill_key'),
                        ('character_skill_utilization_hints_junctions_tables', 'key')):
             for r in table(db, t):
@@ -106,14 +148,11 @@ def add_daemonologist(add, loc, db, table, loc_vanilla):
     for r in table(db, 'unit_attributes_to_groups_junctions_tables'):
         groups.setdefault(r['attribute_group'], set()).add(r['attribute'])
     land = {r['key']: r for r in table(db, 'land_units_tables')}
-    daemons = sorted(r['unit'] for r in table(db, 'main_units_tables')
-                     if r['caste'] not in ('lord', 'hero') and r['land_unit'] in land
-                     and 'daemonic' in groups.get(land[r['land_unit']]['attribute_group'], set()))
-    add('unit_sets_tables', key=DAEMON_SET, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
-        max_unit_exp_level_inclusive=-1, special_category='')
-    for unit in daemons:
-        add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
-            unit_record=unit, unit_set=DAEMON_SET)
+    # 2026-12-17: only the daemons the Cult fields (copies for the originals), not every daemon in the game.
+    daemons = cult_only(r['unit'] for r in table(db, 'main_units_tables')
+                        if r['caste'] not in ('lord', 'hero') and r['land_unit'] in land
+                        and 'daemonic' in groups.get(land[r['land_unit']]['attribute_group'], set()))
+    add_set(add, DAEMON_SET, daemons)
     effects = {r['effect']: r for r in table(db, 'effects_tables')}
     attack, speed = 'druchii_cult_effect_force_stat_melee_attack_daemons', 'druchii_cult_effect_force_stat_speed_daemons'
     for new, template, bonus_id, text in [
@@ -161,7 +200,7 @@ RANK7_SETS = {
     # No Regiments of Renown exist for these four units.
     SET_CHOSEN: ['wh3_dlc20_chs_inf_chaos_warriors_msla', 'wh3_dlc20_chs_cav_chaos_knights_msla',
                  'wh2_main_def_cav_cold_one_knights_0', 'wh3_dlc27_sla_cav_pleasureseekers'],
-    # Sisters of the Singing Doom is the Witch Elves' regiment (not in the Cult's pool; listed as CA does).
+    # (Sisters of the Singing Doom, the Witch Elves' regiment, is not in the Cult's pool: cult_only drops it.)
     SET_BLADES: ['wh3_dlc27_sla_inf_devotees_of_slaanesh', 'wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows',
                  'wh2_main_def_inf_witch_elves_0', 'wh2_dlc10_def_inf_sisters_of_slaughter',
                  'wh2_dlc10_def_inf_sisters_of_the_singing_doom_ror_0'],
@@ -227,11 +266,7 @@ RANK7_SUFFIX = ' {{tr:rank7}}'
 def add_rank7_skills(add, loc, db, table):
     effects = {r['effect']: r for r in table(db, 'effects_tables')}
     for set_key, units in RANK7_SETS.items():
-        add('unit_sets_tables', key=set_key, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
-            max_unit_exp_level_inclusive=-1, special_category='')
-        for unit in units:
-            add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
-                unit_record=unit, unit_set=set_key)
+        add_set(add, set_key, units)
     for src, spec in RANK7.items():
         new = spec['key']
         for t, col in (('character_skills_tables', 'key'), ('character_skill_level_details_tables', 'skill_key'),
@@ -363,11 +398,7 @@ def add_three_level_skills(add, loc, db, table, loc_vanilla):
     for src, spec in THREE_LEVEL.items():
         new = spec['key']
         out[src] = new
-        add('unit_sets_tables', key=spec['set'], use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
-            max_unit_exp_level_inclusive=-1, special_category='')
-        for unit in spec['units']:
-            add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
-                unit_record=unit, unit_set=spec['set'])
+        add_set(add, spec['set'], spec['units'])
         effect_map = {}
         for r in skill_effects:
             if r['character_skill_key'] != src or r['effect_key'] in effect_map:

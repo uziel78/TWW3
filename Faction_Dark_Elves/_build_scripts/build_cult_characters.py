@@ -313,7 +313,10 @@ for t, rows in out_tables.items():
         elif t == 'character_skill_node_sets_tables':
             r['agent_key'] = 'engineer'
         elif t == 'agent_subtypes_tables':
-            r.update(recruitment_category='', cost=next(s['cost'] for s in T('agent_subtypes_tables') if s['key'] == 'wh2_dlc14_def_master'))
+            # 2026-12-17 (author): the High Beastmaster's voice called him "High Beastmaster"; CA's generic male
+            # Dreadlord voice instead (slavemaster_vanilla.py copies this row for the Dark Elf Slavemaster).
+            r.update(recruitment_category='', cost=next(s['cost'] for s in T('agent_subtypes_tables') if s['key'] == 'wh2_dlc14_def_master'),
+                     audio_voiceover_actor_group='wh2_main_vo_actor_Dark_Elves_Dreadlord')
         elif t == 'main_units_tables':
             r.update(caste='hero', recruitment_cost=_master_mu['recruitment_cost'], upkeep_cost=_master_mu['upkeep_cost'])
 # v28 (user 2026-11-29): the Slaver is now the Slavemaster (a cross between an overseer and a slaver; keys keep

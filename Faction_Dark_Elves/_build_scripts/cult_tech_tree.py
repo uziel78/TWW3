@@ -1010,3 +1010,55 @@ FAVOUR_EFFECT_PREFIX = E + 'favour_'                       # + Dark Elf faction 
 FAVOUR_REVERSE_EFFECT = E + 'favoured_by_cult'             # on each Dark Elf faction
 FAVOUR_BUNDLE = 'druchii_tech_bundle_cult_favour'
 FAVOUR_REVERSE_BUNDLE = 'druchii_tech_bundle_cult_favoured'
+
+
+# Icons (author 2026-12-17: "fix the icons where needed"). The Cult techs inherited the icon of the generic Dark Elf
+# tech on the same spot (Khaine, Black Arks, Kharibdyss...). Each Cult tech of Eras 1-4 gets an icon matching its
+# name and effects, mostly CA's Slaanesh tech icons (wh3_main_tech_sla_* / wh3_dlc27_tech_sla_*), each used once in
+# the Cult's tree. Kept: the era gates and the Dark Elf icons that already fit. Keyed on the Cult tech key.
+C = 'druchii_tech_cult_def_'
+SM, SD = 'wh3_main_tech_sla_', 'wh3_dlc27_tech_sla_'
+CULT_ICONS = {
+    C + '0_1_0': SM + '1_4',                                  # Dark Coven's Allure: a worshipper, arms raised
+    C + '0_2_0': 'wh2_def_tech_continuous_slave_supply',      # Merchants of Flesh: slaves in a line
+    C + '0_3_0': SM + '1_1',                                  # Rites of Indulgence: dancing revellers
+    C + '0_1_1': SM + '2_1',                                  # Draughts of Delirious Delights: a figure in heady smoke
+    C + '0_1_2': SD + 'inquisitive_servants',                 # Initiates of the Coven: a young Devotee
+    C + '0_2_1': SM + '2_5',                                  # Silks and Perfumes: a silk banner with an orb
+    C + '0_2_2': 'wh2_def_tech_piracy_charters',              # Caravans of Excess: the trade ship
+    C + '0_2_3': SD + 'madness_and_mutation',                 # Sorcerous Experiments: Spawn
+    C + '0_3_1': SD + 'eternal_agony',                        # Whispers in the Dark: a wraith-like whisperer
+    C + '0_3_2': SD + 'instinctive_reactions',                # The Sorceress's Pupils: a young Sorceress
+    C + '0_3_3': 'wh2_def_tech_broken_by_lashes',             # Chains of Velvet: chains
+    C + '1_1_0': SD + 'masterful_beguilement',                # Blades of Ecstasy: a blade dancer
+    C + '1_2_0': 'wh2_def_tech_purge_the_weak',               # Pleasure Markets: the coin purse
+    C + '1_3_0': SD + 'deviant_authority',                    # Secrets of the Convent: a sealed scroll
+    C + '1_1_3': SD + 'incessant_dance',                      # Frenzied Throng: a frenzied melee
+    C + '1_2_1': SM + '5_2',                                  # Daemonic Courtesans: a Daemonette
+    C + '1_2_3': SD + 'yearning_to_obey',                     # Thralls of Desire: a crawling thrall
+    C + '1_3_1': 'wh2_def_tech_masters_of_murder',            # Silken Daggers: the assassin's dagger
+    C + '1_3_2': SM + '1_2',                                  # Gilded Invitations: a masquerade mask
+    'druchii_tech_def_1_3_3_slaanesh': SM + '2_6',            # Revels of the Dark Prince: Keeper of Secrets (was Khaine's)
+    C + '2_1_0': SD + 'changing_the_feet',                    # Processions of Pleasure: dancing feet
+    C + '2_2_0': 'wh3_dlc27_tech_nor_slavemasters',           # Fleshmarket Connections: a slaver with his whip
+    C + '2_3_0': SM + '3_4',                                  # Seductive Diplomacy: a painted face
+    C + '2_1_1': SD + 'staunch_fighters2',                    # Ecstatic Numbness: a golden mask
+    C + '2_1_2': SD + 'lethal_seduction',                     # Chaos-Touched Champions: a Chaos Warrior
+    C + '2_2_1': SM + '4_1',                                  # Eyes Among Partners: the all-seeing orb
+    C + '2_2_2': SD + 'seekers_of_pain_and_pleasure',         # Seekers' Chase: a Steed of Slaanesh
+    C + '2_3_1': SD + 'the_princes_protection',               # Mantles of the Coven: a hand holding sorcery
+    C + '2_3_2': SM + '4_4',                                  # Converts of the Battlefield: converted warriors
+    C + '2_3_3': SM + '4_3',                                  # Bloodwrack Visions: a serpent-bodied seeress
+    C + '3_1_0': SD + 'feats_of_cruelty',                     # The Anointed Host: a crowned Anointed
+    C + '3_2_0': SM + '1_6',                                  # Palaces of Indulgence: the pleasure palace
+    C + '3_3_0': SD + '5_1',                                  # Morathi's Favour: the Hag Queen
+    C + '3_1_1': SD + 'riders_of_hell',                       # Riders of Excess: a rider
+    C + '3_1_2': SD + 'mortal_acolytes',                      # Perfect Excess: a perfect blade
+    C + '3_1_3': SM + '4_2',                                  # Supreme Indulgence: an ecstatic champion
+    C + '3_2_1': 'wh2_def_tech_a_life_of_dread',              # The Velvet Shades: a hooded Shade
+    C + '3_2_2': SM + '6_1',                                  # Wealth Beyond Measure: the golden sigil
+    C + '3_2_3': SM + '6_6',                                  # Daemonic Hosts: a Daemonette with blade
+    C + '3_3_1': SM + '6_4',                                  # Sorcerous Supremacy: a moon-orb of power
+    'druchii_tech_def_3_3_2_slaanesh': SM + '1_3',            # Endless Debauchery: a many-armed daemon
+    C + '3_3_3': SM + '6_3',                                  # Night of a Thousand Pleasures: a dark rapture
+}

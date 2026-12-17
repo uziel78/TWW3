@@ -7,8 +7,9 @@ skill + effect + level: new rows add effects, same keys would override (vanilla 
 deleted). Her skill tree (2026-11-26): Doombolt for Melkoth's Mystifying Miasma (own starting-spell
 dummy), Hysterical Frenzy for Doom & Darkness, own copies of Blessed by Evil and A Thousand & One
 Dark Blessings (barrier instead of spell resistance; her unit has a 666 barrier), A Dark Dalliance
-also covers more Slaanesh daemons. No hard reference to the Cult of Pleasure pack (its Morathi
-sorcery bundle only makes the text line true).
+also covers more Slaanesh daemons. Since 2026-12-17 (author, red line option A) this pack NEEDS the Cult of
+Pleasure pack (and through it Druchii_Units_MOD): its red-line and Dark Dalliance unit sets list the Cult's own
+unit copies (and the Royal Hydra) instead of the vanilla units the Cult can't field.
 
   Kept (vanilla):  regional loyalty chance +2; Sacrifice to Hekarti cooldown -5 turns and
                    slave cost -50%
@@ -142,8 +143,14 @@ for r in table(db, 'main_units_tables'):
 DAEMON_SET = 'druchii_morathi_slaanesh_daemons'
 add('unit_sets_tables', key=DAEMON_SET, use_unit_exp_level_range=False, min_unit_exp_level_inclusive=-1,
     max_unit_exp_level_inclusive=-1, special_category='')
-for unit in ('wh3_main_sla_inf_chaos_furies_0', 'wh3_main_sla_cav_seekers_of_slaanesh_0',
-             'wh3_twa07_sla_cav_heartseekers_of_slaanesh_ror_0'):
+# 2026-12-17 (author, red line option A): the Cult's own units only, its copies in place of the originals (so this
+# pack needs the Cult of Pleasure pack); CA's sla_daemonettes set (vanilla Daemonettes, Dechala's) is no longer
+# used, its Cult-fieldable members are in this set instead.
+from cult_army_skills import cult_only
+for unit in cult_only(['wh3_main_sla_inf_chaos_furies_0', 'wh3_main_sla_cav_seekers_of_slaanesh_0',
+                       'wh3_twa07_sla_cav_heartseekers_of_slaanesh_ror_0'] +
+                      [r['unit_record'] for r in table(db, 'unit_set_to_unit_junctions_tables')
+                       if r['unit_set'] == 'sla_daemonettes' and not r['exclude']]):
     add('unit_set_to_unit_junctions_tables', exclude=False, unit_caste='', unit_category='', unit_class='',
         unit_record=unit, unit_set=DAEMON_SET)
 # Daemons only (author, 2026-11-26): the Devotees are out. CA's three effects carry the Devotees' set and
@@ -161,7 +168,6 @@ for effect, text in [('melee_attack', 'Melee attack: %+n'), ('speed', 'Speed: %+
     add('effects_tables', **dict(next(r for r in table(db, 'effects_tables') if r['effect'] == src_effect), effect=new_effect))
     for r in table(db, 'effect_bonus_value_ids_unit_sets_tables'):
         if r['effect'] == src_effect and r['unit_set'] == 'sla_daemonettes':
-            add('effect_bonus_value_ids_unit_sets_tables', **dict(r, effect=new_effect))
             add('effect_bonus_value_ids_unit_sets_tables', **dict(r, effect=new_effect, unit_set=DAEMON_SET))
     loc[f'effects_description_{new_effect}'] = f'{text} for Slaanesh Daemon units'
 add('character_skills_tables', **dict(skills[DALLIANCE_SRC], key=DALLIANCE))

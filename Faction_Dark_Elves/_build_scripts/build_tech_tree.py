@@ -1759,6 +1759,15 @@ print('Cult versions:', len(CULT_STAR), 'starred,', len(CULT_COPY_ONLY), 'copied
 if not out_tables:
     print('tech tree: no changes yet (CHANGES is empty), nothing written')
     sys.exit(0)
+# Cult tech icons (cult_tech_tree.CULT_ICONS, author 2026-12-17): CA icons only, each once in the Cult's tree.
+_rows = {r['key']: r for r in out_tables['technologies_tables']}
+_ca_icons = {r['icon_name'] for r in table(db, 'technologies_tables')}
+assert len(set(_cult_tree.CULT_ICONS.values())) == len(_cult_tree.CULT_ICONS), 'a Cult icon is used twice'
+for _tech, _icon in _cult_tree.CULT_ICONS.items():
+    assert _tech in _rows, _tech
+    assert _icon in _ca_icons, _icon
+    _rows[_tech]['icon_name'] = _icon
+
 for table_name, rows in out_tables.items():
     path = os.path.join(root, 'db', table_name, FRAG)
     os.makedirs(os.path.dirname(path), exist_ok=True)

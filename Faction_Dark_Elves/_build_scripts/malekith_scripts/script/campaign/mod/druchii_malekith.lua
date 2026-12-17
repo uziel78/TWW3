@@ -2,8 +2,10 @@
 --
 -- The vanilla innate skill (wh2_main_skill_innate_def_malekith) is baked into the campaign
 -- startpos, and a mod can't delete its "Construction cost" row, only set it to 0. So once the
--- campaign is running, Malekith's background skill is swapped for druchii_malekith_skill_innate,
--- which has the same new effects without that row. The swap follows CA's own
+-- campaign is running, Malekith's background skill is swapped for druchii_malekith_skill_innate.
+-- 2026-12-17 (author): construction cost -15% is kept after all (the zeroed row showed as a red
+-- "+0%" on the faction screen), so the copy now has the same effects as the vanilla skill shows;
+-- the swap stays so saves that already have the copy keep a matching skill. The swap follows CA's own
 -- wh3_campaign_innate_trait_reset.lua. It's checked on the first tick (covers new campaigns and
 -- existing saves) and at the start of every Dark Elf faction's turn (covers a Malekith who
 -- respawns or joins another faction).

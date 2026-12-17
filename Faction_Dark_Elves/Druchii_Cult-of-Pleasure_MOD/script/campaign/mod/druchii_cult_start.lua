@@ -151,7 +151,7 @@ local EXCESS_EXTRA_UNITS = {
 	EXCESS_DEPRAVED,
 	EXCESS_DEPRAVED,
 	EXCESS_DEPRAVED,
-	"wh2_main_def_cav_dark_riders_0",         -- Dark Riders x2 (2026-11-28, author)
+	"wh2_main_def_cav_dark_riders_0",         -- Dark Riders x2
 	"wh2_main_def_cav_dark_riders_0",
 	"wh2_main_def_art_reaper_bolt_thrower",   -- Reaper Bolt Throwers x2
 	"wh2_main_def_art_reaper_bolt_thrower",
@@ -206,6 +206,47 @@ local function swap_excess_bleakswords()
 		cm:grant_unit_to_character(char_str, EXCESS_DEPRAVED)
 	end
 	log("Cult of Excess: " .. found .. " Bleakswords found, " .. #swaps .. " swapped for Depraved Cultists")
+end
+
+-- Bael'Sammon's army (the Cult of Excess's second starting army, outside Lothern; 2026-12-17, author): its 2 Dark
+-- Riders are removed and 3 Depraved Cultists granted instead. New campaign first tick, before the veterans step (which
+-- gives the Depraved their fixed rank 3), so the army is right on turn 1.
+-- CRASH 15 (2026-12-17): the first version walked the faction's force list and read the army's unit list before
+-- removing, and the game crashed there while loading. This version follows reshape_army (Morathi's army, which has
+-- always worked): the general found through the character list, a fixed list of unit keys removed by key, no unit
+-- list read. Each engine call is logged first, so a crash shows which call it was.
+local BAEL_REMOVE = { "wh2_main_def_cav_dark_riders_0", "wh2_main_def_cav_dark_riders_0" }   -- startpos army 2
+local BAEL_ADD = { EXCESS_DEPRAVED, EXCESS_DEPRAVED, EXCESS_DEPRAVED }
+local function reshape_bael_sammon_army()
+	local faction = cm:get_faction(EXCESS_FACTION_KEY)
+	if not faction or faction:is_null_interface() or faction:is_dead() then
+		log("Cult of Excess not found, Bael'Sammon's army unchanged")
+		return
+	end
+	local bael
+	local characters = faction:character_list()
+	for i = 0, characters:num_items() - 1 do
+		local character = characters:item_at(i)
+		if not character:is_faction_leader() and cm:char_is_general_with_army(character) then
+			bael = character
+			break
+		end
+	end
+	if not bael then
+		log("Cult of Excess second army not found, unchanged")
+		return
+	end
+	local char_str = cm:char_lookup_str(bael)
+	log("Cult of Excess second army: general " .. char_str)
+	for _, unit_key in ipairs(BAEL_REMOVE) do
+		log("  removing " .. unit_key)
+		cm:remove_unit_from_character(char_str, unit_key)
+	end
+	for _, unit_key in ipairs(BAEL_ADD) do
+		log("  granting " .. unit_key)
+		cm:grant_unit_to_character(char_str, unit_key)
+	end
+	log("Cult of Excess second army: Dark Riders -> Depraved Cultists done")
 end
 
 local function make_excess_veterans()
@@ -652,6 +693,10 @@ cm:add_first_tick_callback_new(function()
 	ok, err = pcall(swap_excess_bleakswords)
 	if not ok then
 		log("ERROR on first tick (Cult of Excess Bleakswords): " .. tostring(err))
+	end
+	ok, err = pcall(reshape_bael_sammon_army)
+	if not ok then
+		log("ERROR on first tick (Bael'Sammon's army): " .. tostring(err))
 	end
 	-- Cult of Excess (2026-11-28, author): a Sorceress (Lore of Dark Magic) in Arathar's army (created and
 	-- embedded, CA's calls; the veterans step below raises her to level 6), and Arathar is

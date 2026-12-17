@@ -4,7 +4,7 @@ Malekith's innate lord skill ("Witch King of Naggaroth"):
   Control +8              -> Slaves to the Throne: slave income +5% faction-wide while he is on the map
                              (not wounded; scope character_to_region_own_when_on_map, as CA's Slaanesh
                              Daemon Prince GDP skill) and Control +3 in his province. Was +15% in his province.
-  Construction cost -15%  -> Formation Attack for Bleakswords, Dreadspears and Darkshards
+  Construction cost -15%  -> kept (CA's; 2026-12-17, author). Added: Formation Attack for Bleakswords, Dreadspears and Darkshards
                              (incl. Darkshards with shields; no Regiments of Renown) in his army
   Enemy leadership -8     -> unchanged (enemy armies in his region, on the campaign map)
   New                     -> Malekith's army: non-character units in his army get physical
@@ -14,10 +14,10 @@ Why two skills:
   The vanilla key wh2_main_skill_innate_def_malekith is baked into the campaign startpos for
   his starting character, and the pre-game faction screen lists that skill's effects. So the
   vanilla skill's rows are edited too (rows are keyed on skill+effect+level: override or add,
-  never delete), which leaves its construction row at 0 ("+0%"). In the campaign, the script
-  (script/campaign/mod/druchii_malekith.lua) swaps his background skill for the clean copy
-  druchii_malekith_skill_innate, the same way CA's wh3_campaign_innate_trait_reset.lua does,
-  and the frontend script hides the "+0%" line on the faction screen.
+  never delete). In the campaign, the script (script/campaign/mod/druchii_malekith.lua) swaps his
+  background skill for the copy druchii_malekith_skill_innate, the same way CA's
+  wh3_campaign_innate_trait_reset.lua does. 2026-12-17 (author): the construction row was zeroed
+  until now, which showed as a red "+0%" on the faction screen; it keeps CA's -15% in both skills.
 
 The Legion bonus copies CA's own per-rank pattern (Archaon's innate, Tiger Warrior tech): ONE
 effect linked to cumulative rank sets ("rank N and up"), so its value stacks once per rank.
@@ -118,17 +118,19 @@ def new_innate_effects(skill):
 
 
 # Vanilla skill (faction screen, and any Malekith the script hasn't swapped yet):
-# Control 8 -> 3 overrides the vanilla row, construction is neutralised, enemy leadership untouched.
+# Control 8 -> 3 overrides the vanilla row; construction cost -15% and enemy leadership -8 stay CA's.
+# 2026-12-17 (author): construction is no longer zeroed. The row can't be deleted, so the zeroed value showed as a red
+# "Construction cost +0%" on the faction screen unless the separate !!..._faction_screen pack (Mixu's twui) was loaded.
 new_innate_effects(VANILLA_INNATE)
-skill_effect(VANILLA_INNATE, 'wh_main_effect_building_construction_cost_mod', 'character_to_region_own_provincewide', 0)
 
-# Clean copy without the construction row, swapped in by the campaign script.
+# Copy swapped in by the campaign script, with the same effects as the faction screen shows (construction included).
 vanilla_skill = next(r for r in table(db, 'character_skills_tables') if r['key'] == VANILLA_INNATE)
 add('character_skills_tables', **dict(vanilla_skill, key=NEW_INNATE))
 loc[f'character_skills_localised_name_{NEW_INNATE}'] = vanilla_skill['localised_name']
 loc[f'character_skills_localised_description_{NEW_INNATE}'] = vanilla_skill['localised_description']
 new_innate_effects(NEW_INNATE)
 skill_effect(NEW_INNATE, 'wh_main_effect_force_stat_leadership_enemy_unit', 'general_to_force_enemy_regionwide', -8)
+skill_effect(NEW_INNATE, 'wh_main_effect_building_construction_cost_mod', 'character_to_region_own_provincewide', -15)
 
 # --------------------------------------------------------------------------
 # Circlet of Iron (rows keyed on ancillary + effect: same effect overrides vanilla)

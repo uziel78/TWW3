@@ -105,11 +105,49 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 
 ## Pending in-game tests
 
+- 2026-12-17 (author's Malekith test feedback; UNTESTED):
+  - **Malekith "Construction cost +0%"** on the faction screen (author's option 3; CONFIRMED in game 2026-12-17): the mod no longer zeroes CA's
+    construction cost -15% on Malekith's innate skill; it stays in the vanilla skill and in the copy
+    `druchii_malekith_skill_innate` the campaign swaps in, so the faction screen shows a normal green "-15%" line and
+    Malekith keeps the bonus in the campaign. The `!!Druchii_Malekith_MOD_faction_screen.pack` (Mixu's file) is no
+    longer needed for this. Check: faction screen and Malekith's background skill in the campaign both show -15%.
+  - **Cult root tech** (author: "The Cult Settles" had to be researched; the Dark Elf root starts researched): the
+    startpos only knows the vanilla root, not the Cult's copy `druchii_tech_cult_def_0_0_0`. druchii_tech_tree.lua now
+    researches it on the first tick when the Cult lacks it (`cm:instantly_research_technology`, as CA's dlc29 vampire
+    techs), new campaigns and older saves alike; log line "Cult root tech: ... researched". Check: Cult starts with it
+    done and its growth +5 shows.
+  - **Slavemaster voice**: both Slavemasters (Cult and Dark Elf) now use CA's male Dreadlord voice
+    (`wh2_main_vo_actor_Dark_Elves_Dreadlord`) instead of the High Beastmaster's, which named him "High Beastmaster".
+  - **Red line RoRs** (author's test: The Hellebronai still listed): `CULT_UNITS` now holds only the RoRs the Cult can
+    hire (CA's Dark Elf pool minus druchii_cult_recruitment.lua ROR_REMOVED, plus ROR_ADDED/_2); Names of Power "Flayed"
+    no longer lists Singing Doom. Audit clean (no Hellebronai/Singing Doom/Bolt-fiends/Ebon Claw/Blood Queen/Harpies RoR).
+  - **Bael'Sammon**: the turn-start version is replaced by the first-tick one above (author: should be right on turn 1).
+  - **Cult tech icons**: every Cult tech of Eras 1-4 has a fitting icon, mostly CA's Slaanesh tech icons, each once
+    (cult_tech_tree.py `CULT_ICONS`, applied in build_tech_tree.py). Era gates and the locked Era 5 unchanged.
+- 2026-12-17 (author's Morathi/Cult test feedback; ALL UNTESTED, installed in data\ as Vengeance_of_Naggaroth.pack):
+  - **Cult of Excess, Bael'Sammon's army** (the second starting army, outside Lothern): its Dark Riders are removed and
+    3 Depraved Cultists granted (druchii_cult_start.lua `reshape_bael_sammon_army`). **CRASH 15 (author 2026-12-17):** the first version (force list walk +
+    unit-list read, then remove/grant on the first tick) crashed a new Cult campaign while loading. Now back on the first
+    tick but in reshape_army's proven pattern (general via the character list, fixed keys removed by key, no unit-list
+    read), each call logged first. Check the log lines "Cult of Excess second army ...". Arathar's army is as before (4 Depraved, 2 Dark Riders...). Check: the
+    army outside Lothern on turn 1, log line "Cult of Excess second army: ...".
+  - **Red line (option A)**: every Cult red-line set (cult_army_skills.py `CULT_UNITS` / `cult_only`; Dark Dalliance in
+    build_morathi.py) lists only Cult-fieldable units, copies in place of originals; no vanilla set reused. Audit: no
+    duplicate cards, nothing non-Cult, in Morathi's and the Supreme Sorceresses' trees. Sheafmaster no longer names
+    Reaper Bolt Throwers. **Druchii_Morathi_MOD now needs the Cult of Pleasure pack (and the Units pack).**
+  - **Dilemmas** (docs/CULT_DILEMMAS_PROPOSAL.md, A0-A14 and B3/B4/B5/B6/B10/B18 approved): turn 12 then every 6; a
+    Supreme Sorceress is picked when the Cult has one leading an army; all 14 CA dilemmas have a Cult variant (Morathi's
+    voice, "she"; no loyalty; a CA loyalty loss of 3+ becomes a 5-turn public-order malus, "Discontent in the Cult";
+    CA bundles with loyalty swapped for Cult copies without it; Black Dragon Egg and Sorcerer = Naggarond relations;
+    Price of Treachery's kill = Slaanesh corruption; the Statue is Khaine's). Six Cult-only dilemmas (A Daemonette's
+    Bargain, The Pleasure Barge, Silks of Cathay, Lost to Excess, The Feast of Six Excesses, The Velvet Debt); the
+    Daemonette and Velvet Debt unit rewards are granted by script (dilemmas.lua GRANTS, to the Sorceress's army or
+    another with room). Data: _build_scripts/dilemmas_cult.py. The TEST script shows one per turn from turn 2.
 - 2026-12-17 **CRASH 14, FIXED (author 2026-12-17, test 11: slave build + end turn both fine).** A Cult building
   finishing crashed the game (`Warhammer3.exe+0x244a7df` in `context:building()`, `+0x244b607` in
   `context:garrison_residence()`, both null objects): by normal construction in the Cult's pre-turn phase (the
   BuildingCompleted events fire before the Cult's FactionTurnStart), and by an instant slave build in its turn. Found
-  with the Druchii_Ascendant bundle (Quintex at tier 1 exposed it; the Den at tier 2 had only hidden it). A test-only
+  with the Workshop bundle (then Druchii_Ascendant) (Quintex at tier 1 exposed it; the Den at tier 2 had only hidden it). A test-only
   listener logger (`_bundle/debug/`, not in any pack) showed the crash is always the FIRST native read of the event
   after the Cult's own listener conditions: ours or CA's next one (`custom_event_generator_ScriptEventPlayerBuildingCompleted`
   condition, `building_completed_agriculturalist_trait` handler). Bisect: no Cult listener passed; adding them back
@@ -122,7 +160,7 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
   start. Pre-turn completions are picked up by the turn-start recounts. Side effect: a vanilla barracks built
   instantly converts at once. Root cause in the engine not found (the getter reads the event object through a
   per-Lua-state "lookup" record); see docs/ENGINE_LESSONS.md.
-- 2026-12-16: **Workshop bundle, local test build** `Druchii_Ascendant.pack` (working title), built by `_build_scripts/build_bundle.py` from the 14 built `Druchii_*_MOD` packs (not TEST, not the `!!` faction-screen pack, which holds Mixu's file). No path collisions; one db conflict resolved in WINNERS (the Cult's vanilla Cultist row: Cult-Characters wins). Installed in data\ (normal bundle, rebuilt 2026-12-17 after CRASH 14). Test it with the 14 separate packs disabled. Description draft: docs/WORKSHOP_DESCRIPTION.md. Mixu's Unlocker is recommended, not required. UNTESTED.
+- 2026-12-16: **Workshop bundle, local test build** `Vengeance_of_Naggaroth.pack` ("Vengeance of Naggaroth", the author's name 2026-12-17; was the working title Druchii_Ascendant), built by `_build_scripts/build_bundle.py` from the 14 built `Druchii_*_MOD` packs (not TEST, not the `!!` faction-screen pack, which holds Mixu's file). No path collisions; one db conflict resolved in WINNERS (the Cult's vanilla Cultist row: Cult-Characters wins). Installed in data\ (normal bundle, rebuilt 2026-12-17 after CRASH 14). Test it with the 14 separate packs disabled. Description draft: docs/WORKSHOP_DESCRIPTION.md. Mixu's Unlocker is recommended, not required. UNTESTED.
 - 2026-12-16: Quintex starts with a Cultist Gathering (pleasure_cult_1) instead of a Den of Indulgence. UNTESTED.
 - 2026-12-16 CRASH 13 (Warhammer3.exe+0x1eb7d2c, null +0x8): clicking the turn-1 "Military Alliance with Seducers of
   Slaanesh" message in World Events (posted by force_alliance at the first tick, druchii_cult_start.lua

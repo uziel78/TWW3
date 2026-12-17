@@ -1,17 +1,43 @@
-# Druchii Ascendant (working title) - Steam Workshop description, draft
+# Vengeance of Naggaroth - Steam Workshop description, draft
 
 Draft for the Workshop page. Steam uses BBCode, so convert the headings and lists when uploading.
-The pack is built by `_build_scripts/build_bundle.py` from the separate `Druchii_*_MOD` packs (not the TEST pack).
+The pack is built by `_build_scripts/build_bundle.py` from the separate `Druchii_*_MOD` packs (not the TEST pack) into `Vengeance_of_Naggaroth.pack`.
 
 ---
 
-## Druchii Ascendant
+## Vengeance of Naggaroth
 
 The main focus of this mod has been Malekith's Naggarond and Morathi's Cult of Pleasure, which both get large
 reworks of their armies, buildings, characters and campaign mechanics. The other Dark Elf factions also get smaller
 changes, and every Dark Elf faction shares an overhauled tech tree. Era 5 of the tech tree is still locked: it is
 planned for after CA's siege rework is in place, and will bring the factions in more, with End Times-focused
 content.
+
+Part of the idea behind this mod was to lift up the neglected Dark Elves a bit, especially Malekith, who has received
+a fair number of buffs to make him more of a factor in the game. Above all, he gets a stronger start, so he hopefully
+won't have to spend as much of the early game playing whack-a-mole around Naggarond instead of progressing. His rather
+shabby starting province is offset by him now being more of an actual tyrant over most of the other Dark Elf factions,
+which also means he has a stake in them doing well in their campaigns.
+
+Morathi and the Cult of Pleasure now play very differently. She has better magic and more and better daemon support,
+and she is designed to play as a proper cult rather than as a whole exiled Dark Elf society with full infrastructure,
+Khainite support and so on. The biggest change is that she has lost access to Black Arks and cannot confederate other
+Dark Elf factions, but in return she gets a good deal more options in how you play her, wider access to agents, and
+more. Playing her used to feel like playing a richer Malekith with a shorter trip to Ulthuan; hopefully that has
+changed somewhat.
+
+A rather big change, needed to give this project any real meaning, was to limit how many of some units a faction can
+field, especially Shades. There is little point in tweaking a lot of things if spamming Shades still dominates and
+leaves most of the gameplay essentially the same. The Shade clans shouldn't outnumber the legions of Naggaroth to begin
+with, but nerfing the Shades themselves felt wrong.
+
+There is a fair bit more to this than the bullet points below: some buildings have changed tiers, there are new heroes
+and a few new units, dilemmas are back and unique to the Dark Elves and the Cult of Pleasure, and there are new
+followers, several new magic items and adjustments to others, new rituals, goals and more. Nearly all of it changes
+game mechanics rather than visuals, so if you want to try it with cosmetic mods on top, that should hopefully work just
+fine.
+
+Please report any bugs you find, and include the context, especially which other mods you are using.
 
 ### Malekith and Naggarond
 - A new starting army and new faction effects for the Witch King.

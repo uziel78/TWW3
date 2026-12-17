@@ -7,12 +7,12 @@ the script (dilemmas.lua) triggers them, the first on turn 10, then every 12 tur
 
 Left out (author 2026-12-16): Contest of Claws, The Dark Crag, Stitch-Up, Sunless Seas, The Purge (weak payoffs), the
 positive Black Council (Druchii_Naggarond_MOD's Decrees do that job) and The Beastmaster.
-Pools: see POOL below. The Cult of Pleasure gets its own text for Black Dragon Egg, The Sorcerer Delinquent and Wrongly
-Accused? (keys ending _cult): the Cult answers to Morathi, so Malekith is her son there, not the overlord.
+Pools: see POOL below. The Cult of Pleasure (2026-12-17, author) gets its own variant of all 14 CA dilemmas in its pool
+(keys ending _cult: Morathi's voice, aimed at a Sorceress, no loyalty) and six Cult-only dilemmas; see dilemmas_cult.py.
 
 Usage: build_dilemmas.py <pack source folder>
 """
-import os, struct, sys, zlib
+import os, re, struct, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from twpack import Pack, DATA, table, encode_db, table_version, parse_loc
 
@@ -48,52 +48,31 @@ POOL = [
     ('black_council', NEG + 'black_council_1', None, {NAG, CULT}, False),
     ('black_dragon_egg', NEG + 'black_dragon_egg_1', None, {NAG}, True),
     ('blessing_of_khaine', NEG + 'blessing_of_khaine_1', None, {CULT}, False),
-    ('price_of_treachery', NEG + 'price_of_treachery_1', None, None, False),
+    ('price_of_treachery', NEG + 'price_of_treachery_1', None, None, True),
     ('sorcerer_delinquent', NEG + 'sorceror_delinquent_1', None, {NAG}, True),
-    ('tribute', POS + 'a_tribute', None, None, False),
-    ('assassin', POS + 'assassin', None, None, False),
+    ('tribute', POS + 'a_tribute', None, None, True),
+    ('assassin', POS + 'assassin', None, None, True),
     ('insurgents', POS + 'insurgents', {NAG}, None, False),
-    ('alchemist', POS + 'the_alchemist', None, None, False),
-    ('audience', POS + 'the_audience', None, None, False),
-    ('curse_of_kurnous', POS + 'the_curse_of_kurnous', None, None, False),
-    ('dagger', POS + 'the_dagger', None, None, False),
-    ('hermit', POS + 'the_hermit', None, None, False),
-    ('relic', POS + 'the_relic', None, None, False),
-    ('statue', POS + 'the_statue', None, None, False),
-    ('traitors', POS + 'the_traitors', None, None, False),
+    ('alchemist', POS + 'the_alchemist', None, None, True),
+    ('audience', POS + 'the_audience', None, None, True),
+    ('curse_of_kurnous', POS + 'the_curse_of_kurnous', None, None, True),
+    ('dagger', POS + 'the_dagger', None, None, True),
+    ('hermit', POS + 'the_hermit', None, None, True),
+    ('relic', POS + 'the_relic', None, None, True),
+    ('statue', POS + 'the_statue', None, None, True),
+    ('traitors', POS + 'the_traitors', None, None, True),
     ('wrongly_accused', POS + 'wrongly_accused', None, None, True),
 ]
 
-# The Cult's own text (the rest of each dilemma is CA's). Keys: 'title', 'description', or a choice (FIRST, ...).
-CULT_TEXT = {
-    'black_dragon_egg': {
-        'description': 'A Black Dragon egg appears to have rolled from its nest to lie before you. Your son will '
-                       'surely covet such a thing, but if you were to keep it… just think of the power that could '
-                       'be yours to command!',
-        'FIRST': 'Let Malekith have his accursed egg. A gift keeps a son pliant, and a pliant son is a useful thing.',
-    },
-    'sorcerer_delinquent': {
-        'description': 'You have discovered that most pitiful and distrusted of creatures: the male Sorcerer! Your son, '
-                       'in his fear, has decreed that all such wretches must die by his hands, but now this one is '
-                       'begging pathetically at your feet, proffering power in exchange for his freedom…',
-        'FIRST': "If Malekith truly fears these conjurers, then he will pay handsomely for this one's miserable life. "
-                 'The strong survive; the weak are destroyed. This one is weak.',
-    },
-    'wrongly_accused': {
-        'description': None,   # filled in below: CA's text with the Cult's court in place of Naggaroth's
-    },
-}
-_wa = VANILLA_LOC[f'dilemmas_localised_description_{POS}wrongly_accused']
-assert _wa.startswith('Naggarothi politics are devious and deadly.'), _wa[:60]
-CULT_TEXT['wrongly_accused']['description'] = _wa.replace(
-    'Naggarothi politics are devious and deadly.', 'The politics of the Cult are devious and deadly.', 1)
+from dilemmas_cult import (CULT_TEXT, CULT_PAYLOADS, POOL_TARGETS, CULT_BUNDLES, BUNDLE_SWAP, DISCONTENT, DISCONTENT_TURNS,
+                           NEW_DILEMMAS, GRANTS)
 
 dilemma_rows = {r['key']: r for r in table(db, 'dilemmas_tables')}
 choice_rows = table(db, 'cdir_events_dilemma_choice_details_tables')
 payload_rows = table(db, 'cdir_events_dilemma_payloads_tables')
 
 
-def copy_dilemma(ca_key, new_key, text):
+def copy_dilemma(ca_key, new_key, text, payload_changes=None, target_faction=False, cult=False):
     src = dilemma_rows[ca_key]
     title = text.get('title') or VANILLA_LOC[f'dilemmas_localised_title_{ca_key}']
     description = text.get('description') or VANILLA_LOC[f'dilemmas_localised_description_{ca_key}']
@@ -109,16 +88,37 @@ def copy_dilemma(ca_key, new_key, text):
     for choice in choices:
         for part in ('label', 'title'):
             ca_loc = f'cdir_events_dilemma_choice_details_localised_choice_{part}_{ca_key}{choice}'
-            value = text.get(choice) if part == 'title' and text.get(choice) else VANILLA_LOC.get(ca_loc)
+            own = text.get(choice) if part == 'title' else text.get(choice + '_label')
+            value = own or VANILLA_LOC.get(ca_loc)
             if value:
                 loc[f'cdir_events_dilemma_choice_details_localised_choice_{part}_{new_key}{choice}'] = value
     n = 0
+    payload_changes = {c: list(v) for c, v in (payload_changes or {}).items()}
     for row in payload_rows:
         if row['dilemma_key'] == ca_key:
+            n += 1
+            row = dict(row)
+            if cult and row['payload_key'] == 'LOYALTY':
+                # A14: no loyalty for the Cult; a large loss becomes a short public-order malus (DISCONTENT)
+                m = re.search(r'EFFECT\[(\w+)\]', row['value'])
+                if m and m.group(1) in DISCONTENT:
+                    payload_changes.setdefault(row['choice_key'], []).append(
+                        ('EFFECT_BUNDLE', f'KEY[{DISCONTENT[m.group(1)]}];DURATION[{DISCONTENT_TURNS}]', 'default'))
+                continue
+            if cult:
+                for old, new in BUNDLE_SWAP.items():
+                    row['value'] = row['value'].replace(f'KEY[{old}]', f'KEY[{new}]')
             add('cdir_events_dilemma_payloads_tables',
                 **dict(row, dilemma_key=new_key, id=rid(new_key + row['choice_key'] + row['payload_key'] + row['value'])))
-            n += 1
     assert n, ca_key
+    for choice, extra in payload_changes.items():
+        assert choice in choices, (ca_key, choice)
+        for payload_key, value, target in extra:
+            add('cdir_events_dilemma_payloads_tables', choice_key=choice, dilemma_key=new_key, payload_key=payload_key,
+                value=value, target_key=target, id=rid(new_key + choice + payload_key + value))
+    if target_faction:
+        add('cdir_events_dilemma_option_junctions_tables', dilemma_key=new_key, id=rid(new_key + 'GEN_TARGET_FACTION'),
+            option_key='GEN_TARGET_FACTION', value='', target='target_faction_1')
     # Only the target and the chance: no CND_* conditions (the script decides when and for whom).
     for option, value in (('GEN_TARGET_MODEL', ''), ('VAR_CHANCE', '100')):
         add('cdir_events_dilemma_option_junctions_tables', dilemma_key=new_key, id=rid(new_key + option),
@@ -131,7 +131,7 @@ for short, ca_key, only, exclude, cult in POOL:
     key = f'druchii_dilemma_{short}'
     copy_dilemma(ca_key, key, {})
     if cult:
-        copy_dilemma(ca_key, key + '_cult', CULT_TEXT[short])
+        copy_dilemma(ca_key, key + '_cult', CULT_TEXT[short], CULT_PAYLOADS.get(short), short in POOL_TARGETS, cult=True)
     fields = [f'key = "{key}"']
     if only:
         fields.append('only = { ' + ', '.join(f'{f} = true' for f in sorted(only)) + ' }')
@@ -139,13 +139,70 @@ for short, ca_key, only, exclude, cult in POOL:
         fields.append('exclude = { ' + ', '.join(f'{f} = true' for f in sorted(exclude)) + ' }')
     if cult:
         fields.append(f'cult = "{key}_cult"')
+    if short in POOL_TARGETS:
+        fields.append('cult_targets = { ' + ', '.join(f'"{f}"' for f in POOL_TARGETS[short]) + ' }')
     lua_pool.append('\t{ ' + ', '.join(fields) + ' },')
 
-# The payloads' own keys must exist in the game data.
-import re
+# The Cult's own effect bundles (dilemmas_cult.CULT_BUNDLES), on CA's dilemma bundle row.
+bundle_rows = {r['key']: r for r in table(db, 'effect_bundles_tables')}
+_template = bundle_rows['wh2_main_dilemma_loyalty_positive_def_tribute_3']
+_ca_of = {new: old for old, new in BUNDLE_SWAP.items()}
+for key, (title, description, effects) in CULT_BUNDLES.items():
+    if key in _ca_of:
+        src = _ca_of[key]
+        title = VANILLA_LOC[f'effect_bundles_localised_title_{src}']
+        description = VANILLA_LOC.get(f'effect_bundles_localised_description_{src}', '')
+        row = bundle_rows[src]
+    else:
+        row = _template
+    add('effect_bundles_tables', **dict(row, key=key, localised_title=title, localised_description=description))
+    loc[f'effect_bundles_localised_title_{key}'] = title
+    loc[f'effect_bundles_localised_description_{key}'] = description
+    for (effect, scope), value in effects:
+        add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=key, effect_key=effect, effect_scope=scope,
+            value=value, advancement_stage='start_turn_completed')
+
+# The six Cult-only dilemmas (dilemmas_cult.NEW_DILEMMAS), on CA's A Tribute dilemma row.
+CHOICE_KEYS = ['FIRST', 'SECOND', 'THIRD', 'FOURTH']
+for short, spec in NEW_DILEMMAS.items():
+    key = f'druchii_dilemma_{short}'
+    add('dilemmas_tables', **dict(dilemma_rows[POS + 'a_tribute'], key=key, generate=False,
+                                  localised_title=spec['title'], localised_description=spec['description']))
+    loc[f'dilemmas_localised_title_{key}'] = spec['title']
+    loc[f'dilemmas_localised_description_{key}'] = spec['description']
+    for choice, (label, text, payloads) in zip(CHOICE_KEYS, spec['choices']):
+        add('cdir_events_dilemma_choice_details_tables', choice_key=choice, dilemma_key=key, audio_event_hover='',
+            audio_choice_vo='')
+        loc[f'cdir_events_dilemma_choice_details_localised_choice_label_{key}{choice}'] = label
+        loc[f'cdir_events_dilemma_choice_details_localised_choice_title_{key}{choice}'] = text
+        for payload_key, value, target in payloads:
+            add('cdir_events_dilemma_payloads_tables', choice_key=choice, dilemma_key=key, payload_key=payload_key,
+                value=value, target_key=target, id=rid(key + choice + payload_key + value))
+    for component, text in spec.get('show', []):
+        add('campaign_payload_ui_details_tables', component=component, icon='UI\\Campaign UI\\Effect_bundles\\wh3_cp1_unit_reward.png',
+            state='positive', sort_order=0)
+        loc[f'campaign_payload_ui_details_description_{component}'] = text
+    if short in POOL_TARGETS:
+        add('cdir_events_dilemma_option_junctions_tables', dilemma_key=key, id=rid(key + 'GEN_TARGET_FACTION'),
+            option_key='GEN_TARGET_FACTION', value='', target='target_faction_1')
+    for option, value in (('GEN_TARGET_MODEL', ''), ('VAR_CHANCE', '100')):
+        add('cdir_events_dilemma_option_junctions_tables', dilemma_key=key, id=rid(key + option),
+            option_key=option, value=value, target='default')
+    fields = [f'key = "{key}"', f'only = {{ {CULT} = true }}']
+    if short in POOL_TARGETS:
+        fields.append('targets = { ' + ', '.join(f'"{f}"' for f in POOL_TARGETS[short]) + ' }')
+    lua_pool.append('\t{ ' + ', '.join(fields) + ' },')
+lua_grants = ['local GRANTS = {   -- generated by build_dilemmas.py: dilemma key -> { [choice index] = { units } }']
+for key, by_choice in GRANTS.items():
+    assert key in {r['key'] for r in out_tables['dilemmas_tables']}, key
+    lua_grants.append(f'\t["{key}"] = {{ ' + ', '.join(
+        f'[{i}] = {{ ' + ', '.join(f'"{u}"' for u in units) + ' }' for i, units in by_choice.items()) + ' },')
+lua_grants.append('}')
+
+# The payloads' own keys must exist in the game data (or in this pack).
 ancillaries = {r['key'] for r in table(db, 'ancillaries_tables')}
 traits = {r['key'] for r in table(db, 'character_trait_levels_tables')}
-bundles = {r['key'] for r in table(db, 'effect_bundles_tables')}
+bundles = {r['key'] for r in table(db, 'effect_bundles_tables')} | set(CULT_BUNDLES)
 for row in out_tables['cdir_events_dilemma_payloads_tables']:
     v = row['value']
     for pattern, pool in ((r'ANCILLARY_KEY\[([^\]]+)\]', ancillaries), (r'TRAIT_LEVEL_KEY\[([^\]]+)\]', traits),
@@ -158,6 +215,8 @@ for row in out_tables['cdir_events_dilemma_payloads_tables']:
 lua = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dilemmas.lua'), encoding='utf-8').read()
 assert lua.count('--@POOL@') == 1
 lua = lua.replace('--@POOL@', 'local POOL = {   -- generated by build_dilemmas.py\n' + '\n'.join(lua_pool) + '\n}')
+assert lua.count('--@GRANTS@') == 1
+lua = lua.replace('--@GRANTS@', '\n'.join(lua_grants))
 path = os.path.join(root, 'script', 'campaign', 'mod', 'druchii_dilemmas.lua')
 os.makedirs(os.path.dirname(path), exist_ok=True)
 open(path, 'w', encoding='utf-8', newline='\n').write(lua)

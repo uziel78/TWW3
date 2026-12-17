@@ -38,7 +38,8 @@ SPAWN = ['wh3_main_sla_mon_spawn_of_slaanesh_0']
 CHAMPIONS = ['wh3_dlc20_chs_inf_chaos_warriors_msla', 'wh3_dlc20_chs_inf_chaos_warriors_msla_hellscourges',
              'wh3_dlc27_chs_inf_chaos_warriors_msla_hellscourges', 'wh3_dlc20_chs_cav_chaos_knights_msla',
              'wh3_dlc20_chs_cav_chaos_knights_msla_lances']
-FLAYED = ['wh2_main_def_inf_witch_elves_0', 'wh2_dlc10_def_inf_sisters_of_the_singing_doom_ror_0'] + DEVOTEES
+# 2026-12-17: no Sisters of the Singing Doom (the Cult script takes that regiment out of its pool)
+FLAYED = ['wh2_main_def_inf_witch_elves_0'] + DEVOTEES
 UNIT_SETS = {'devotees': (DEVOTEES, 'Devotees of Slaanesh'), 'daemons': (DAEMONS, 'Daemons of Slaanesh (not the Daemon Prince)'),
              'beasts': (BEASTS, 'Chaos Furies, War Hydra and Bloodwrack Medusa'),
              'spawn': (SPAWN, 'Spawn of Slaanesh'), 'champions': (CHAMPIONS, 'Chaos Warriors and Chaos Knights of Slaanesh'),

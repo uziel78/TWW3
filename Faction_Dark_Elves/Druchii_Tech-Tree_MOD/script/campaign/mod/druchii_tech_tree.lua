@@ -817,6 +817,25 @@ cm:add_first_tick_callback(function()
 	end)
 end)
 
+---------------------------------------------------------------------------
+-- The Cult's root tech (2026-12-17, author): the startpos gives every Dark Elf faction the vanilla root
+-- (wh2_main_tech_def_0_0_0) researched, but the Cult's node holds its own copy (The Cult Settles,
+-- druchii_tech_cult_def_0_0_0), which the startpos doesn't know, so the Cult had to research it. Researched here on the
+-- first tick if the Cult doesn't have it yet (new campaigns and older saves alike), with CA's
+-- cm:instantly_research_technology, as in CA's wh3_dlc29_vampire_technology.lua. Faction work only.
+local CULT_ROOT_TECH = "druchii_tech_cult_def_0_0_0"
+
+cm:add_first_tick_callback(function()
+	era5_safe("Cult root tech", function()
+		local faction = cm:get_faction(CULT_OF_PLEASURE)
+		if not faction or faction:is_null_interface() or faction:is_dead() or has_tech(faction, CULT_ROOT_TECH) then
+			return
+		end
+		cm:instantly_research_technology(CULT_OF_PLEASURE, CULT_ROOT_TECH, false)
+		log("Cult root tech: " .. CULT_ROOT_TECH .. " researched for " .. CULT_OF_PLEASURE)
+	end)
+end)
+
 core:add_listener("druchii_tech_era5_turn", "FactionTurnStart",
 	function(context)
 		return is_dark_elf(context:faction())

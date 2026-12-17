@@ -1,10 +1,15 @@
 """Merge the separate Druchii packs into one Workshop bundle pack.
 
-Usage: build_bundle.py <warhammer_3 masters folder> <out.pack>
+Usage: build_bundle.py <warhammer_3 masters folder> <out.pack> [--no-refresh]
 
 Sources are the built .pack files in the masters folder (the same files that get installed and
 tested), not the source folders. The TEST pack and the Mixu-based faction-screen UI pack are not
 part of the bundle.
+
+Refresh (default): first every separate pack is rebuilt from its source folder with build_pack.py. When
+its files differ from the masters .pack, the masters .pack is replaced, and so is the copy in the game's
+data folder if one is there. So the separate packs never fall behind the bundle and can be published
+on their own again at any time. --no-refresh merges the .pack files as they are.
 
 Rules, all checked here so a later change can't slip through unnoticed:
 - No two packs may ship a file at the same path.
@@ -40,6 +45,32 @@ def key_columns():
             keys[(m.group(1), int(vm.group(1)))] = re.findall(
                 r'name: "(\w+)",\s*field_type: \w+,\s*is_key: true', vm.group(2))
     return keys
+
+
+def pack_contents(path):
+    pk = twpack.Pack(path)
+    return {p: pk.read(p) for p in pk.files}
+
+
+def refresh(masters):
+    """Rebuild each separate pack from its folder; replace the masters (and data) .pack if its files changed."""
+    import shutil, subprocess, tempfile
+    build = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_pack.py')
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in PACKS:
+            fresh = os.path.join(tmp, name + '.pack')
+            subprocess.run([sys.executable, build, os.path.join(masters, name), fresh],
+                           check=True, stdout=subprocess.DEVNULL)
+            master = os.path.join(masters, name + '.pack')
+            if os.path.exists(master) and pack_contents(fresh) == pack_contents(master):
+                continue
+            shutil.copyfile(fresh, master)
+            msg = f'refreshed {name}.pack from its folder'
+            installed = os.path.join(twpack.DATA, name + '.pack')
+            if os.path.exists(installed):
+                shutil.copyfile(fresh, installed)
+                msg += ' (and the copy in data)'
+            print(msg)
 
 
 def main(masters, out):
@@ -105,4 +136,6 @@ def main(masters, out):
 
 
 if __name__ == '__main__':
+    if '--no-refresh' not in sys.argv[3:]:
+        refresh(sys.argv[1])
     main(sys.argv[1], sys.argv[2])
