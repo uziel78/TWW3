@@ -1,0 +1,5 @@
+# Read by tools/sync_from_masters.sh (bash). Paths are relative to $TWW3_MASTERS.
+MASTERS_SUBDIR="warhammer_3"
+MOD_GLOBS="Lizardmen_*"
+# List this faction's builders explicitly if _build_scripts is shared with another faction.
+BUILD_GLOBS="build_lizardmen_*.py"
