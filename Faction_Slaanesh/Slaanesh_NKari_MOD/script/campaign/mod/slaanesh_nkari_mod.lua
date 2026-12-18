@@ -7,7 +7,7 @@
 
 -- While true, what the script does is written to slaanesh_nkari_mod_log.txt in the game folder, so the mod can be
 -- checked without CA's script-debug tools.
-local DEBUG_LOG = true
+local DEBUG_LOG = false
 local LOG_FILE = "slaanesh_nkari_mod_log.txt"
 
 local function log(msg)

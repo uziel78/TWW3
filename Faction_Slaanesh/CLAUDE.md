@@ -8,7 +8,7 @@ Read the repo-root CLAUDE.md first; everything there applies here.
 ## Mods
 | Mod | What it changes | Builder | Status |
 |---|---|---|---|
-| Slaanesh_NKari_MOD | N'Kari's innate skill: Expendable for the non-daemonic units in his own army (CA's set wh3_dlc27_sla_non_daemonic); Corruptor (Marauders may become a Spawn, script + 6 popups) | build_slaanesh_nkari.py | 2026-12-18, untested |
+| Slaanesh_NKari_MOD | N'Kari's innate skill: Expendable for the non-daemonic units in his own army (CA's set wh3_dlc27_sla_non_daemonic); Corruptor (Marauders may become a Spawn, script + 6 popups) | build_slaanesh_nkari.py | 2026-12-18; Corruptor confirmed, Expendable likely (author) |
 | Slaanesh_Seducers_MOD | N'Kari's starting army gets a Spawn of Slaanesh (IE and Realm of Chaos); faction-screen preview via Mixu's Unlocker | none (scripts only) | 2026-12-18, untested |
 
 ## Build commands
