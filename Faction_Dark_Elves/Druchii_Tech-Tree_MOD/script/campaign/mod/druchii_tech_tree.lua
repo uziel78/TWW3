@@ -26,6 +26,13 @@ local RAIDING_TECH_RATES = {
 local DEBUG_LOG = true
 local LOG_FILE = "druchii_tech_tree_log.txt"
 
+-- 2026-12-18 (CRASH 16, also CRASH 12): the game's Lua breaks on string.find's fourth (plain) argument: it damages the
+-- Lua state and the game crashes soon after (CA's own scripts never use it; their two such lines are commented out,
+-- "uncomment if we move to a later version of lua"). Plain-text search with two arguments only, magic characters escaped.
+local function contains(text, part)
+	return string.find(text, (string.gsub(part, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))) ~= nil
+end
+
 local function log(msg)
 	out("Druchii_Tech-Tree_MOD: " .. msg)
 	if not DEBUG_LOG then
@@ -530,11 +537,23 @@ core:add_listener("druchii_tech_exiles_new_army", "MilitaryForceCreated", true,
 		exiles_refresh_one(context:military_force_created(), "new army")
 	end, true)
 
+-- 2026-12-18 (CRASH 16): the unit interface has no has_military_force(); the old check raised an error on every unit
+-- trained (147 over turns 1-2 of a TEST Cult campaign), and an error escaping an event handler in the released game
+-- damages the script state (the turn-2 start crash). CA's own scripts use unit:military_force(); protected besides.
 core:add_listener("druchii_tech_exiles_unit_trained", "UnitTrained", true,
 	function(context)
-		local unit = context:unit()
-		if unit and not unit:is_null_interface() and unit:has_military_force() then
-			exiles_refresh_one(unit:military_force(), "unit trained")
+		local ok, err = pcall(function()
+			local unit = context:unit()
+			if not unit or unit:is_null_interface() then
+				return
+			end
+			local force = unit:military_force()
+			if force and not force:is_null_interface() then
+				exiles_refresh_one(force, "unit trained")
+			end
+		end)
+		if not ok then
+			log("ERROR (exiles, unit trained): " .. tostring(err))
 		end
 	end, true)
 
@@ -825,14 +844,29 @@ end)
 -- cm:instantly_research_technology, as in CA's wh3_dlc29_vampire_technology.lua. Faction work only.
 local CULT_ROOT_TECH = "druchii_tech_cult_def_0_0_0"
 
+-- 2026-12-18 (CRASH 16): once per campaign only (saved value), never again on a later load. The first test campaign
+-- logged the research twice (new game, then its reloaded turn-1 autosave), so has_technology did not see it and the
+-- tech was pushed in again; the turn-2 crash followed. Whether it took is logged at once and at the Cult's turn start.
+local CULT_ROOT_DONE = "druchii_tech_cult_root_done"
+
 cm:add_first_tick_callback(function()
 	era5_safe("Cult root tech", function()
 		local faction = cm:get_faction(CULT_OF_PLEASURE)
-		if not faction or faction:is_null_interface() or faction:is_dead() or has_tech(faction, CULT_ROOT_TECH) then
+		if not faction or faction:is_null_interface() or faction:is_dead() then
+			return
+		end
+		if cm:get_saved_value(CULT_ROOT_DONE) then
+			log("Cult root tech: already done this campaign (has_technology " .. tostring(faction:has_technology(CULT_ROOT_TECH)) .. ")")
+			return
+		end
+		cm:set_saved_value(CULT_ROOT_DONE, true)
+		if faction:has_technology(CULT_ROOT_TECH) then
+			log("Cult root tech: " .. CULT_ROOT_TECH .. " already researched")
 			return
 		end
 		cm:instantly_research_technology(CULT_OF_PLEASURE, CULT_ROOT_TECH, false)
-		log("Cult root tech: " .. CULT_ROOT_TECH .. " researched for " .. CULT_OF_PLEASURE)
+		log("Cult root tech: " .. CULT_ROOT_TECH .. " researched for " .. CULT_OF_PLEASURE .. " (has_technology now "
+			.. tostring(faction:has_technology(CULT_ROOT_TECH)) .. ")")
 	end)
 end)
 
@@ -1288,7 +1322,7 @@ local function visions_targets(cult)
 		end
 		if ok then
 			for _, pattern in ipairs(VISIONS.excluded_names) do
-				if string.find(name, pattern, 1, true) then
+				if contains(name, pattern) then
 					ok = false
 					break
 				end
@@ -1371,6 +1405,7 @@ local CONVERTS = {
 	tech = "druchii_tech_cult_def_2_3_2",
 	faction = "wh2_main_def_cult_of_pleasure",
 	unit = "druchii_cult_inf_depraved_cultists",
+	unit_without_dlc = "druchii_cult_def_inf_dreadspears_0",   -- Coven Guard, the Cult's Dreadspears (2026-12-18, DLC ownership)
 	base = 20,
 	per_corruption = 5,     -- corruption points per +1%
 	max = 40,
@@ -1379,6 +1414,7 @@ local CONVERTS = {
 	title = "campaign_localised_strings_string_druchii_tech_converts_title",
 	primary = "campaign_localised_strings_string_druchii_tech_converts_primary",
 	detail = "campaign_localised_strings_string_druchii_tech_converts_detail",
+	detail_without_dlc = "campaign_localised_strings_string_druchii_tech_converts_detail_base",
 	picture = 703,
 }
 
@@ -1418,12 +1454,18 @@ local function converts_battle(character)
 			.. ", no converts")
 		return
 	end
-	cm:grant_unit_to_character(cm:char_lookup_str(character), CONVERTS.unit)
-	log("Converts: lord " .. character:command_queue_index() .. " won, " .. chance .. "% chance, rolled " .. roll
-		.. ", Depraved Cultists joined (" .. units .. " -> " .. (units + 1) .. " units)")
+	-- 2026-12-18: Depraved Cultists are built from Tides of Torment's Devotees; a human Cult without it gets the
+	-- stand-in (Druchii_Units_MOD's druchii_dlc_ownership.lua) and a message that names it.
 	local faction = character:faction()
+	local unit, detail = CONVERTS.unit, CONVERTS.detail
+	if druchii_dlc_unit_ok and not druchii_dlc_unit_ok(faction:name(), unit) then
+		unit, detail = CONVERTS.unit_without_dlc, CONVERTS.detail_without_dlc
+	end
+	cm:grant_unit_to_character(cm:char_lookup_str(character), unit)
+	log("Converts: lord " .. character:command_queue_index() .. " won, " .. chance .. "% chance, rolled " .. roll
+		.. ", " .. unit .. " joined (" .. units .. " -> " .. (units + 1) .. " units)")
 	if faction:is_human() then
-		cm:show_message_event_located(faction:name(), CONVERTS.title, CONVERTS.primary, CONVERTS.detail,
+		cm:show_message_event_located(faction:name(), CONVERTS.title, CONVERTS.primary, detail,
 			character:logical_position_x(), character:logical_position_y(), false, CONVERTS.picture)
 	end
 end

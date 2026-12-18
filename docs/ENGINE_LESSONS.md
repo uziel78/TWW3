@@ -35,6 +35,19 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   "lookup" record (registry `lookup`), which is why Lua work before them matters. To find which listener breaks an
   event: wrap `core.add_listener` in a test-only pack to log each condition/handler (flushed) before it runs, then
   register the suspects back one at a time from the same save.
+- **Never call `string.find` with its fourth (plain) argument** (`string.find(s, part, 1, true)`). The game's Lua
+  build breaks on it: no error, but the Lua state is damaged from then on (the real C `string.len("<1.0s>")` returned
+  its argument instead of 6), CA's own `out()` then fails with "attempt to perform arithmetic on a string value"
+  (`all_scripted.lua:225`) and the game dies natively soon after, wherever the next Lua or engine work happens
+  (`Warhammer3.exe+0x2453d7f`, null read at 0x18; Faction_Dark_Elves CRASH 12 and CRASH 16). CA never uses it: its
+  two such lines in `lib_core.lua` are commented out, "uncomment if we move to a later version of lua". For a
+  plain-text search escape the magic characters and call `string.find` with two arguments:
+  `string.find(text, (string.gsub(part, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))) ~= nil`. Found by a test-only probe
+  that ran CA's failing expression after every listener, then between every step of the suspect handler.
+- **An uncaught error in an event handler escapes into the engine in the released game** (CA's dispatcher calls
+  handlers unprotected unless a tweaker is set), and the rest of that event's handlers are skipped. Wrap handler
+  work in `pcall` and log the error. Check method names against CA's scripts: the unit interface has
+  `military_force()`, not `has_military_force()`.
 - **`cm:apply_dilemma_diplomatic_bonus` from a `FactionTurnStart` callback crashed** (with an ally
   and a vassal present). Use data instead: a `diplomatic_mod` effect in a bundle.
 - **Encamp (`SET_CAMP`) for Dark Elf armies crashes natively**, however it is granted.

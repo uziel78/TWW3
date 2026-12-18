@@ -109,6 +109,91 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
   author confirmed the subscribed copy works (Morathi and Malekith campaigns). The author's data\ no longer holds the
   separate Druchii packs or a local bundle; test new builds by uploading an update (or ask the author first).
 
+- 2026-12-18 **CRASH 16** (author: new Morathi campaign, all DLCs, bundle + TEST in data\, crash at the start of turn 2;
+  dump `D2026-12-18_T11-29-49`, `Warhammer3.exe+0x2453d7f` null read +0x18, the same address as CRASH 12). The DLC
+  script reported everything owned, 0 locks. The Cult log's turn-2 start ran to its end (Ghrond relations); the TEST log
+  has no turn-2 line and the dilemma log no new line. In load order the next actor is Druchii_Dilemmas_MOD, which TEST
+  makes fire on turn 2 and which logged only AFTER cm:trigger_dilemma_with_targets. Main suspect: one of the six new
+  Cult-only dilemmas (never fired before; the 2026-12-17 run's ten picks were all older ones). Their DB rows, payload
+  formats and referenced keys (traits, ancillary, bundles, TEXT_DISPLAY lookups and icon) all check out against CA's.
+  dilemmas.lua now logs "triggering <key> ..." before the call. Next: reload the turn-1 autosave and end turn (or a
+  new campaign) and read the last line of druchii_dilemmas_log.txt.
+  Reload of the 11:28 autosave crashed the same (dump `D2026-12-18_T11-39-24`, same address and stack) with NO new
+  dilemma line: no dilemma was triggered, so the dilemma suspect is out. Added a TEST-only tracer,
+  DRUCHII_TEST_MOD/script/campaign/mod/!!druchii_trace.lua (loads first; wraps core:add_listener and cm:callback, logs
+  entry/exit of every mod listener condition, callback and timed callback on turn 2 to druchii_trace_log.txt). The
+  last ">" line with no "<" names the culprit. Remove the tracer once CRASH 16 is found.
+  Trace run 1 (11:48): the last mod entry is "B> druchii_dilemmas_turn" with no "<": the handler never returned and
+  every later FactionTurnStart callback (TEST included) was skipped, yet it wrote no log line (not even "no Lord").
+  The game went on (effect updates, UI clicks) and died 1 s later inside CA's Skulltaker timer
+  (wh3_dlc26_cloak_of_skulls.lua:432, pooled-resource transactions on every army's general). CRASH 12 hit the same
+  address inside pure-Lua string code, so this may be Lua-state damage rather than one bad call. Run 2 setup: the
+  tracer now logs "!! ... FAILED" with error and traceback for any failing listener or timer (then re-raises);
+  dilemmas.lua writes its file before out() (protected) and logs steps (handler start, run start, options, Lord,
+  picked key) and runs run() under xpcall with a traceback.
+  Run 2 (11:58): the tracer caught 147 failures of druchii_tech_exiles_unit_trained (UnitTrained, since v56 on
+  2026-12-06) over turns 1-2: `unit:has_military_force()` does not exist on the unit interface. In the released game
+  (unprotected event callbacks) every one of those errors escapes into the engine. The dilemma then failed INSIDE
+  CA's out() (all_scripted.lua:225, `11 - string.len(timestamp)`, "arithmetic on a string value": impossible in a
+  sound Lua state; no mod overrides string.len), and the game died in druchii_tech_mounts_turn: a different place
+  each run = damaged script state. Fix: the handler uses `unit:military_force()` (as CA does) inside a pcall that
+  logs. Other earlier runs survived because TEST/AI trained far fewer units on turn 1. **UNTESTED**: reload the 11:28
+  autosave; expect no "!!" lines in druchii_trace_log.txt, the dilemma to fire on turn 2 and no crash. If it holds,
+  remove the tracer and the dilemma step logs.
+  Run 3 (12:08, same autosave): no "!!" lines (the UnitTrained fix holds), but the dilemma again failed inside CA's
+  out() (all_scripted.lua:225; the only copy is in data_script.pack; no loaded mod touches string/string.len/_G) and
+  the game again died inside druchii_tech_mounts_turn before its first log line (cm:apply_effect_bundle_to_force).
+  Reading: native memory damage from turn 1, Lua code only the victim. Newest engine-touching change since the last
+  good TEST run (2026-12-17 18:21, dilemmas turns 2-10): the Cult root tech research on the first tick (21:32), which
+  this campaign logged twice (new game and reloaded autosave: has_technology did not see it). Now once per campaign
+  (saved value druchii_tech_cult_root_done) with has_technology logged. Caveat: CRASH 12 had the same address before
+  the root tech existed. UNTESTED; needs a NEW Morathi campaign (the old autosave lacks the saved value). If it still
+  crashes: same new campaign without DRUCHII_TEST_MOD.pack, to split TEST's research-all from the mod itself.
+  Run 4 (12:18, NEW campaign): root tech NOT the cause (log: "already researched" at the start, no scripted
+  research), yet the same out() error at the dilemma and the same crash in druchii_tech_mounts_turn: deterministic.
+  Static searches of all 900 CA scripts, mixer, groovy_mct and all our packs find nothing that replaces string or
+  string.len. Run 5 setup: the tracer probes "%" .. 11 - string.len("<1.0s>") .. "s" (plus string/string.len identity)
+  after every wrapped condition, callback, timer and the first tick, all turns; the first failure is logged once as
+  "!!! PROBE BROKEN after <what ran> (last fine after <...>)" with where string.len now comes from. The root-tech
+  once-per-campaign change stays (harmless, and right anyway).
+  Run 5 (author): Malekith new campaign and Morathi new campaign both passed turn 2, but neither fired a dilemma
+  ("no Lord"); the probe stayed fine. Run 6: Morathi with a Supreme Sorceress army, no battle: crash. PROBE BROKEN
+  after druchii_dilemmas_turn (fine after the previous callback): the real C string.len("<1.0s>") returned the string
+  itself = the Lua state is damaged during the dilemma handler's Lord path (pick_lord with a Lord, random_number,
+  target, logs, trigger_dilemma_with_targets -> transient intervention). Every crash so far fired a dilemma; every
+  clean run did not. Run 7 setup: DRUCHII_TRACE_CHECK (tracer global) called by dilemmas.lua between every step of
+  that path ("?? dilemmas: <step> ok|BROKEN" in druchii_trace_log.txt).
+  Run 7: first BROKEN between "pick_lord candidate 1510 ok" and "pick_lord after subtype": the only calls there are
+  character_subtype_key() and `string.find(subtype, "supreme_sorceress", 1, true)`. CAUSE: string.find's fourth
+  (plain) argument damages the game's Lua state (CA never uses it; lib_core.lua comments its two uses out, "uncomment
+  if we move to a later version of lua"). CRASH 12 died in string.find too. See docs/ENGINE_LESSONS.md. FIX: all five
+  plain finds (dilemmas, cult_events x2 incl. the Hag-name UI walk, cult_recruitment UI walk, tech_tree Visions
+  exclusions) now use a local `contains()` (magic characters escaped, two-argument find). **UNTESTED**: new Morathi
+  campaign with a Supreme Sorceress army; expect every "?? dilemmas" line ok, no PROBE line, the dilemma on screen
+  at turn 2 and no crash. Then remove the tracer (TEST pack) and the check() calls (dilemmas.lua).
+  **Fixed (author 2026-12-18):** new Morathi campaign with a Supreme Sorceress army: dilemma on screen at turn 2, no
+  crash. Tracer and check() calls removed; the dilemma "step" log lines and the protected log() stay. The second
+  dilemma that turn was CA's own (issued with no mod listener waiting for it), not Druchii_Dilemmas_MOD's.
+
+- 2026-12-18 **DLC ownership** (author; UNTESTED):
+  - New Druchii_Units_MOD/script/campaign/mod/druchii_dlc_ownership.lua: the mod's copies of DLC units (no ownership
+    rows: those crash) are locked every load for a human faction that owns none of their products (CA's event
+    restriction, tooltip druchii_requires_dlc_<group>, loc from build_units.py); locks lift once owned. Gated: Sisters
+    of Slaughter (Queen & Crone), Bloodwrack Medusa/Shrine (Shadow & Blade), Depraved Cultists, Pleasureseekers
+    (Tides of Torment: Dechala), Chaos Warriors/Knights (Champions of Chaos). Copies of CA's core Slaanesh units are
+    not gated (tied to TW_WH3_ROC_UPDATE, which may not read as owned).
+  - Author's decision: the mod's own heroes and lords are NOT gated (Slavers, Depraved Nobles, Supreme Sorceresses of
+    Slaanesh, Slavemaster, Kouran), although they reuse the Master's, High Beastmaster's and Supreme Sorceress's DLC
+    models and art. Kouran spawns and Malekith's Sorceress -> Slavemaster swap happen for everyone.
+  - Stand-ins where the scripts hand CA's DLC content out (human only): Morathi's 2 Depraved Cultists -> Anointed Blade
+    Maidens, Devotees (Crossbows) -> Darkshards (Shields), the Anointed swap skipped (Assassin stays); Malekith's
+    Doomfire Warlocks -> Dark Riders; Converts of the Battlefield gives Coven Guard (own message). The Cult's set_lock
+    keeps a DLC lock whatever else applies.
+  - Check: TEST step 12 logs the ownership per group and the locked units. To test stand-ins without uninstalling a
+    DLC, set TEST_DLC_MISSING in test_template.lua (rebuild TEST).
+  - Workshop page: new "DLC" section (WORKSHOP_DESCRIPTION.md, _workshop/workshop_description.bbcode.txt).
+  - Testing route (author 2026-12-18): unsubscribe from the Workshop item and test a local copy in data\.
+
 - 2026-12-17 (author's Malekith test feedback; UNTESTED):
   - **Malekith "Construction cost +0%"** on the faction screen (author's option 3; CONFIRMED in game 2026-12-17): the mod no longer zeroes CA's
     construction cost -15% on Malekith's innate skill; it stays in the vanilla skill and in the copy

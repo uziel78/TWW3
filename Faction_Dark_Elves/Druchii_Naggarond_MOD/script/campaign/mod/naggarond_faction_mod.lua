@@ -56,6 +56,11 @@ local UNITS_TO_ADD = {
 	"wh2_main_def_inf_darkshards_1",
 	"wh2_dlc10_def_cav_doomfire_warlocks_0",
 }
+-- 2026-12-18 (DLC ownership, Druchii_Units_MOD's druchii_dlc_ownership.lua): a human Malekith without The Queen & The
+-- Crone gets Dark Riders in place of the Doomfire Warlocks.
+local UNITS_WITHOUT_DLC = {
+	wh2_dlc10_def_cav_doomfire_warlocks_0 = "wh2_main_def_cav_dark_riders_0",
+}
 
 -- Starting hero (2026-12-03, author): the starting Sorceress becomes a Slavemaster (Druchii_Units_MOD's vanilla Dark Elf
 -- Slavemaster), as the Cult's starting Khainite Assassin becomes a Druchii Anointed. The Slavemaster is created first
@@ -152,6 +157,10 @@ cm:add_first_tick_callback_new(function()
 	end
 
 	for _, unit_key in ipairs(UNITS_TO_ADD) do
+		if druchii_dlc_unit_ok and not druchii_dlc_unit_ok(FACTION_KEY, unit_key) and UNITS_WITHOUT_DLC[unit_key] then
+			log(unit_key .. ": DLC not owned, " .. UNITS_WITHOUT_DLC[unit_key] .. " instead")
+			unit_key = UNITS_WITHOUT_DLC[unit_key]
+		end
 		cm:grant_unit_to_character(char_str, unit_key)
 	end
 

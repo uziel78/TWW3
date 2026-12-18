@@ -121,6 +121,20 @@ print('Slavemaster (vanilla Dark Elves):', add_vanilla_slavemaster(
     add, out_tables, loc, db, table, root, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')))
 
 # --------------------------------------------------------------------------
+# DLC ownership (2026-12-18, author): tooltips for the units script/campaign/mod/druchii_dlc_ownership.lua locks for a
+# player who doesn't own the DLC they come from (one per group of DRUCHII_DLC_GROUPS there).
+# --------------------------------------------------------------------------
+for _group, _name in {
+    'queen_crone': 'The Queen & The Crone',
+    'shadow': 'The Shadow & The Blade',
+    'tides_sla': 'Tides of Torment: Dechala',
+    'tides_nor': 'Tides of Torment: Sayl',
+    'champions': 'Champions of Chaos',
+}.items():
+    loc[f'campaign_localised_strings_string_druchii_requires_dlc_{_group}'] = (
+        f'[[col:red]]Requires {_name}, which you do not own.[[/col]]')
+
+# --------------------------------------------------------------------------
 # Write
 # --------------------------------------------------------------------------
 for table_name, rows in out_tables.items():

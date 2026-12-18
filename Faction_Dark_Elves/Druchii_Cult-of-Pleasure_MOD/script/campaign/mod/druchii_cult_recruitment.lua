@@ -35,6 +35,13 @@ local EXECUTIONERS_HALL = "druchii_cult_murder_2"   -- only counted for the log 
 
 -- Returns the number of Dens (tier 2+), Houses of Pleasure (tier 3+), Halls of Hedonism (tier 4+),
 -- tier 5 temples and Executioner's Halls.
+-- 2026-12-18 (CRASH 16, also CRASH 12): the game's Lua breaks on string.find's fourth (plain) argument: it damages the
+-- Lua state and the game crashes soon after (CA's own scripts never use it; their two such lines are commented out,
+-- "uncomment if we move to a later version of lua"). Plain-text search with two arguments only, magic characters escaped.
+local function contains(text, part)
+	return string.find(text, (string.gsub(part, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))) ~= nil
+end
+
 local function count_dens(faction)
 	local dens, houses, halls, palaces, executioners = 0, 0, 0, 0, 0
 	local regions = faction:region_list()
@@ -451,18 +458,19 @@ local function count_in_faction(faction)
 end
 
 local function set_lock(unit_key, tooltip)
+	-- 2026-12-18: a unit from a DLC the player doesn't own stays locked whatever else applies
+	-- (druchii_dlc_ownership.lua, Druchii_Units_MOD; it also locks it on load).
+	if druchii_dlc_lock_tooltip then
+		tooltip = druchii_dlc_lock_tooltip(FACTION_KEY, unit_key) or tooltip
+	end
 	if lock_state[unit_key] == tooltip then
 		return
 	end
-	if lock_state[unit_key] then
-		-- Switching tooltip: drop the old restriction first.
-		cm:remove_event_restricted_unit_record_for_faction(unit_key, FACTION_KEY)
-	end
+	-- Drop whatever restriction is on first: an old tooltip, one an older version saved, or the load-time DLC lock
+	-- (so it never stacks).
+	cm:remove_event_restricted_unit_record_for_faction(unit_key, FACTION_KEY)
 	if tooltip then
 		cm:add_event_restricted_unit_record_for_faction(unit_key, FACTION_KEY, tooltip)
-	elseif lock_state[unit_key] == nil then
-		-- First check since load: clear any restriction an older version saved.
-		cm:remove_event_restricted_unit_record_for_faction(unit_key, FACTION_KEY)
 	end
 	lock_state[unit_key] = tooltip
 	log(unit_key .. (tooltip and (" locked (" .. tooltip .. ")") or " unlocked"))
@@ -628,7 +636,7 @@ set_recruit_cards_hidden = function(hide)
 			local id = uic:Id()
 			if string.sub(id, 1, 14) ~= "QueuedLandUnit" then
 				for key, want_hidden in pairs(hide) do
-					if string.find(id, key, 1, true) then
+					if contains(id, key) then
 						found[key] = (found[key] or 0) + 1
 						if want_hidden == uic:Visible() then
 							uic:SetVisible(not want_hidden)

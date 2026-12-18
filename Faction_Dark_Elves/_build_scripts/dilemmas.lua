@@ -29,13 +29,23 @@ local ARMY_MAX = 20
 --@POOL@
 --@GRANTS@
 
+-- 2026-12-18 (CRASH 16, also CRASH 12): the game's Lua breaks on string.find's fourth (plain) argument: it damages the
+-- Lua state and the game crashes soon after (CA's own scripts never use it; their two such lines are commented out,
+-- "uncomment if we move to a later version of lua"). Plain-text search with two arguments only, magic characters escaped.
+local function contains(text, part)
+	return string.find(text, (string.gsub(part, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))) ~= nil
+end
+
+-- The file is written first and out() is called last, protected (2026-12-18, CRASH 16: the turn-2 handler stopped
+-- before any line reached the file).
 local function log(msg)
-	out("Druchii_Dilemmas_MOD: " .. msg)
 	local ok, file = pcall(io.open, "druchii_dilemmas_log.txt", "a")
 	if ok and file then
-		file:write("[turn " .. tostring(cm:model():turn_number()) .. "] " .. msg .. "\n")
+		local turn_ok, turn = pcall(function() return cm:model():turn_number() end)
+		file:write("[turn " .. tostring(turn_ok and turn or "?") .. "] " .. tostring(msg) .. "\n")
 		file:close()
 	end
+	pcall(out, "Druchii_Dilemmas_MOD: " .. tostring(msg))
 end
 
 -- A dilemma aimed at another faction (targets, or cult_targets for a Cult variant: the first one alive) waits while
@@ -76,7 +86,7 @@ local function pick_lord(faction)
 		local character = characters:item_at(i)
 		if cm:char_is_general_with_army(character) and not character:is_faction_leader() and not character:is_wounded() then
 			lords[#lords + 1] = character
-			if string.find(character:character_subtype_key(), "supreme_sorceress", 1, true) then
+			if contains(character:character_subtype_key(), "supreme_sorceress") then
 				sorceresses[#sorceresses + 1] = character
 			end
 		end
@@ -93,6 +103,7 @@ end
 -- Returns true when the faction is done for this interval (a dilemma was triggered, or it has none to get).
 local function run(faction)
 	local faction_key = faction:name()
+	log(faction_key .. ": step run start")
 	local used_list = cm:get_saved_value(USED_SAVED .. faction_key) or ""
 	local used = {}
 	for key in string.gmatch(used_list, "[^,]+") do
@@ -117,7 +128,9 @@ local function run(faction)
 		log(faction_key .. ": no dilemmas in its pool")
 		return true
 	end
+	log(faction_key .. ": step " .. #options .. " options, picking a Lord")
 	local lord = pick_lord(faction)
+	log(faction_key .. ": step Lord " .. tostring(lord and lord:command_queue_index()))
 	if not lord then
 		log(faction_key .. ": no Lord with an army other than the faction leader, trying again next turn")
 		return false
@@ -126,6 +139,10 @@ local function run(faction)
 	local key = (faction_key == CULT and entry.cult) or entry.key
 	local target = target_faction(entry, faction_key)
 	local target_cqi = target and target:command_queue_index() or 0
+	log(faction_key .. ": step picked " .. tostring(key) .. ", target cqi " .. tostring(target_cqi))
+	-- Logged before the call (2026-12-18): a crash inside it must still name the dilemma (Cult turn-2 crash with TEST).
+	log(faction_key .. ": triggering " .. key .. " (Lord cqi " .. tostring(lord:command_queue_index()) .. ", "
+		.. lord:character_subtype_key() .. ", target faction cqi " .. tostring(target_cqi) .. ")")
 	cm:trigger_dilemma_with_targets(faction:command_queue_index(), key, target_cqi, 0, lord:command_queue_index(), 0, 0, 0)
 	cm:set_saved_value(USED_SAVED .. faction_key, used_list == "" and entry.key or (used_list .. "," .. entry.key))
 	cm:set_saved_value(LORD_SAVED .. faction_key, lord:command_queue_index())
@@ -146,7 +163,10 @@ core:add_listener("druchii_dilemmas_turn", "FactionTurnStart",
 	function(context)
 		local faction = context:faction()
 		local turn = cm:model():turn_number()
-		local ok, done = pcall(run, faction)
+		log(faction:name() .. ": step handler start")
+		local ok, done = xpcall(function() return run(faction) end, function(err)
+			return tostring(err) .. "\n" .. debug.traceback("", 2)
+		end)
 		if not ok then
 			log("ERROR for " .. faction:name() .. ": " .. tostring(done))
 			done = true

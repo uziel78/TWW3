@@ -48,6 +48,13 @@ local SACRIFICE_SLAVES = 36
 local SACRIFICE_SAVED = "druchii_cult_sacrifice_armies"             -- { [cqi] = turn applied }
 local sacrifice_pending_cqi = nil
 
+-- 2026-12-18 (CRASH 16, also CRASH 12): the game's Lua breaks on string.find's fourth (plain) argument: it damages the
+-- Lua state and the game crashes soon after (CA's own scripts never use it; their two such lines are commented out,
+-- "uncomment if we move to a later version of lua"). Plain-text search with two arguments only, magic characters escaped.
+local function contains(text, part)
+	return string.find(text, (string.gsub(part, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))) ~= nil
+end
+
 local function rite_active(faction)
 	return faction and not faction:is_null_interface() and faction:has_effect_bundle(RITE_BUNDLE)
 end
@@ -507,7 +514,7 @@ local function relabel_panel(panel_name)
 		local count = 0
 		local function walk(uic, depth)
 			local ok_text, text = pcall(function() return uic:GetStateText() end)
-			if ok_text and type(text) == "string" and string.find(text, HAG_NAME, 1, true) then
+			if ok_text and type(text) == "string" and contains(text, HAG_NAME) then
 				local new_text = string.gsub(text, HAG_NAME, CULTIST_NAME)
 				uic:SetStateText(new_text)
 				count = count + 1
@@ -556,7 +563,7 @@ core:add_listener("druchii_cult_relabel_opened", "PanelOpenedCampaign",
 		-- v21b: only the hero recruitment panel (CA's "character_panel"; any "agent" panel too).
 		-- v21 rewrote texts in every panel, and the game went black during the turn-1 intro right
 		-- after it walked the "events" panel.
-		if not (string.find(panel_name, "character", 1, true) or string.find(panel_name, "agent", 1, true)) then
+		if not (contains(panel_name, "character") or contains(panel_name, "agent")) then
 			return
 		end
 		open_panels[panel_name] = true

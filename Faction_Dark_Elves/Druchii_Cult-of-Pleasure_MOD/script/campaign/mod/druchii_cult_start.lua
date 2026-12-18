@@ -31,6 +31,22 @@ local UNITS_TO_ADD = {
 	"druchii_cult_def_inf_witch_elves_0",   -- Anointed Blade Maidens
 	"druchii_cult_sla_inf_daemonette_0",   -- v43: the Cult's own Daemonettes (capped by the game)
 }
+-- 2026-12-18 (DLC ownership, druchii_dlc_ownership.lua): a human Cult without Tides of Torment (Dechala) gets base
+-- units in place of its units: the Cultists become Anointed Blade Maidens, the Devotees (Crossbows) Darkshards
+-- (Shields), as in Morathi's vanilla army.
+local UNITS_WITHOUT_DLC = {
+	druchii_cult_inf_depraved_cultists = "druchii_cult_def_inf_witch_elves_0",
+	wh3_dlc27_sla_inf_devotees_of_slaanesh_crossbows = "wh2_main_def_inf_darkshards_1",
+}
+
+-- The unit to give the faction in place of unit_key: itself, or its base stand-in if the player lacks its DLC.
+local function unit_or_base(faction_key, unit_key, stand_ins)
+	if druchii_dlc_unit_ok and not druchii_dlc_unit_ok(faction_key, unit_key) and stand_ins[unit_key] then
+		log(unit_key .. ": DLC not owned, " .. stand_ins[unit_key] .. " instead")
+		return stand_ins[unit_key]
+	end
+	return unit_key
+end
 
 function find_morathi(faction)
 	local leader = faction:faction_leader()
@@ -59,7 +75,7 @@ local function reshape_army(morathi)
 		cm:remove_unit_from_character(char_str, unit_key)
 	end
 	for _, unit_key in ipairs(UNITS_TO_ADD) do
-		cm:grant_unit_to_character(char_str, unit_key)
+		cm:grant_unit_to_character(char_str, unit_or_base(FACTION_KEY, unit_key, UNITS_WITHOUT_DLC))
 	end
 	log("starting army updated")
 end
@@ -506,6 +522,11 @@ local function replace_assassin(faction, morathi)
 	end
 	if not assassin then
 		log("no starting Khainite Assassin found, nothing replaced")
+		return
+	end
+	-- 2026-12-18: the Druchii Anointed is Tides of Torment (Dechala) content; a human Cult without it keeps the Assassin.
+	if druchii_dlc_subtype_ok and not druchii_dlc_subtype_ok(FACTION_KEY, ANOINTED_SUBTYPE) then
+		log("Druchii Anointed: DLC not owned, the starting Khainite Assassin stays")
 		return
 	end
 

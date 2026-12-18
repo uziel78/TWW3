@@ -70,6 +70,21 @@ Please report any bugs you find, and include the context, especially which other
 - Mods that change the same Dark Elf factions, units, buildings or tech tree may conflict.
 - This is an early release, and a lot of it is new: bug reports and feedback are very welcome.
 
+### DLC
+No DLC is needed beyond what the game asks for to play the Dark Elves. Some of the mod's units are built from DLC
+units, and the mod only gives them to players who own that DLC. Where the mod hands one out (a starting army, a
+starting hero), players without the DLC get a base-game stand-in:
+- **The Queen & The Crone:** the Cult's Sisters of Slaughter, and Malekith's starting Doomfire Warlocks (Dark Riders
+  without it).
+- **The Shadow & The Blade:** the Cult's Bloodwrack Medusa and Bloodwrack Shrine.
+- **Tides of Torment: Dechala:** the Cult's Depraved Cultists and Pleasureseekers, and Morathi's starting Devotees and
+  Druchii Anointed (other Cult units and her Khainite Assassin without it).
+- **Champions of Chaos:** the Cult's Chaos Warriors and Chaos Knights.
+- **Tides of Torment: Sayl:** one of the Cult's Regiments of Renown.
+
+The mod's own heroes and lords (Slavers, Depraved Nobles, Supreme Sorceresses of Slaanesh, the Slavemaster and Kouran
+Darkhand) are available to everyone. AI factions use all of it, as with CA's own DLC content.
+
 ### Want only part of it?
 This bundle combines several separate mods. If you only want some of them (for example only the units, the tech tree
 or Naggarond), the separate packs and their sources are on GitHub:

@@ -481,6 +481,10 @@ CONVERTS_LOC = {
     'campaign_localised_strings_string_druchii_tech_converts_detail': (
         "After the battle, some of the beaten threw down their arms and begged to join the revel. A unit of Depraved "
         "Cultists has joined the victorious army."),
+    # 2026-12-18: without Tides of Torment (Dechala) the converts come as Coven Guard, the Cult's Dreadspears (druchii_tech_tree.lua)
+    'campaign_localised_strings_string_druchii_tech_converts_detail_base': (
+        "After the battle, some of the beaten threw down their arms and begged to join the revel. A unit of "
+        "Coven Guard has joined the victorious army."),
 }
 
 # Climate popups (2026-12-16, author): when the human Cult researches The Verdant Covens (jungle) or Empire of Pleasure
