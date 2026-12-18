@@ -12,6 +12,10 @@ Last updated: 2026-12-18
   N'Kari, and only on a turn a unit is converted. Expendable: author "pretty sure" it showed (2026-12-18); scope not yet checked.
   DEBUG_LOG is false in slaanesh_nkari_mod.lua (2026-12-18): no slaanesh_nkari_mod_log.txt; set it true to debug.
 
+- Workshop: Slaanesh_NKari_MOD is on the Steam Workshop as "N'Kari - The Corruptor", item 3858242256 (first upload
+  2026-12-18, private until the author makes it public; pack name NKari_The_Corruptor.pack). Upload files live in the
+  masters' _workshop/nkari folder (not in this repo).
+
 ## Pending in-game tests
 - Slaanesh_NKari_MOD Expendable: the attribute shows in his army (author, "pretty sure"). Still to check when
   convenient: Daemonettes and Fiends in his army don't get it; units in other Slaanesh armies don't get it.
@@ -21,4 +25,6 @@ Last updated: 2026-12-18
 
 ## Open questions for the author
 ## Pick up here
+- Later, if the faction gets more work (author 2026-12-18): consider bundling Slaanesh_Seducers_MOD (starting-army
+  Spawn, local only) into the Workshop item. If so, remove the local Seducers pack from data (double Spawn otherwise).
 - Test Slaanesh_Seducers_MOD, then the next small Slaanesh or Lizardmen change.
