@@ -61,6 +61,13 @@ local function update_force(mf)
 	elseif has and not want then
 		cm:remove_effect_bundle_from_force(BUNDLE, cqi)
 		log("bundle removed from force " .. cqi)
+		-- Lizardmen_Geomancy_MOD's reminder for a possible drop (author 2026-12-21), if that mod is loaded.
+		if lizardmen_geomancy_web_may_drop and mf:has_general() then
+			local region = mf:general_character():region()
+			if region and not region:is_null_interface() then
+				lizardmen_geomancy_web_may_drop(region:name())
+			end
+		end
 	end
 end
 

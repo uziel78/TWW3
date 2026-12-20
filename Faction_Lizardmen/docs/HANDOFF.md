@@ -143,6 +143,12 @@ Last updated: 2026-12-20
   armies seen in jungle regions, maybe none there). The "Rite Unlocked" popup body was empty -> added
   event_feed_..._rite_unlocked_secondary_detail_lizardmen_hexoatl_ritual_tepok (unlock lore + rite lore + CA's
   instructions), as the Cult's rite. UNTESTED.
+- 2026-12-21 (author): commandment text left as it is; the reminder now also fires when the web may DROP
+  (UNTESTED): own text "The Geomantic Web may have weakened" (loc prefix ..._reminder_down_, same event group).
+  Triggers: Lizardmen region lost (the losing human's provinces there + next to it, RegionFactionChangeEvent
+  previous_faction), temple-city bundle removed, Geomantic building demolished (BuildingDemolished), Hexoatl Slann
+  Channelling ending (global lizardmen_geomancy_web_may_drop). Throttle per province per turn per direction;
+  skipped at commandment level 1. Test: Channelling on (rise message next turn), then off -> drop message.
 - 2026-12-20 (author): reminder should look like Population Surplus. Now an own event feed group
   lizardmen_geomancy_event_feed_reminder (index 47851, campaign_groups / campaign_group_members /
   campaign_group_member_criteria_values / event_feed_message_events, copied from CA's Glottkin "list only" plague

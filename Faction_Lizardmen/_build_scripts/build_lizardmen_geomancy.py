@@ -160,6 +160,13 @@ loc[MSG + 'secondary'] = (
     'The power of the Geomantic Web has shifted near this province. A commandment keeps the strength it was issued '
     'with: to draw on a stronger web, issue the commandment again. The new commandment takes effect the following '
     'turn.')
+# v3 (author 2026-12-21): the same message when the web may have dropped (own text; the rise text is left as it is).
+MSG_DOWN = 'campaign_localised_strings_string_lizardmen_geomancy_reminder_down_'   # prefix must match the script
+loc[MSG_DOWN + 'title'] = 'Geomantic Web'
+loc[MSG_DOWN + 'primary'] = 'The Geomantic Web may have weakened'
+loc[MSG_DOWN + 'secondary'] = (
+    'The power of the Geomantic Web has faded near this province. An active commandment may no longer draw on the '
+    'strength it was issued with: check the Geomantic Web and the commandment in this province.')
 
 # v2 (author 2026-12-20: "a similar popup as the population increase for a province"): an own event feed group, as
 # CA's Glottkin plague gardens "list only" message (index 128): instant_open False, so it waits as a clickable,
