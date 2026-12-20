@@ -66,8 +66,23 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   keys do, and DB row overrides do. Give custom bundles/effects new keys.
 - **The faction-select screen lists every effect of the starting bundle**, `_unseen` ones too. Keep
   it short and apply mechanical parts by script (`cm:apply_effect_bundle(..., 0)` on load).
-- **Lord effects on the faction screen = the startpos's innate skill key.** Replacing the skill or
-  the skill node never shows there. Edit the vanilla skill's rows
+- **Removing a vanilla line from a lord's faction effects / lord effects (no "+0%" lines)** (Faction_Lizardmen,
+  Mazdamundi, 2026-12-20; CONFIRMED in game by the author: no "+0%" lines in Faction effects or Lord effects, and the
+  copies' new lines (e.g. Temple Guard Barrier) show). Junction rows can't be deleted and a zeroed row still shows
+  (red "+0%"). Instead point the lord at CLEAN COPIES that hold only the lines wanted, and leave CA's rows untouched:
+  - Faction effects: override his `faction_starting_general_effects` row (key = agent_subtype) with a new bundle (copy
+    CA's `effect_bundles` row + title/description loc; add only the wanted `effect_bundles_to_effects_junctions` rows).
+  - Lord effects: copy the innate skill (`character_skills` row + name/description loc, wanted effect rows) and override
+    the EXISTING innate node row (`character_skill_nodes`, key = node key, e.g. `wh2_main_skill_node_lzd_mazdamundi_innate_01`)
+    with `character_skill_key` = the copy. Check first that nothing else uses the bundle / skill / node.
+  - Works for new campaigns; items are the exception (an item key is tied to quests, payloads and quest UI, so a copy
+    means overriding all of those). Example: Faction_Lizardmen `build_lizardmen_hexoatl.py`.
+- **Lord effects on the faction screen come from the innate skill on the lord's EXISTING innate node.** Overriding that
+  node row's `character_skill_key` with a copy of the skill DOES show there (corrected 2026-12-20, confirmed with
+  Mazdamundi; the earlier Dark Elf note "replacing the skill or the skill node never shows there" was wrong as a general
+  rule; what the Dark Elf attempt changed isn't recorded, probably a new node or a different skill, not the existing
+  node pointed at a copy). The other
+  route still works: edit the vanilla skill's rows
   (`character_skill_level_to_effects_junctions`, keyed on skill + effect + level). Rows can't be
   deleted, only overridden (a zeroed row shows as "+0%"); a campaign-side swap to a clean copy is
   `cm:remove_skill_point` + `cm:character_details_pick_background_skill`.
@@ -127,6 +142,36 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   line `rampage` (ui_unit_bullet_point_unit_overrides). (Depraved Cultists, 2026-12-09.)
 - A unit's card and info picture come from `unit_variants.unit_card`: `ui/units/icons/<unit_card>.png` (60x130) and
   `ui/units/infopics/<unit_card>.png` (120x260). A new unit_card key with its own two PNGs gives a copied unit its own card.
+
+- **Lizardmen Geomantic Web strength** (Faction_Lizardmen, confirmed in game 2026-12-20): strength comes from the hidden
+  effect `wh2_main_effect_geomancy_building_dummy` (Pylon 3, Spire 4, Locus 5). The same effect in a bundle ADDS to
+  the buildings: faction bundle with scope `faction_to_province_own` (every province) and army bundle with
+  `force_to_province_own` (the province the army stands in) both work, and the shown strength goes past 5. But a node
+  runs at the strength of its strongest link to a neighbouring province capital, so a bonus on one province can't lift
+  it above its best neighbour; test with strong neighbours (Lizardmen_TEST_MOD v2). Strengths 5..10 all map to the _5
+  commandment bundle in `provincial_initiative_strength_levels`. No script API reads web strength.
+  Region bundles (`cm:apply_effect_bundle_to_region`) with scope `region_to_province_own` also add (confirmed
+  2026-12-20, test 7). `region_to_province_adjacent_any_unseen` does NOT feed the web (CA never uses that scope):
+  to reach a neighbouring province, put an own-province region bundle on its capital by script
+  (`region:province():adjacent_provinces()` -> `:capital_region()`). Overriding the strength rows 6..10 to new
+  bundles works: the level 6+ effects show on the commandments. No script API reads or re-issues a provincial
+  commandment (CA scripts only have character/faction initiatives).
+- **Scripted event messages: popup or list-only** (2026-12-20, from CA's Glottkin gardens): the index_num of
+  `cm:show_message_event(_located)` picks a group via `campaign_group_member_criteria_values` (member, value) ->
+  `campaign_group_members` -> `campaign_groups` -> `event_feed_message_events` (event = scripted_persistent/transient_
+  (located_)event, group, image, override_icon, instant_open). instant_open False = waits as an icon in the event
+  list (like Population Surplus); True = opens at once. An own group needs those four rows; pick an unused value.
+- **Ritual effect duration** (Faction_Lizardmen, 2026-12-20): the bonus value `effect_bundle_duration_mod`
+  (effect_bonus_value_ritual_junctions, as on Dechala's rites) did NOT shorten the Lizardmen Rite of Sotek (still 15
+  turns in game). Re-applying the payload bundle with a shorter duration in `RitualCompletedEvent` also did not
+  change what the author saw (log confirmed the re-apply ran). No working route found; Hexoatl locks the rite
+  instead (`cm:lock_ritual`, after removing CA's `<rite>_<faction>_listener` from wh2_campaign_rites.lua).
+  A locked rite still shows in the panel; to REPLACE a rite for one faction, override its
+  `campaign_group_members` row (keyed on id) to point at an own group (Hexoatl v3, Cult of Pleasure).
+- **Lizardmen commandments follow the web** (Faction_Lizardmen, author's test 2026-12-20): an active alignment
+  commandment re-levels itself at the next turn start when the Geomantic Web strength changes (logged
+  crafting_8 -> crafting_9 with no re-issue; an earlier campaign logged 5 -> 4 on a drop). Only the panel during
+  the turn shows the old level.
 
 ## Frontend / UI
 - Frontend scripts can't reach the lord-effects panel of `campaign_select_new` once the lord
