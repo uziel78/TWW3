@@ -805,18 +805,14 @@ end)
 -- 10. No confederation between the Cult and the other Dark Elves (author 2026-12-08)
 ---------------------------------------------------------------------------
 -- Neither side can offer or accept "form confederation" between the Cult and any other Dark Elf faction (the
--- whole subculture, modded factions included). The Cult's own offshoots stay open: the Cult of Excess (its vassal at
--- the start) and its separatist rebels. Applied on every load and again at each Dark Elf faction's turn start, as
+-- whole subculture, modded factions included). This includes the Cult of Excess (its vassal at the start) and its
+-- separatist rebels (author 2026-12-20: no exceptions). Applied on every load and again at each Dark Elf faction's turn start, as
 -- some CA scripts switch confederation back on for a subculture. Diplomacy setting only, safe on any turn.
 local CONFED_SUBCULTURE = "wh2_main_sc_def_dark_elves"
-local CONFED_OPEN = { "wh2_main_def_cult_of_excess", "wh2_main_def_cult_of_pleasure_separatists" }
 
 local function block_cult_confederation()
 	local cult = "faction:" .. FACTION_KEY
 	cm:force_diplomacy(cult, "subculture:" .. CONFED_SUBCULTURE, "form confederation", false, false, true)
-	for _, key in ipairs(CONFED_OPEN) do
-		cm:force_diplomacy(cult, "faction:" .. key, "form confederation", true, true, true)
-	end
 end
 
 cm:add_first_tick_callback(function()

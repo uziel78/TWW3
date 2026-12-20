@@ -10,8 +10,10 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
     slave cost -33% and other rites +5 cooldown moved from Cult of Khaine Ascends to Death Night Cometh!.
   - Magic-Items: Black Staff back to rare (150).
   - Kouran v8: upkeep 0 (Caradryan's); recruitment stays 1,200.
-  - Cult: no confederation with other Dark Elves either way (druchii_cult_start.lua section 10; the Cult of Excess
-    and the Cult separatists stay open). Fixed caps of 6 on Cult copies of Chaos Warriors and Chaos Knights of
+  - Cult: no confederation with other Dark Elves either way (druchii_cult_start.lua section 10). 2026-12-20: the
+    Cult of Excess and Cult separatist exceptions REMOVED (the author saw Morathi confederate the Cult of Excess in a
+    campaign); now the whole subculture is blocked. Bundle rebuilt and staged in _workshop\steamcmd\content (changenote
+    set), NOT uploaded yet; UNTESTED. Fixed caps of 6 on Cult copies of Chaos Warriors and Chaos Knights of
     Slaanesh, Cold One Knights, Preytons and Pleasureseekers (cult_unit_copies.FIXED_CAP_SOURCES, build_cult.py
     section 41, bundle druchii_cult_regiment_caps applied by druchii_cult_recruitment.lua 5c; originals locked).
     The Cult-Characters pack now adds every Cult copy to its own sets (army skills, Names of Power).
