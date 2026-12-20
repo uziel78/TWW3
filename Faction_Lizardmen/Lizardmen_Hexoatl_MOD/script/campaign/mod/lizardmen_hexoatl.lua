@@ -15,7 +15,7 @@
 local FACTION_KEY = "wh2_main_lzd_hexoatl"
 local BUNDLE = "lizardmen_hexoatl_slann_channelling"
 local CHANNELLING = "MILITARY_FORCE_ACTIVE_STANCE_TYPE_CHANNELING"
-local DEBUG_LOG = true
+local DEBUG_LOG = false                  -- Workshop release 2026-12-21 (true for local tests)
 
 local SLANN = {
 	wh2_main_lzd_lord_mazdamundi = true,

@@ -30,7 +30,7 @@ local OWN_BUNDLE = "lizardmen_geomancy_temple_city"
 local NEIGHBOUR_BUNDLE = "lizardmen_geomancy_temple_city_neighbour"
 local RETIRED_BUNDLE = "lizardmen_geomancy_temple_city_adjacent"
 local CULTURE = "wh2_main_lzd_lizardmen"
-local DEBUG_LOG = true
+local DEBUG_LOG = false                  -- Workshop release 2026-12-21 (true for local tests)
 
 local TEMPLE_CITIES = {
 	"wh3_main_combi_region_hexoatl",

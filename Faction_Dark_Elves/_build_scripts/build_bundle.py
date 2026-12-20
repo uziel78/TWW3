@@ -1,6 +1,6 @@
 """Merge the separate Druchii packs into one Workshop bundle pack.
 
-Usage: build_bundle.py <warhammer_3 masters folder> <out.pack> [--no-refresh]
+Usage: build_bundle.py <warhammer_3 masters folder> <out.pack> [--no-refresh] [--packs=A,B,...]
 
 Sources are the built .pack files in the masters folder (the same files that get installed and
 tested), not the source folders. The TEST pack and the Mixu-based faction-screen UI pack are not
@@ -136,6 +136,11 @@ def main(masters, out):
 
 
 if __name__ == '__main__':
+    # --packs=A,B (2026-12-21): bundle these packs instead of the Druchii list (e.g. the Mazdamundi Workshop item:
+    # --packs=Lizardmen_Hexoatl_MOD,Lizardmen_Geomancy_MOD).
+    for arg in sys.argv[3:]:
+        if arg.startswith('--packs='):
+            PACKS[:] = [x for x in arg[len('--packs='):].split(',') if x]
     if '--no-refresh' not in sys.argv[3:]:
         refresh(sys.argv[1])
     main(sys.argv[1], sys.argv[2])
