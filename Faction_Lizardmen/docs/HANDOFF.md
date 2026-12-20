@@ -150,7 +150,7 @@ Last updated: 2026-12-20
   Channelling ending (global lizardmen_geomancy_web_may_drop). Throttle per province per turn per direction;
   skipped at commandment level 1. Test: Channelling on (rise message next turn), then off -> drop message.
 - 2026-12-21: RELEASED on the Steam Workshop as "Lord Mazdamundi - Master of the Geomantic Web (Hexoatl Overhaul)",
-  item 3860072465 (public; tags campaign, battle, overhaul). One bundle pack of Hexoatl + Geomancy
+  item 3860072465 (public; tags campaign, overhaul). One bundle pack of Hexoatl + Geomancy
   (build_bundle.py --packs=Lizardmen_Hexoatl_MOD,Lizardmen_Geomancy_MOD); DEBUG_LOG = false in both scripts for the
   release (set true for local tests). Workshop files live in the masters _workshop\mazdamundi folder (not in the repo).
 - 2026-12-20 (author): reminder should look like Population Surplus. Now an own event feed group
