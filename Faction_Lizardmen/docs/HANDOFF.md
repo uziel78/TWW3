@@ -149,6 +149,10 @@ Last updated: 2026-12-20
   previous_faction), temple-city bundle removed, Geomantic building demolished (BuildingDemolished), Hexoatl Slann
   Channelling ending (global lizardmen_geomancy_web_may_drop). Throttle per province per turn per direction;
   skipped at commandment level 1. Test: Channelling on (rise message next turn), then off -> drop message.
+- 2026-12-21 (author): Mazdamundi himself gives Geomantic Web +2 when he channels; other Slann still +1. Own force
+  bundle lizardmen_hexoatl_slann_channelling_mazdamundi (same as the Slann bundle, web 2.0); the script picks the
+  bundle by the general's subtype and never leaves both on a force (old saves move over at the next Hexoatl turn
+  start or on load). Faction-screen and stance texts name both values. Uploaded to the Workshop item 2026-12-21. UNTESTED.
 - 2026-12-21: RELEASED on the Steam Workshop as "Lord Mazdamundi - Master of the Geomantic Web (Hexoatl Overhaul)",
   item 3860072465 (public; tags campaign, overhaul). One bundle pack of Hexoatl + Geomancy
   (build_bundle.py --packs=Lizardmen_Hexoatl_MOD,Lizardmen_Geomancy_MOD); DEBUG_LOG = false in both scripts for the
@@ -159,6 +163,8 @@ Last updated: 2026-12-20
   message): persistent, located, instant_open False, province icon event_province_positive.png, picture
   lzd/civilisation_up. UNTESTED.
 ## Pending in-game tests
+- Mazdamundi Channelling: his army gets "Slann Channelling" with Geomantic Web +2 (another Slann: +1); stance
+  and faction-screen texts show "+2 for Lord Mazdamundi".
 - Geomancy mod: a province at web strength 6+ shows the commandment's level-5 effects plus replenishment, ward save /
   leadership vs corrupters, upkeep and "Corruption in adjacent provinces" lines (neighbours' corruption drops) (check the _morathi twins don't show as doubled lines; the
   commandment UI may still say level 5). Temple cities: settlement shows "Temple-City of the Old Ones"; web +1 in its

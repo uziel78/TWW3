@@ -39,6 +39,9 @@ Mazdamundi / Hexoatl changes (author 2026-12-20):
    stance's own tooltip shows it. The real bonus is still the script's force bundle (data can't check the leader).
    v3 (author 2026-12-20): the stance's Winds of Magic line is an own copy naming the Slann extra, and the text line
    states only the web strength and corruption values (numbers come from the same constants as the force bundle).
+   v4 (author 2026-12-21): Mazdamundi himself gives Geomantic Web +2 (SLANN_WEB_MAZDA) when he channels; other Slann
+   still +1. He gets his own copy of the force bundle (SLANN_CHANNEL_BUNDLE_MAZDA, otherwise identical); the script
+   picks the bundle by the general's subtype. The faction-screen and stance texts name both values.
 6. Cobra Mace item theft (author 2026-12-20): +50% -> +25%.
 7. Lord effects v2 (author 2026-12-20): spell range +50% -> +25% plus spell cooldown -15%; enemy miscast +25% ->
    Winds of Magic cost +15% for enemy spells.
@@ -241,23 +244,30 @@ loc[f'effects_description_{TG_BARRIER}'] = 'Barrier hit points: %+n for Temple G
 # --------------------------------------------------------------------------
 RITE = 'wh2_main_effect_lzd_rite_cost_mod'
 SLANN_CHANNEL_BUNDLE = 'lizardmen_hexoatl_slann_channelling'      # key must match the script
+SLANN_CHANNEL_BUNDLE_MAZDA = 'lizardmen_hexoatl_slann_channelling_mazdamundi'  # v4, key must match the script
 SLANN_CHANNEL_TEXT = 'lizardmen_hexoatl_effect_slann_channelling_dummy'
 rite_row = one('effect_bundles_to_effects_junctions_tables', effect_bundle_key=MAZDA_BUNDLE, effect_key=RITE)  # not copied
 
 stance_bundle = one('effect_bundles_tables', key='wh_main_bundle_stance_army_channelling')
-add('effect_bundles_tables', **dict(stance_bundle, key=SLANN_CHANNEL_BUNDLE, localised_title='', localised_description=''))
 SLANN_WOM, SLANN_CORRUPTION, SLANN_WEB = 10, -1, 1     # also written into the stance tooltip text below
-for effect, scope, value in (
-        ('wh3_main_effect_winds_of_magic_channelling_stance', 'force_to_force_own', float(SLANN_WOM)),
-        ('wh3_main_effect_corruption_reduction_characters', 'force_to_province_any', float(SLANN_CORRUPTION)),
-        ('wh2_main_effect_geomancy_building_dummy', 'force_to_province_own', float(SLANN_WEB))):
-    one('effects_tables', effect=effect)
-    add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=SLANN_CHANNEL_BUNDLE, effect_key=effect,
-        effect_scope=scope, value=value, advancement_stage='start_turn_completed')
-loc[f'effect_bundles_localised_title_{SLANN_CHANNEL_BUNDLE}'] = 'Slann Channelling'
-loc[f'effect_bundles_localised_description_{SLANN_CHANNEL_BUNDLE}'] = (
-    'The Slann Mage-Priest draws the Winds of Magic through the Geomantic Web, purging the taint of corruption from '
-    'the land as the Great Plan demands.')
+SLANN_WEB_MAZDA = 2                                    # v4: Mazdamundi himself
+for bundle_key, web, desc in (
+        (SLANN_CHANNEL_BUNDLE, SLANN_WEB,
+         'The Slann Mage-Priest draws the Winds of Magic through the Geomantic Web, purging the taint of corruption '
+         'from the land as the Great Plan demands.'),
+        (SLANN_CHANNEL_BUNDLE_MAZDA, SLANN_WEB_MAZDA,
+         'Lord Mazdamundi, eldest of the living Slann, bends the Geomantic Web to his will as no other Mage-Priest '
+         'can, purging the taint of corruption from the land as the Great Plan demands.')):
+    add('effect_bundles_tables', **dict(stance_bundle, key=bundle_key, localised_title='', localised_description=''))
+    for effect, scope, value in (
+            ('wh3_main_effect_winds_of_magic_channelling_stance', 'force_to_force_own', float(SLANN_WOM)),
+            ('wh3_main_effect_corruption_reduction_characters', 'force_to_province_any', float(SLANN_CORRUPTION)),
+            ('wh2_main_effect_geomancy_building_dummy', 'force_to_province_own', float(web))):
+        one('effects_tables', effect=effect)
+        add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=bundle_key, effect_key=effect,
+            effect_scope=scope, value=value, advancement_stage='start_turn_completed')
+    loc[f'effect_bundles_localised_title_{bundle_key}'] = 'Slann Channelling'
+    loc[f'effect_bundles_localised_description_{bundle_key}'] = desc
 
 add('effects_tables', **dict(one('effects_tables', effect='wh3_main_effect_kroqgar_saurus_building_effects_dummy'),
                              effect=SLANN_CHANNEL_TEXT, icon='geomantic_web.png', icon_negative='geomantic_web.png'))
@@ -265,7 +275,8 @@ add('effect_bundles_to_effects_junctions_tables',
     **dict(rite_row, effect_bundle_key=NEW_BUNDLE, effect_key=SLANN_CHANNEL_TEXT, value=1.0))
 loc[f'effects_description_{SLANN_CHANNEL_TEXT}'] = (
     'Armies led by Slann Mage-Priests in the Channelling stance gather more Winds of Magic, cleanse corruption and '
-    'strengthen the Geomantic Web in their province')
+    f'strengthen the Geomantic Web in their province (+{SLANN_WEB}, or +{SLANN_WEB_MAZDA} when Lord Mazdamundi '
+    'channels himself)')
 
 # Hexoatl's own Channelling stance: the vanilla stance + a text line on the Slann bonus.
 CHANNELLING = 'MILITARY_FORCE_ACTIVE_STANCE_TYPE_CHANNELING'
@@ -300,8 +311,8 @@ add('effects_tables', **dict(one('effects_tables', effect='wh3_main_effect_kroqg
 add('effect_bundles_to_effects_junctions_tables', effect_bundle_key=HEXOATL_CHANNEL, effect_key=SLANN_STANCE_TEXT,
     effect_scope='force_to_force_own', value=1.0, advancement_stage='start_turn_completed')
 loc[f'effects_description_{SLANN_STANCE_TEXT}'] = (
-    f'When led by a Slann Mage-Priest: Geomantic Web strength +{SLANN_WEB} and corruption {SLANN_CORRUPTION} '
-    'in this province')
+    f'When led by a Slann Mage-Priest: Geomantic Web strength +{SLANN_WEB} (+{SLANN_WEB_MAZDA} for Lord Mazdamundi) '
+    f'and corruption {SLANN_CORRUPTION} in this province')
 add('campaign_stance_effects_junctions_tables', **dict(generic[0], effect_bundle=HEXOATL_CHANNEL, faction=HEXOATL))
 
 # --------------------------------------------------------------------------

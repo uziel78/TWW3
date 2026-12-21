@@ -7,6 +7,9 @@
 --   - whenever a Hexoatl army changes stance (read a moment later, once the new stance is set);
 --   - at the start of each Hexoatl turn and on load (catches new generals, merged or disbanded armies).
 -- Works for the AI as well as a human player (no popups).
+-- v4 (author 2026-12-21): an army led by Mazdamundi himself gets lizardmen_hexoatl_slann_channelling_mazdamundi
+-- instead (Geomantic Web +2, otherwise the same); other Slann keep +1. A force never holds both bundles, and a
+-- Mazdamundi army in an older save is moved to his bundle at the next Hexoatl turn start or on load.
 --
 -- Starting army (author 2026-12-20): Mazdamundi's Bastiladon (Revivification Crystal) and Kroxigor are replaced by
 -- one Feral Carnosaur, on the first tick of a new Immortal Empires campaign (startpos files are not edited; a saved
@@ -14,6 +17,8 @@
 
 local FACTION_KEY = "wh2_main_lzd_hexoatl"
 local BUNDLE = "lizardmen_hexoatl_slann_channelling"
+local BUNDLE_MAZDA = "lizardmen_hexoatl_slann_channelling_mazdamundi"   -- v4: Web +2 for Mazdamundi himself
+local MAZDAMUNDI = "wh2_main_lzd_lord_mazdamundi"
 local CHANNELLING = "MILITARY_FORCE_ACTIVE_STANCE_TYPE_CHANNELING"
 local DEBUG_LOG = false                  -- Workshop release 2026-12-21 (true for local tests)
 
@@ -43,24 +48,37 @@ local function qualifies(mf)
 	return SLANN[mf:general_character():character_subtype_key()] == true and mf:active_stance() == CHANNELLING
 end
 
+-- The Channelling bundle this force should have: Mazdamundi's own, the Slann one, or nil.
+local function wanted_bundle(mf)
+	if not qualifies(mf) then return nil end
+	if mf:general_character():character_subtype_key() == MAZDAMUNDI then return BUNDLE_MAZDA end
+	return BUNDLE
+end
+
 local function update_force(mf)
 	if not mf or mf:is_null_interface() then return end
-	local want = qualifies(mf)
-	local has = mf:has_effect_bundle(BUNDLE)
+	local want = wanted_bundle(mf)
 	local cqi = mf:command_queue_index()
-	if want and not has then
-		cm:apply_effect_bundle_to_force(BUNDLE, cqi, 0)
-		log("bundle added to force " .. cqi .. " (" .. mf:general_character():character_subtype_key() .. ")")
-		-- Lizardmen_Geomancy_MOD's commandment reminder, if that mod is loaded (its web +1 may lift the commandment).
+	local removed = false
+	-- Fixed order (BUNDLE, then BUNDLE_MAZDA): drop whichever bundle the force should not hold.
+	for _, key in ipairs({ BUNDLE, BUNDLE_MAZDA }) do
+		if key ~= want and mf:has_effect_bundle(key) then
+			cm:remove_effect_bundle_from_force(key, cqi)
+			log(key .. " removed from force " .. cqi)
+			removed = true
+		end
+	end
+	if want and not mf:has_effect_bundle(want) then
+		cm:apply_effect_bundle_to_force(want, cqi, 0)
+		log(want .. " added to force " .. cqi .. " (" .. mf:general_character():character_subtype_key() .. ")")
+		-- Lizardmen_Geomancy_MOD's commandment reminder, if that mod is loaded (its web bonus may lift the commandment).
 		if lizardmen_geomancy_web_may_rise then
 			local region = mf:general_character():region()
 			if region and not region:is_null_interface() then
 				lizardmen_geomancy_web_may_rise(region:name())
 			end
 		end
-	elseif has and not want then
-		cm:remove_effect_bundle_from_force(BUNDLE, cqi)
-		log("bundle removed from force " .. cqi)
+	elseif removed and not want then
 		-- Lizardmen_Geomancy_MOD's reminder for a possible drop (author 2026-12-21), if that mod is loaded.
 		if lizardmen_geomancy_web_may_drop and mf:has_general() then
 			local region = mf:general_character():region()
