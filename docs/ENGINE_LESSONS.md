@@ -173,6 +173,13 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   crafting_8 -> crafting_9 with no re-issue; an earlier campaign logged 5 -> 4 on a drop). Only the panel during
   the turn shows the old level.
 
+## Steam Workshop
+- **The hidden `mod` tag is required** (2026-12-21, Vengeance of Naggaroth user report): CA's mod manager does not
+  list a subscribed item without the type tag `mod`, even though Steam downloads its pack into
+  `workshop\content\1142710\<id>`. CA's launcher adds `mod` on upload; SteamCMD `workshop_build_item` does not, and
+  the Workshop page's category list never shows it. Set it with the tags tool (ISteamUGC SetItemTags) on every item.
+  Of 58 subscribed items, the 55 from other modders all had it.
+
 ## Frontend / UI
 - Frontend scripts can't reach the lord-effects panel of `campaign_select_new` once the lord
   screen opens. Change the twui XML instead (a `!!`-prefixed pack loading ahead of Mixu's
