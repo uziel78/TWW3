@@ -1,6 +1,6 @@
 # Handoff: Faction_Dark_Elves
 
-Last updated: 2026-12-12. Rewrite this file at the end of every session; history goes in
+Last updated: 2026-12-26. Rewrite this file at the end of every session; history goes in
 [MOD_HISTORY.md](MOD_HISTORY.md).
 
 ## State
@@ -12,8 +12,8 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
   - Kouran v8: upkeep 0 (Caradryan's); recruitment stays 1,200.
   - Cult: no confederation with other Dark Elves either way (druchii_cult_start.lua section 10). 2026-12-20: the
     Cult of Excess and Cult separatist exceptions REMOVED (the author saw Morathi confederate the Cult of Excess in a
-    campaign); now the whole subculture is blocked. Bundle rebuilt and staged in _workshop\steamcmd\content (changenote
-    set), NOT uploaded yet; UNTESTED. Fixed caps of 6 on Cult copies of Chaos Warriors and Chaos Knights of
+    campaign); now the whole subculture is blocked. Bundle uploaded to the Workshop 2026-12-21. The block is
+    logged as applied on the laptop (2026-12-25/26, "confederation with other Dark Elves blocked"); not tried in play. Fixed caps of 6 on Cult copies of Chaos Warriors and Chaos Knights of
     Slaanesh, Cold One Knights, Preytons and Pleasureseekers (cult_unit_copies.FIXED_CAP_SOURCES, build_cult.py
     section 41, bundle druchii_cult_regiment_caps applied by druchii_cult_recruitment.lua 5c; originals locked).
     The Cult-Characters pack now adds every Cult copy to its own sets (army skills, Names of Power).
@@ -110,6 +110,14 @@ Last updated: 2026-12-12. Rewrite this file at the end of every session; history
 - 2026-12-17 **Steam Workshop:** Vengeance of Naggaroth published as item 3857915361 (SteamCMD), public since 2026-12-17;
   author confirmed the subscribed copy works (Morathi and Malekith campaigns). The author's data\ no longer holds the
   separate Druchii packs or a local bundle; test new builds by uploading an update (or ask the author first).
+
+- 2026-12-26 **Clean-install test (author's laptop, 2026-12-25/26):** game freshly installed, all three Workshop items
+  subscribed, no local copies in data\. Author: everything worked as intended, apart from N'Kari's starting army (local
+  only, see Faction_Slaanesh). Last session loaded only Mixu's Unlocker, MCT and the three items. Logs: every mod script
+  loaded; seven new campaigns (Cult of Pleasure, Hexoatl, Seducers, Naggarond, Hag Graef, Har Ganeth, Sigvald) with no
+  errors; no crash reports. The items show in the mod manager, so the missing `mod` tag looks fixed for new
+  subscribers. Users who still don't see them are asked to unsubscribe and resubscribe; none has confirmed yet.
+  NOT covered: anything past turn 2 (court dilemmas start on turn 12) and the DLC stand-ins (all DLCs owned, 0 locks).
 
 - 2026-12-18 **CRASH 16** (author: new Morathi campaign, all DLCs, bundle + TEST in data\, crash at the start of turn 2;
   dump `D2026-12-18_T11-29-49`, `Warhammer3.exe+0x2453d7f` null read +0x18, the same address as CRASH 12). The DLC

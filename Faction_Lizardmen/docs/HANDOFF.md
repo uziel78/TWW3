@@ -1,6 +1,6 @@
 # Handoff: Faction_Lizardmen
 
-Last updated: 2026-12-20
+Last updated: 2026-12-26
 
 ## State
 - Research: docs/MAZDAMUNDI_RESEARCH.md (Mazdamundi's effects, skills, items, how the Geomantic Web works).
@@ -162,6 +162,8 @@ Last updated: 2026-12-20
   campaign_group_member_criteria_values / event_feed_message_events, copied from CA's Glottkin "list only" plague
   message): persistent, located, instant_open False, province icon event_province_positive.png, picture
   lzd/civilisation_up. UNTESTED.
+- 2026-12-26 clean-install test (author's laptop): the Workshop item shows in the mod manager, both scripts load without
+  errors, a new Hexoatl campaign starts. DEBUG_LOG is off in the release, so the pending tests below are not covered.
 ## Pending in-game tests
 - Mazdamundi Channelling: his army gets "Slann Channelling" with Geomantic Web +2 (another Slann: +1); stance
   and faction-screen texts show "+2 for Lord Mazdamundi".

@@ -173,12 +173,20 @@ proved them; mod-specific history belongs in `Faction_<Name>/docs/MOD_HISTORY.md
   crafting_8 -> crafting_9 with no re-issue; an earlier campaign logged 5 -> 4 on a drop). Only the panel during
   the turn shows the old level.
 
+- **No flat battle speed bonus** (Faction_WarriorsOfChaos, Sigvald, data study 2026-12-26, untested in game): the unit-set
+  bonus `mod_land_movement_battle` (443 CA rows) and the ability-phase stat `scalar_speed` (always `mult`) are
+  percentages. For "+N speed", group the units by base speed (`battle_entities.run_speed` x 10, of the mount for cavalry
+  and chariots) and give each group its own percentage. Hide those effects with priority 0 and no icon (CA does this on
+  innate skills) behind one text-only line. Example: `build_chaos_sigvald.py`.
+
 ## Steam Workshop
 - **The hidden `mod` tag is required** (2026-12-21, Vengeance of Naggaroth user report): CA's mod manager does not
   list a subscribed item without the type tag `mod`, even though Steam downloads its pack into
   `workshop\content\1142710\<id>`. CA's launcher adds `mod` on upload; SteamCMD `workshop_build_item` does not, and
   the Workshop page's category list never shows it. Set it with the tags tool (ISteamUGC SetItemTags) on every item.
   Of 58 subscribed items, the 55 from other modders all had it.
+  2026-12-26: with the tag set, all three items show in the mod manager on a clean install. People who subscribed
+  before the tag may need to unsubscribe and resubscribe (likely, not confirmed by a user yet).
 
 ## Frontend / UI
 - Frontend scripts can't reach the lord-effects panel of `campaign_select_new` once the lord
