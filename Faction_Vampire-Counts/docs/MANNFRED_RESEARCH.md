@@ -22,7 +22,7 @@ Grave Guard x2, Skeleton Warriors, Zombies x2, Black Knights x2, Dire Wolves, Va
 startpos. He also starts with one hero of type `champion`; vampires_drakenhof_conclave_log.txt shows which. A second
 force of 13 units in the startpos belongs to the third character, type `colonel` (looks like the garrison, not checked).
 
-(Vampires_Drakenhof-Conclave_MOD v1 changes the army.)
+(Vampires_Drakenhof-Conclave_MOD changes the army.)
 
 ## Faction effects
 - Can collect the Books of Nagash
@@ -38,7 +38,9 @@ force of 13 units in the startpos belongs to the third character, type `colonel`
 - Ability Master of the Black Arts
 
 The speed set `wh3_dlc29_vmp_black_knights_grave_guards` holds every Grave Guard and Black Knights version, the Sternsmen
-Regiment of Renown and the summoned Grave Guard.
+Regiment of Renown and the summoned Grave Guard. The upkeep line uses two other sets (`vmp_graveguard`,
+`vmp_skeletal_cav`): the same units without the summoned Grave Guard, plus Verek's Reavers. Neither line covers Drakenhof
+Templars (`wh3_dlc29_vmp_cav_drakenhof_templars`, Nagash DLC); Vampires_Mannfred_MOD adds them.
 
 ## Skills
 - Only his: Loremaster, Lore of Death (rank 8): Soulblight, Fate of Bjuna and Purple Sun upgraded cost 2 Winds less, Lore

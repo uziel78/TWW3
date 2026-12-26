@@ -3,6 +3,7 @@
 -- (mixer_add_starting_unit_list_for_faction). Without Mixu's Unlocker the screen keeps the vanilla army.
 -- The hook replaces the whole list, so it must hold every unit, not only the changed ones. Mixu's screen shows one card
 -- per unit type, so counts aren't shown.
+-- Players without the Nagash DLC see this list too, though the campaign lets them keep the Black Knights.
 
 -- Keep in sync with ARMY_SWAPS in script/campaign/mod/vampires_drakenhof_conclave.lua.
 local FACTION_KEY = "wh_main_vmp_vampire_counts"
@@ -11,8 +12,7 @@ local STARTING_UNITS = {
 	"wh_main_vmp_inf_grave_guard_0",
 	"wh_main_vmp_inf_skeleton_warriors_0",   -- Skeleton Warriors (unchanged)
 	"wh_main_vmp_inf_skeleton_warriors_1",   -- Skeleton Spearmen (new; both Zombies are gone)
-	"wh_main_vmp_cav_black_knights_0",       -- Black Knights x2 (unchanged)
-	"wh_main_vmp_cav_black_knights_0",
+	"wh3_dlc29_vmp_cav_drakenhof_templars",  -- Drakenhof Templars (were Black Knights x2)
 	"wh_main_vmp_mon_dire_wolves",           -- Dire Wolves (unchanged)
 	"wh_main_vmp_veh_black_coach",           -- Black Coach (was Vargheists)
 }

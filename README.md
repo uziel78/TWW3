@@ -13,7 +13,7 @@ below if you only want some of them (don't enable both).
 | Dark Elves | [Faction_Dark_Elves](Faction_Dark_Elves) | Units, Naggarond (Malekith), Malekith lord effects, Cult of Pleasure (Morathi), Morathi lord effects |
 | Lizardmen | [Faction_Lizardmen](Faction_Lizardmen) | (none yet) |
 | Slaanesh | [Faction_Slaanesh](Faction_Slaanesh) | N'Kari (Expendable mortals, Corruptor), Seducers (starting army) |
-| Vampire Counts | [Faction_Vampire-Counts](Faction_Vampire-Counts) | Drakenhof Conclave (starting army), Mannfred (no changes yet); in development |
+| Vampire Counts | [Faction_Vampire-Counts](Faction_Vampire-Counts) | Drakenhof Conclave (starting army), Mannfred (lord effects); in development |
 | Warriors of Chaos | [Faction_WarriorsOfChaos](Faction_WarriorsOfChaos) | Decadent Host (starting army), Sigvald (lord effects); in development |
 
 ## Using a mod

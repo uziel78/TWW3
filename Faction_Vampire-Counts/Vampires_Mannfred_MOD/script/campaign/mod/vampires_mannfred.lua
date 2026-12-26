@@ -1,12 +1,13 @@
 -- Vampires_Mannfred_MOD (2026-12-26): Mannfred von Carstein himself. Data: _build_scripts/build_vampires_mannfred.py.
 --
--- No changes yet. On the first tick of every load this script logs which innate skill Mannfred carries, so later lord
--- effects can be checked in vampires_mannfred_log.txt in the game folder. It changes nothing.
+-- The lord effects are data only (his own innate skill, which adds Drakenhof Templars to the Grave Guard and Black Knights
+-- lines). On the first tick of every load this script logs which innate skill Mannfred carries, so they can be checked in vampires_mannfred_log.txt in the game folder. It changes nothing.
 -- Faction changes (starting army, faction effects) belong in Vampires_Drakenhof-Conclave_MOD.
 
 local FACTION_KEY = "wh_main_vmp_vampire_counts"
 local MANNFRED_SUBTYPE = "wh_main_vmp_mannfred_von_carstein"
-local VANILLA_INNATE = "wh_main_skill_innate_vmp_mannfred_von_carstein"
+local INNATE_SKILL = "vampires_mannfred_skill_innate_dark_acolyte"        -- the mod's copy
+local VANILLA_INNATE = "wh_main_skill_innate_vmp_mannfred_von_carstein"   -- a save from before the mod
 local LORD_BUNDLE = "wh_main_lord_trait_vmp_mannfred_von_carstein"
 
 -- Set to false for a Workshop release.
@@ -38,7 +39,8 @@ local function report()
 	for i = 0, characters:num_items() - 1 do
 		local character = characters:item_at(i)
 		if character:character_subtype(MANNFRED_SUBTYPE) then
-			log("Mannfred: rank " .. tostring(character:rank()) .. ", CA's innate skill "
+			log("Mannfred: rank " .. tostring(character:rank()) .. ", mod's innate skill "
+				.. tostring(character:has_skill(INNATE_SKILL)) .. ", CA's innate skill "
 				.. tostring(character:has_skill(VANILLA_INNATE)))
 			return
 		end

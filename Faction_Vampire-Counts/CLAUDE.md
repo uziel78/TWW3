@@ -8,8 +8,8 @@ Read the repo-root CLAUDE.md first; everything there applies here.
 ## Mods
 | Mod | What it changes | Builder | Status |
 |---|---|---|---|
-| `Vampires_Drakenhof-Conclave_MOD` | Mannfred's faction: starting army, faction effects, faction mechanics | `build_vampires_drakenhof_conclave.py` + Lua (`vampires_drakenhof_conclave.lua`, `vampires_drakenhof_conclave_frontend.lua`, in the mod folder) | v1: starting army (2026-12-26, untested) |
-| `Vampires_Mannfred_MOD` | Mannfred himself: innate skill, unique skills, items, stats | `build_vampires_mannfred.py` + Lua (`vampires_mannfred.lua`, log only, in the mod folder) | Foundation, no changes yet (2026-12-26) |
+| `Vampires_Drakenhof-Conclave_MOD` | Mannfred's faction: starting army, faction effects, faction mechanics | `build_vampires_drakenhof_conclave.py` + Lua (`vampires_drakenhof_conclave.lua`, `vampires_drakenhof_conclave_frontend.lua`, in the mod folder) | v2: starting army, Drakenhof Templars with the Nagash DLC (2026-12-26, untested) |
+| `Vampires_Mannfred_MOD` | Mannfred himself: innate skill, unique skills, items, stats | `build_vampires_mannfred.py` + Lua (`vampires_mannfred.lua`, log only, in the mod folder) | v1: lord effects also cover Drakenhof Templars (2026-12-26, untested) |
 
 One mod per faction and one per lord, as in Faction_WarriorsOfChaos and Faction_Dark_Elves. Mannfred comes first; other
 lords may follow later (author), each with their own pair of mods.
