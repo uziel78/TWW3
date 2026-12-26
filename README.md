@@ -13,6 +13,7 @@ below if you only want some of them (don't enable both).
 | Dark Elves | [Faction_Dark_Elves](Faction_Dark_Elves) | Units, Naggarond (Malekith), Malekith lord effects, Cult of Pleasure (Morathi), Morathi lord effects |
 | Lizardmen | [Faction_Lizardmen](Faction_Lizardmen) | (none yet) |
 | Slaanesh | [Faction_Slaanesh](Faction_Slaanesh) | N'Kari (Expendable mortals, Corruptor), Seducers (starting army) |
+| Warriors of Chaos | [Faction_WarriorsOfChaos](Faction_WarriorsOfChaos) | Decadent Host (starting army), Sigvald (lord effects); in development |
 
 ## Using a mod
 The simplest way is the Steam Workshop bundle above. To use a separate pack instead:
