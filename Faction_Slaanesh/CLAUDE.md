@@ -26,6 +26,12 @@ Slaanesh_Seducers_MOD (script-only, no builder; edit the two Lua files in the ma
 python -I build_pack.py ../Slaanesh_Seducers_MOD ../Slaanesh_Seducers_MOD.pack
 python -I ../../tools/refcheck.py ../Slaanesh_Seducers_MOD.pack
 ```
+**Workshop release** (item 3858242256, "N'Kari - The Corruptor"): always both mods in one pack, debug logs off. Never
+upload Slaanesh_NKari_MOD.pack on its own:
+```
+python -I build_slaanesh_workshop.py <upload folder>/NKari_The_Corruptor.pack
+```
+
 Starting armies: `python -I ../../tools/startpos_armies.py <GAME>/data/campaigns/wh3_main_combi/startpos.esf <faction>`
 (`wh3_main_chaos` for the Realm of Chaos). N'Kari's vanilla army is the same in both: Marauders x2, Marauders (great
 weapons), Daemonettes x2, Hellflayer, Hellstriders, Fiends of Slaanesh.

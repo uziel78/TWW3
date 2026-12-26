@@ -26,3 +26,6 @@ Dated log per mod: what changed, why, and what the author confirmed in game.
   of Chaos; nothing removed. Frontend script shows the army on the faction screen through Mixu's
   mixer_add_starting_unit_list_for_faction (full list: the hook replaces it). Same structure as
   Druchii_Naggarond_MOD's Malekith army. Log: slaanesh_seducers_mod_log.txt.
+- 2026-12-26 (author; not uploaded, untested in game) Now part of the N'Kari Workshop release: the first upload held only
+  Slaanesh_NKari_MOD, so subscribers had the vanilla starting army. New build_slaanesh_workshop.py packs both mods into
+  NKari_The_Corruptor.pack with DEBUG_LOG off. Test build checked: the released pack's 7 files unchanged + 2 scripts.

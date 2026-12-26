@@ -1,6 +1,6 @@
 # Handoff: Faction_Slaanesh
 
-Last updated: 2026-12-18
+Last updated: 2026-12-26
 
 ## State
 - Slaanesh_Seducers_MOD (2026-12-18): scripts only (campaign + frontend), built, refcheck 0, copied into the game's
@@ -13,8 +13,11 @@ Last updated: 2026-12-18
   DEBUG_LOG is false in slaanesh_nkari_mod.lua (2026-12-18): no slaanesh_nkari_mod_log.txt; set it true to debug.
 
 - Workshop: Slaanesh_NKari_MOD is on the Steam Workshop as "N'Kari - The Corruptor", item 3858242256 (first upload
-  2026-12-18, private until the author makes it public; pack name NKari_The_Corruptor.pack). Upload files live in the
+  2026-12-18, public; pack name NKari_The_Corruptor.pack, byte-identical to Slaanesh_NKari_MOD.pack). Upload files live in the
   masters' _workshop/nkari folder (not in this repo).
+- 2026-12-26 clean-install test (author's laptop): the Workshop item shows in the mod manager and its script loads. N'Kari
+  had his vanilla starting army there: the added Spawn is in Slaanesh_Seducers_MOD, which is local only (not on the
+  Workshop).
 
 ## Pending in-game tests
 - Slaanesh_NKari_MOD Expendable: the attribute shows in his army (author, "pretty sure"). Still to check when
@@ -25,6 +28,11 @@ Last updated: 2026-12-18
 
 ## Open questions for the author
 ## Pick up here
-- Later, if the faction gets more work (author 2026-12-18): consider bundling Slaanesh_Seducers_MOD (starting-army
-  Spawn, local only) into the Workshop item. If so, remove the local Seducers pack from data (double Spawn otherwise).
-- Test Slaanesh_Seducers_MOD, then the next small Slaanesh or Lizardmen change.
+- Next N'Kari upload = BOTH Slaanesh mods in one pack (author 2026-12-26). NOT uploaded yet. Steps:
+  1. Copy _build_scripts/build_slaanesh_workshop.py from this repo to the masters' _build_scripts (written on the
+     laptop, which has no masters).
+  2. Test the starting army in a new N'Kari campaign (see Pending in-game tests).
+  3. Build with build_slaanesh_workshop.py (command in CLAUDE.md) into the masters' _workshop/nkari upload folder,
+     replacing the old NKari_The_Corruptor.pack. Never upload Slaanesh_NKari_MOD.pack on its own.
+  4. Mention the starting Spawn in the Workshop description and change note (new campaigns only). Keep the `mod` tag.
+  5. Afterwards remove local Slaanesh_* packs from data, so tests run the Workshop version.
